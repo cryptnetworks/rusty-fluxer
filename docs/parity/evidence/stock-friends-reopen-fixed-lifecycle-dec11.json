@@ -1,0 +1,279 @@
+{
+  "candidateRevision": "6c576a29c2690a61e9052e8e6134d729596d9468",
+  "scope": "Uninterrupted desktop-width stock Chrome lifecycle on Rust",
+  "run": {
+    "target": "candidate",
+    "stockRendererVersion": "2026.1211.2433",
+    "phase": "lifecycle",
+    "closeControl": "sidebar",
+    "status": "passed",
+    "observations": {
+      "ready": {
+        "callerSessions": 2,
+        "distinctPeer": true,
+        "seededFriends": true,
+        "privateDirectory": true,
+        "callerDirectoryClosed": false,
+        "browserProduct": "Chrome/158.0.8127.109"
+      },
+      "actor-recovery-reminder": {
+        "statusHttp": 200,
+        "dialogRole": "dialog",
+        "dialogName": "Save a recovery kit",
+        "defaultFocus": "Create recovery kit",
+        "clicked": "Not now",
+        "closed": true
+      },
+      "peer-recovery-reminder": {
+        "statusHttp": 200,
+        "dialogRole": "dialog",
+        "dialogName": "Save a recovery kit",
+        "defaultFocus": "Create recovery kit",
+        "clicked": "Not now",
+        "closed": true
+      },
+      "sidebar-before": {
+        "link": true,
+        "focusable": true,
+        "current": false,
+        "selectedNameSuffix": false,
+        "unreadNameSuffix": false,
+        "unreadIndicator": false
+      },
+      "sidebar-pointer": {
+        "selected": {
+          "link": true,
+          "focusable": true,
+          "current": true,
+          "selectedNameSuffix": true,
+          "unreadNameSuffix": false,
+          "unreadIndicator": false
+        },
+        "focus": "body",
+        "historyHttp": 200,
+        "savedMessageRendered": true,
+        "unreadTransitionAsserted": false
+      },
+      "sidebar-enter": {
+        "selected": true,
+        "focus": "body"
+      },
+      "sidebar-space": {
+        "selected": true,
+        "focus": "composer"
+      },
+      "caller-close": {
+        "control": "sidebar",
+        "http": 204,
+        "callerGatewaySessions": 2,
+        "peerIntact": true,
+        "callerDirectoryAbsent": true,
+        "focus": "body"
+      },
+      "friends-message-reopen": {
+        "button": true,
+        "sendMessage": true,
+        "http": 200,
+        "historyHttp": 200,
+        "sameChannel": true,
+        "savedMessageRendered": true,
+        "callerGatewaySessions": 2,
+        "peerIntact": true,
+        "focus": {
+          "nearNavigation": {
+            "tag": "body",
+            "role": "document",
+            "name": null,
+            "control": null,
+            "container": null,
+            "dialog": null,
+            "documentFocused": true
+          },
+          "visibleHistory": {
+            "tag": "body",
+            "role": "document",
+            "name": null,
+            "control": null,
+            "container": null,
+            "dialog": null,
+            "documentFocused": true
+          },
+          "settled": [
+            {
+              "afterHistoryMs": 250,
+              "focus": {
+                "tag": "body",
+                "role": "document",
+                "name": null,
+                "control": null,
+                "container": null,
+                "dialog": null,
+                "documentFocused": true
+              }
+            },
+            {
+              "afterHistoryMs": 750,
+              "focus": {
+                "tag": "body",
+                "role": "document",
+                "name": null,
+                "control": null,
+                "container": null,
+                "dialog": null,
+                "documentFocused": true
+              }
+            },
+            {
+              "afterHistoryMs": 1500,
+              "focus": {
+                "tag": "body",
+                "role": "document",
+                "name": null,
+                "control": null,
+                "container": null,
+                "dialog": null,
+                "documentFocused": true
+              }
+            }
+          ]
+        }
+      },
+      "direct-link": {
+        "historyHttp": 200,
+        "savedMessageRendered": true,
+        "selected": true,
+        "focus": "body",
+        "noDirectoryOrMessageWrite": true
+      }
+    },
+    "diagnostics": {
+      "friends-focus-trace": [
+        {
+          "kind": "before-click",
+          "route": "friends",
+          "focus": {
+            "tag": "body",
+            "role": "document",
+            "name": null,
+            "control": null,
+            "container": null,
+            "dialog": null,
+            "documentFocused": true
+          }
+        },
+        {
+          "kind": "focusin",
+          "route": "friends",
+          "focus": {
+            "tag": "button",
+            "role": "button",
+            "name": "Send message",
+            "control": "channel.friends.action-button.button.stop-propagation",
+            "container": "channel.friends.friend-list-item.friend-actions.stop-propagation",
+            "dialog": null,
+            "documentFocused": true
+          }
+        },
+        {
+          "kind": "click",
+          "route": "friends",
+          "focus": {
+            "tag": "button",
+            "role": "button",
+            "name": "Send message",
+            "control": "channel.friends.action-button.button.stop-propagation",
+            "container": "channel.friends.friend-list-item.friend-actions.stop-propagation",
+            "dialog": null,
+            "documentFocused": true
+          },
+          "trusted": true
+        },
+        {
+          "kind": "focusout",
+          "route": "friends",
+          "focus": {
+            "tag": "body",
+            "role": "document",
+            "name": null,
+            "control": null,
+            "container": null,
+            "dialog": null,
+            "documentFocused": true
+          }
+        },
+        {
+          "kind": "first-conversation-frame",
+          "route": "conversation",
+          "focus": {
+            "tag": "body",
+            "role": "document",
+            "name": null,
+            "control": null,
+            "container": null,
+            "dialog": null,
+            "documentFocused": true
+          }
+        },
+        {
+          "kind": "first-visible-history-frame",
+          "route": "conversation",
+          "focus": {
+            "tag": "body",
+            "role": "document",
+            "name": null,
+            "control": null,
+            "container": null,
+            "dialog": null,
+            "documentFocused": true
+          }
+        },
+        {
+          "kind": "settled",
+          "route": "conversation",
+          "focus": {
+            "tag": "body",
+            "role": "document",
+            "name": null,
+            "control": null,
+            "container": null,
+            "dialog": null,
+            "documentFocused": true
+          },
+          "afterHistoryMs": 250
+        },
+        {
+          "kind": "settled",
+          "route": "conversation",
+          "focus": {
+            "tag": "body",
+            "role": "document",
+            "name": null,
+            "control": null,
+            "container": null,
+            "dialog": null,
+            "documentFocused": true
+          },
+          "afterHistoryMs": 750
+        },
+        {
+          "kind": "settled",
+          "route": "conversation",
+          "focus": {
+            "tag": "body",
+            "role": "document",
+            "name": null,
+            "control": null,
+            "container": null,
+            "dialog": null,
+            "documentFocused": true
+          },
+          "afterHistoryMs": 1500
+        }
+      ],
+      "unread-at-selection": {
+        "indicator": false,
+        "accessibleSuffix": false
+      }
+    }
+  }
+}

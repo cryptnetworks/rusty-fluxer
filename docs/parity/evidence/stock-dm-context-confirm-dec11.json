@@ -1,0 +1,239 @@
+{
+  "runs": [
+    {
+      "target": "reference",
+      "stockRendererVersion": "2026.1211.2433",
+      "phase": "context-close",
+      "closeControl": "context",
+      "status": "passed",
+      "observations": {
+        "ready": {
+          "callerSessions": 2,
+          "distinctPeer": true,
+          "seededFriends": true,
+          "privateDirectory": true,
+          "callerDirectoryClosed": false,
+          "browserProduct": "Chrome/158.0.8127.109"
+        },
+        "actor-recovery-reminder": {
+          "statusHttp": 200,
+          "dialogRole": "dialog",
+          "dialogName": "Save a recovery kit",
+          "defaultFocus": "Create recovery kit",
+          "clicked": "Not now",
+          "closed": true
+        },
+        "peer-recovery-reminder": {
+          "statusHttp": 200,
+          "dialogRole": "dialog",
+          "dialogName": "Save a recovery kit",
+          "defaultFocus": "Create recovery kit",
+          "clicked": "Not now",
+          "closed": true
+        },
+        "sidebar-before": {
+          "link": true,
+          "focusable": true,
+          "current": false,
+          "selectedNameSuffix": false,
+          "unreadNameSuffix": false,
+          "unreadIndicator": false
+        },
+        "sidebar-pointer": {
+          "selected": {
+            "link": true,
+            "focusable": true,
+            "current": true,
+            "selectedNameSuffix": true,
+            "unreadNameSuffix": false,
+            "unreadIndicator": false
+          },
+          "focus": "body",
+          "historyHttp": 200,
+          "savedMessageRendered": true,
+          "unreadTransitionAsserted": false
+        },
+        "context-before-close": {
+          "rightClick": {
+            "trusted": true,
+            "namedRole": true,
+            "focusOwned": true,
+            "focusVisible": false,
+            "tabIndex": 0,
+            "originalRoute": true
+          },
+          "menuRole": "menu",
+          "menuName": "Context menu",
+          "optionRole": "menuitem",
+          "optionName": "Close DM",
+          "focus": {
+            "role": "menu",
+            "name": "Context menu",
+            "inMenu": true
+          },
+          "keepsRoute": true,
+          "noDeleteStarted": true
+        },
+        "context-confirmation": {
+          "menuSelection": {
+            "trusted": true,
+            "namedRole": true,
+            "focusOwned": true,
+            "focusVisible": false,
+            "tabIndex": 0,
+            "originalRoute": true
+          },
+          "dialogRole": "dialog",
+          "dialogName": "Close DM",
+          "matchedPeerDescription": true,
+          "defaultFocus": {
+            "role": "button",
+            "name": "Close DM"
+          },
+          "keepsRoute": true,
+          "noDeleteStarted": true
+        },
+        "caller-close": {
+          "control": "context",
+          "http": 204,
+          "callerGatewaySessions": 2,
+          "peerIntact": true,
+          "callerDirectoryAbsent": true,
+          "focus": "body",
+          "activation": {
+            "trusted": true,
+            "namedRole": true,
+            "focusOwned": true,
+            "focusVisible": false,
+            "tabIndex": 0,
+            "originalRoute": true
+          }
+        },
+        "context-confirmed-close": {
+          "peerReloadHistoryHttp": 200,
+          "originalMessageRendered": true,
+          "peerSelectionRetained": true,
+          "callerFriendsRoute": true
+        }
+      }
+    },
+    {
+      "target": "candidate",
+      "stockRendererVersion": "2026.1211.2433",
+      "phase": "context-close",
+      "closeControl": "context",
+      "status": "passed",
+      "observations": {
+        "ready": {
+          "callerSessions": 2,
+          "distinctPeer": true,
+          "seededFriends": true,
+          "privateDirectory": true,
+          "callerDirectoryClosed": false,
+          "browserProduct": "Chrome/158.0.8127.109"
+        },
+        "actor-recovery-reminder": {
+          "statusHttp": 200,
+          "dialogRole": "dialog",
+          "dialogName": "Save a recovery kit",
+          "defaultFocus": "Create recovery kit",
+          "clicked": "Not now",
+          "closed": true
+        },
+        "peer-recovery-reminder": {
+          "statusHttp": 200,
+          "dialogRole": "dialog",
+          "dialogName": "Save a recovery kit",
+          "defaultFocus": "Create recovery kit",
+          "clicked": "Not now",
+          "closed": true
+        },
+        "sidebar-before": {
+          "link": true,
+          "focusable": true,
+          "current": false,
+          "selectedNameSuffix": false,
+          "unreadNameSuffix": false,
+          "unreadIndicator": false
+        },
+        "sidebar-pointer": {
+          "selected": {
+            "link": true,
+            "focusable": true,
+            "current": true,
+            "selectedNameSuffix": true,
+            "unreadNameSuffix": false,
+            "unreadIndicator": false
+          },
+          "focus": "body",
+          "historyHttp": 200,
+          "savedMessageRendered": true,
+          "unreadTransitionAsserted": false
+        },
+        "context-before-close": {
+          "rightClick": {
+            "trusted": true,
+            "namedRole": true,
+            "focusOwned": true,
+            "focusVisible": false,
+            "tabIndex": 0,
+            "originalRoute": true
+          },
+          "menuRole": "menu",
+          "menuName": "Context menu",
+          "optionRole": "menuitem",
+          "optionName": "Close DM",
+          "focus": {
+            "role": "menu",
+            "name": "Context menu",
+            "inMenu": true
+          },
+          "keepsRoute": true,
+          "noDeleteStarted": true
+        },
+        "context-confirmation": {
+          "menuSelection": {
+            "trusted": true,
+            "namedRole": true,
+            "focusOwned": true,
+            "focusVisible": false,
+            "tabIndex": 0,
+            "originalRoute": true
+          },
+          "dialogRole": "dialog",
+          "dialogName": "Close DM",
+          "matchedPeerDescription": true,
+          "defaultFocus": {
+            "role": "button",
+            "name": "Close DM"
+          },
+          "keepsRoute": true,
+          "noDeleteStarted": true
+        },
+        "caller-close": {
+          "control": "context",
+          "http": 204,
+          "callerGatewaySessions": 2,
+          "peerIntact": true,
+          "callerDirectoryAbsent": true,
+          "focus": "body",
+          "activation": {
+            "trusted": true,
+            "namedRole": true,
+            "focusOwned": true,
+            "focusVisible": false,
+            "tabIndex": 0,
+            "originalRoute": true
+          }
+        },
+        "context-confirmed-close": {
+          "peerReloadHistoryHttp": 200,
+          "originalMessageRendered": true,
+          "peerSelectionRetained": true,
+          "callerFriendsRoute": true
+        }
+      }
+    }
+  ],
+  "matched": true
+}

@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+services:
+  rusty-fluxer:
+    ports: !reset []
+    networks: [backend]
+    environment:
+      FLUXER_DISCOVERY_FILE: /etc/rusty-fluxer/instance-discovery.json
+    configs:
+      - source: discovery
+        target: /etc/rusty-fluxer/instance-discovery.json
+  traefik:
+    profiles: [https]
+    image: docker.io/library/traefik:v3.8.2@sha256:72627d0bb6cf903d5bf83bc5c7ed623172b1d1abc3dd750cc00fb8f6890fe531
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.5
+    mem_limit: 256m
+    pids_limit: 64
+    depends_on:
+      rusty-fluxer:
+        condition: service_healthy
+    environment:
+      RUSTY_FLUXER_HOST: "${RUSTY_FLUXER_HOST:?Set the public DNS name}"
+      TRAEFIK_API: "false"
+      TRAEFIK_ENTRYPOINTS_WEBSECURE_ADDRESS: ":8443"
+      TRAEFIK_ENTRYPOINTS_HEALTH_ADDRESS: 127.0.0.1:8082
+      TRAEFIK_PING: "true"
+      TRAEFIK_PING_ENTRYPOINT: health
+      TRAEFIK_PROVIDERS_FILE_FILENAME: /etc/traefik/routes.yaml
+      TRAEFIK_PROVIDERS_FILE_WATCH: "false"
+      TRAEFIK_GLOBAL_CHECKNEWVERSION: "false"
+      TRAEFIK_GLOBAL_SENDANONYMOUSUSAGE: "false"
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_EMAIL: "${RUSTY_FLUXER_ACME_EMAIL:?Set an ACME contact email}"
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_CASERVER: https://acme-staging-v02.api.letsencrypt.org/directory
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_STORAGE: /var/lib/traefik/acme.json
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_DNSCHALLENGE: "true"
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_DNSCHALLENGE_PROVIDER: cloudflare
+      CF_DNS_API_TOKEN_FILE: /run/secrets/cloudflare_dns_token
+    healthcheck:
+      test: [CMD, /bin/busybox, wget, -q, -O, /dev/null, http://127.0.0.1:8082/ping]
+      interval: 15s
+      timeout: 3s
+      start_period: 5s
+    ports:
+      - target: 8443
+        published: "${RUSTY_FLUXER_HTTPS_PORT:-8443}"
+        host_ip: "${RUSTY_FLUXER_HTTPS_BIND_IP:-127.0.0.1}"
+        protocol: tcp
+    networks:
+      backend: {}
+      edge:
+        gw_priority: 1
+    configs:
+      - source: routes
+        target: /etc/traefik/routes.yaml
+    secrets: [cloudflare_dns_token]
+    volumes:
+      - type: bind
+        source: "${RUSTY_FLUXER_ACME_DIR:?Set an absolute ACME state directory}/staging"
+        target: /var/lib/traefik
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+
+networks:
+  backend:
+    internal: true
+  edge: {}
+
+configs:
+  discovery:
+    file: "${RUSTY_FLUXER_DISCOVERY_FILE:?Set an absolute HTTPS discovery JSON path}"
+  routes:
+    file: ./routes.yaml
+
+secrets:
+  cloudflare_dns_token:
+    file: "${RUSTY_FLUXER_CLOUDFLARE_TOKEN_FILE:?Set the path to an existing scoped Cloudflare token file}"

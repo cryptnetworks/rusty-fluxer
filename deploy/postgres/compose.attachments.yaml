@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Append to deploy/postgres/compose.yaml to enable the local attachment store.
+services:
+  rusty-fluxer:
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        umask 077
+        cat /run/secrets/attachment_token > /run/rusty-attachment-keys/token
+        exec /usr/local/bin/rusty-fluxer
+    environment:
+      FLUXER_ATTACHMENT_DIRECTORY: /var/lib/rusty-fluxer-attachments
+      FLUXER_ATTACHMENT_TOKEN_SECRET_FILE: /run/rusty-attachment-keys/token
+    secrets: [attachment_token]
+    tmpfs:
+      - /run/rusty-attachment-keys:rw,nosuid,nodev,noexec,mode=0700,uid=65532,gid=65532
+    volumes:
+      - attachments:/var/lib/rusty-fluxer-attachments
+
+volumes:
+  attachments:
+
+secrets:
+  attachment_token:
+    file: "${RUSTY_FLUXER_ATTACHMENT_TOKEN_FILE:?Set the private attachment token key file}"

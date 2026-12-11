@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "case": "OPEN-038.reopen.pointer",
+  "case_sha256": "84aabc893c18986c5a16058d5d3ad55e7745a10caa635ef0ce9b0dc0d7e2ed26",
+  "platform": "web",
+  "modality": "pointer",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+    "selector": "friends-message-reopen"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-friends-reopen-fixed-dec11.json",
+    "sha256": "d928cf096a4e37d8f9a436da7553f92622caee878af18bf54d369e842f3863a8",
+    "checkpoint": "friends-message-reopen"
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Trusted pointer clicked the accepted friend's separate, named Send message button on All Friends.",
+      "focus": "Button name Send message at the click, then document body at first route and history frames and after 250, 750 and 1500 ms.",
+      "route": "/channels/@me/{existing-dm}",
+      "visible": "The original saved marker rendered in the selected chat and the row showed no unread indicator.",
+      "states": {
+        "loading": "Waited for authenticated POST and history GET 200, two caller Gateway events and the exact stored message.",
+        "empty": "Both fresh caller directories omitted the conversation before reopening and retained its saved read marker.",
+        "error": "Real stock reminder was dismissed through Not now before the observed click; the reopen and history requests completed.",
+        "permission": "Both caller sessions gained their directory row. The peer retained its selected conversation without a caller-only event."
+      },
+      "side_effect": "The authorized caller restored the same conversation ID and original persisted history."
+    }
+  },
+  "candidate": {
+    "revision": "6c576a29c2690a61e9052e8e6134d729596d9468",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Trusted pointer clicked the accepted friend's separate, named Send message button on All Friends.",
+      "focus": "Button name Send message at the click, then document body at first route and history frames and after 250, 750 and 1500 ms.",
+      "route": "/channels/@me/{existing-dm}",
+      "visible": "The original saved marker rendered in the selected chat and the row showed no unread indicator.",
+      "states": {
+        "loading": "Waited for authenticated POST and history GET 200, two caller Gateway events and the exact stored message.",
+        "empty": "Both fresh caller directories omitted the conversation before reopening and retained its saved read marker.",
+        "error": "Real stock reminder was dismissed through Not now before the observed click; the reopen and history requests completed.",
+        "permission": "Both caller sessions gained their directory row. The peer retained its selected conversation without a caller-only event."
+      },
+      "side_effect": "The authorized caller restored the same conversation ID and original persisted history."
+    }
+  }
+}

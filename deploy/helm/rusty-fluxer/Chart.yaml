@@ -2,7 +2,7 @@ apiVersion: v2
 name: rusty-fluxer
 description: Discovery and OpenAPI preview for the Rust Fluxer port
 type: application
-version: 0.1.0
+version: 0.2.0
 appVersion: "main"
 home: https://github.com/cryptnetworks/rusty-fluxer
 sources:

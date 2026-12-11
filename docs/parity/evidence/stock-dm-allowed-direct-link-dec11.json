@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "case": "NAV-016.allowed-dm-direct-link",
+  "case_sha256": "c61158ea3fe7fa23fdb163bf0520db48f1ed23be0a99ec0011fecbafa97174d8",
+  "platform": "web",
+  "modality": "direct-navigation",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+    "selector": "direct-link"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-dm-direct-runtime-dec11.json",
+    "sha256": "295845512822b93e002a5755d7fabd114f579c5e9dd49d78ed3d142675bb25b5",
+    "checkpoint": "direct-link"
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "From Friends, the browser navigated directly to the existing consented DM URL.",
+      "focus": "body",
+      "route": "/channels/@me/{fixture-dm}",
+      "visible": "The existing row became current and the exact saved message rendered after authenticated history HTTP 200.",
+      "states": {
+        "loading": "Waited for the direct route, selected link and completed authenticated history.",
+        "empty": "The expected saved message was required to be visible.",
+        "error": "Both direct navigations completed without a navigation error.",
+        "permission": "The authorized actor had this conversation in READY; unrelated access is a separate case."
+      },
+      "side_effect": "No observed directory or message write. The original stored message remained visible."
+    }
+  },
+  "candidate": {
+    "revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "From Friends, the browser navigated directly to the existing consented DM URL.",
+      "focus": "body",
+      "route": "/channels/@me/{fixture-dm}",
+      "visible": "The existing row became current and the exact saved message rendered after authenticated history HTTP 200.",
+      "states": {
+        "loading": "Waited for the direct route, selected link and completed authenticated history.",
+        "empty": "The expected saved message was required to be visible.",
+        "error": "Both direct navigations completed without a navigation error.",
+        "permission": "The authorized actor had this conversation in READY; unrelated access is a separate case."
+      },
+      "side_effect": "No observed directory or message write. The original stored message remained visible."
+    }
+  }
+}

@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Use last, following compose.yaml and compose.https.yaml, for disposable testing only.
+services:
+  rusty-fluxer:
+    restart: "no"
+  traefik:
+    restart: "no"
+    environment:
+      RUSTY_FLUXER_SYNTHETIC_TLS: "true"
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_EMAIL: !reset null
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_CASERVER: !reset null
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_STORAGE: !reset null
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_DNSCHALLENGE: !reset null
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_DNSCHALLENGE_PROVIDER: !reset null
+      CF_DNS_API_TOKEN_FILE: !reset null
+    secrets: !reset []
+    volumes: !reset []
+    ports: !reset []
+    configs:
+      - source: synthetic_cert
+        target: /etc/traefik/synthetic.crt
+      - source: synthetic_key
+        target: /etc/traefik/synthetic.key
+
+networks:
+  edge:
+    internal: true
+
+configs:
+  synthetic_cert:
+    file: "${RUSTY_FLUXER_TEST_TLS_CERT:?Set the generated disposable certificate path}"
+  synthetic_key:
+    file: "${RUSTY_FLUXER_TEST_TLS_KEY:?Set the generated disposable key path}"

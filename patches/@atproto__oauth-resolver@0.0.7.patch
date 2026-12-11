@@ -1,0 +1,14 @@
+diff --git a/dist/oauth-resolver-error.js b/dist/oauth-resolver-error.js
+index e3bdc4c..1f1b620 100644
+--- a/dist/oauth-resolver-error.js
++++ b/dist/oauth-resolver-error.js
+@@ -7,7 +7,6 @@ export class OAuthResolverError extends Error {
+         if (cause instanceof OAuthResolverError)
+             return cause;
+-        const validationReason = cause instanceof ZodError
+-            ? `${cause.errors[0].path} ${cause.errors[0].message}`
+-            : null;
++        const issue = cause instanceof ZodError ? cause.issues[0] : undefined;
++        const validationReason = issue ? `${issue.path} ${issue.message}` : null;
+         const fullMessage = (message ?? `Unable to resolve identity`) +
+             (validationReason ? ` (${validationReason})` : '');

@@ -1,0 +1,11 @@
+diff --git a/dist/oauth-authorization-request-parameters.js b/dist/oauth-authorization-request-parameters.js
+index 8261478..f3f23c0 100644
+--- a/dist/oauth-authorization-request-parameters.js
++++ b/dist/oauth-authorization-request-parameters.js
+@@ -45,5 +45,5 @@ export const oauthAuthorizationRequestParametersSchema = z.object({
+     max_age: z.preprocess(numberPreprocess, z.number().int().min(0)).optional(),
+     claims: z
+-        .preprocess(jsonObjectPreprocess, z.record(oidcEntityTypeSchema, z.record(oidcClaimsParameterSchema, z.union([z.literal(null), oidcClaimsPropertiesSchema]))))
++        .preprocess(jsonObjectPreprocess, z.partialRecord(oidcEntityTypeSchema, z.partialRecord(oidcClaimsParameterSchema, z.union([z.literal(null), oidcClaimsPropertiesSchema]))))
+         .optional(),
+     // https://openid.net/specs/openid-connect-core-1_0.html#RegistrationParameter

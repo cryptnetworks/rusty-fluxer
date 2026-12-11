@@ -1,0 +1,158 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+services:
+  postgres:
+    image: "${RUSTY_FLUXER_DATABASE_IMAGE:-localhost/rusty-fluxer-postgres:17.12-hardened-local}"
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile
+    entrypoint: [/bin/sh, /etc/rusty-postgres/entrypoint.sh]
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/run/postgres-tls/server.crt
+      - -c
+      - ssl_key_file=/run/postgres-tls/server.key
+      - -c
+      - hba_file=/etc/rusty-postgres/pg_hba.conf
+      - -c
+      - ident_file=/etc/rusty-postgres/pg_ident.conf
+      - -c
+      - max_connections=12
+      - -c
+      - shared_buffers=32MB
+    environment:
+      POSTGRES_DB: rusty_fluxer
+      POSTGRES_USER: bootstrap
+      POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    configs:
+      - source: db_entrypoint
+        target: /etc/rusty-postgres/entrypoint.sh
+      - source: db_hba
+        target: /etc/rusty-postgres/pg_hba.conf
+      - source: db_ident
+        target: /etc/rusty-postgres/pg_ident.conf
+      - source: db_init
+        target: /docker-entrypoint-initdb.d/20-rusty-roles.sh
+    secrets:
+      - bootstrap_password
+      - database_tls_cert
+      - database_tls_key
+      - migration_password
+      - runtime_password
+    tmpfs:
+      - /run/postgres-tls:rw,nosuid,nodev,noexec,mode=0700,uid=70,gid=70
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, bootstrap, -d, rusty_fluxer]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [database]
+    cpus: 0.50
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 64
+    restart: unless-stopped
+
+  migrate:
+    image: "${RUSTY_FLUXER_POSTGRES_IMAGE:?Set the local PostgreSQL-capable Rust image}"
+    pull_policy: never
+    command: [--migrate]
+    environment:
+      FLUXER_POSTGRES_CONFIG_FILE: /run/secrets/migration_config
+      FLUXER_POSTGRES_CA_FILE: /run/secrets/database_ca
+    secrets: [migration_config, database_ca]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [database]
+    healthcheck:
+      disable: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.25
+    mem_limit: 96m
+    memswap_limit: 96m
+    pids_limit: 32
+    restart: "no"
+
+  rusty-fluxer:
+    image: "${RUSTY_FLUXER_POSTGRES_IMAGE:?Set the local PostgreSQL-capable Rust image}"
+    pull_policy: never
+    environment:
+      FLUXER_RUST_LISTEN: 127.0.0.1:8088
+      FLUXER_DISCOVERY_FILE: /etc/rusty-fluxer/postgres-discovery.json
+      FLUXER_POSTGRES_CONFIG_FILE: /run/secrets/runtime_config
+      FLUXER_POSTGRES_CA_FILE: /run/secrets/database_ca
+      FLUXER_OPERATOR_ORIGIN: "http://127.0.0.1:${RUSTY_FLUXER_OPERATOR_PORT:-18201}"
+      FLUXER_OPERATOR_LISTEN: 0.0.0.0:8089
+      FLUXER_OPERATOR_PRIVATE_BRIDGE: "1"
+    configs:
+      - source: discovery
+        target: /etc/rusty-fluxer/postgres-discovery.json
+    secrets: [runtime_config, database_ca]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, /bin/busybox, wget, -q, -O, /dev/null, http://127.0.0.1:8088/_health/storage]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+    ports:
+      - "127.0.0.1:${RUSTY_FLUXER_OPERATOR_PORT:-18201}:8089"
+    networks: [database, operator]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.50
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 64
+    restart: unless-stopped
+
+networks:
+  database:
+    internal: true
+  operator: {}
+
+volumes:
+  database:
+
+configs:
+  db_entrypoint:
+    file: ./entrypoint.sh
+  db_init:
+    file: ./init.sh
+  db_hba:
+    file: ./pg_hba.conf
+  db_ident:
+    file: ./pg_ident.conf
+  discovery:
+    file: "${RUSTY_FLUXER_POSTGRES_DISCOVERY_FILE:?Set a local production-style discovery JSON path}"
+
+secrets:
+  bootstrap_password:
+    file: "${RUSTY_FLUXER_PG_BOOTSTRAP_PASSWORD_FILE:?Set the generated PostgreSQL bootstrap secret file}"
+  migration_password:
+    file: "${RUSTY_FLUXER_PG_MIGRATION_PASSWORD_FILE:?Set the separately generated migration password file}"
+  runtime_password:
+    file: "${RUSTY_FLUXER_PG_RUNTIME_PASSWORD_FILE:?Set the separately generated runtime password file}"
+  migration_config:
+    file: "${RUSTY_FLUXER_PG_MIGRATION_CONFIG_FILE:?Set the mounted migration connection file}"
+  runtime_config:
+    file: "${RUSTY_FLUXER_PG_RUNTIME_CONFIG_FILE:?Set the mounted runtime connection file}"
+  database_tls_cert:
+    file: "${RUSTY_FLUXER_PG_TLS_CERT_FILE:?Set the PostgreSQL server certificate file}"
+  database_tls_key:
+    file: "${RUSTY_FLUXER_PG_TLS_KEY_FILE:?Set the PostgreSQL server private key file}"
+  database_ca:
+    file: "${RUSTY_FLUXER_PG_CA_FILE:?Set the PostgreSQL issuer certificate file}"

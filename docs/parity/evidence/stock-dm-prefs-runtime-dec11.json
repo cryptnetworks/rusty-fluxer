@@ -1,0 +1,125 @@
+{
+  "runs": [
+    {
+      "target": "reference",
+      "stockRendererVersion": "2026.1211.2433",
+      "phase": "lifecycle",
+      "closeControl": "sidebar",
+      "status": "blocked",
+      "observations": {
+        "ready": {
+          "callerSessions": 2,
+          "distinctPeer": true,
+          "seededFriends": true,
+          "privateDirectory": true,
+          "browserProduct": "Chrome/158.0.8127.109"
+        },
+        "sidebar-before": {
+          "link": true,
+          "focusable": true,
+          "current": false,
+          "selectedNameSuffix": false,
+          "unreadNameSuffix": false,
+          "unreadIndicator": false
+        },
+        "sidebar-pointer": {
+          "selected": {
+            "link": true,
+            "focusable": true,
+            "current": true,
+            "selectedNameSuffix": true,
+            "unreadNameSuffix": false,
+            "unreadIndicator": false
+          },
+          "focus": "body",
+          "historyHttp": 200,
+          "savedMessageRendered": true,
+          "unreadTransitionAsserted": false
+        },
+        "sidebar-enter": {
+          "selected": true,
+          "focus": "body"
+        },
+        "sidebar-space": {
+          "selected": true,
+          "focus": "composer"
+        },
+        "caller-close": {
+          "control": "sidebar",
+          "http": 204,
+          "callerGatewaySessions": 2,
+          "peerIntact": true,
+          "callerDirectoryAbsent": true,
+          "focus": "other"
+        }
+      },
+      "reason": "Friends sidebar control did not appear"
+    },
+    {
+      "target": "candidate",
+      "stockRendererVersion": "2026.1211.2433",
+      "phase": "lifecycle",
+      "closeControl": "sidebar",
+      "status": "blocked",
+      "observations": {
+        "ready": {
+          "callerSessions": 2,
+          "distinctPeer": true,
+          "seededFriends": true,
+          "privateDirectory": true,
+          "browserProduct": "Chrome/158.0.8127.109"
+        },
+        "sidebar-before": {
+          "link": true,
+          "focusable": true,
+          "current": false,
+          "selectedNameSuffix": false,
+          "unreadNameSuffix": false,
+          "unreadIndicator": false
+        },
+        "sidebar-pointer": {
+          "selected": {
+            "link": true,
+            "focusable": true,
+            "current": true,
+            "selectedNameSuffix": true,
+            "unreadNameSuffix": false,
+            "unreadIndicator": false
+          },
+          "focus": "body",
+          "historyHttp": 200,
+          "savedMessageRendered": true,
+          "unreadTransitionAsserted": false
+        },
+        "sidebar-enter": {
+          "selected": true,
+          "focus": "body"
+        },
+        "sidebar-space": {
+          "selected": true,
+          "focus": "composer"
+        },
+        "caller-close": {
+          "control": "sidebar",
+          "http": 204,
+          "callerGatewaySessions": 2,
+          "peerIntact": true,
+          "callerDirectoryAbsent": true,
+          "focus": "body"
+        },
+        "friends-message-reopen": {
+          "button": true,
+          "sendMessage": true,
+          "http": 200,
+          "sameChannel": true,
+          "savedMessageRendered": true,
+          "callerGatewaySessions": 2,
+          "peerIntact": true,
+          "focus": "other"
+        }
+      },
+      "reason": "Friends sidebar control did not appear"
+    }
+  ],
+  "matched": false
+}

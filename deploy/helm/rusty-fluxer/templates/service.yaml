@@ -1,4 +1,4 @@
-{{- if not .Values.localAuth.enabled }}
+{{- if not (or .Values.localAuth.enabled .Values.postgres.enabled) }}
 apiVersion: v1
 kind: Service
 metadata:

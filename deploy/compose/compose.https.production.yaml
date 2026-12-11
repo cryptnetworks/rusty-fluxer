@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+services:
+  traefik:
+    environment:
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_CASERVER: https://acme-v02.api.letsencrypt.org/directory
+    volumes: !override
+      - type: bind
+        source: "${RUSTY_FLUXER_ACME_DIR:?Set an absolute ACME state directory}/production"
+        target: /var/lib/traefik
+        bind:
+          create_host_path: false

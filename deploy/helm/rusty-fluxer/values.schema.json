@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "postgres": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "runtimeSecret": { "type": "string" },
+        "runtimeKey": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
+        "caSecret": { "type": "string" },
+        "caKey": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
+        "operatorEnabled": { "type": "boolean" },
+        "operatorOrigin": { "type": "string" },
+        "migrationJob": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "connectionSecret": { "type": "string" },
+            "connectionKey": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" }
+          },
+          "required": ["enabled", "connectionSecret", "connectionKey"]
+        }
+      },
+      "required": ["enabled", "runtimeSecret", "runtimeKey", "caSecret", "caKey", "operatorEnabled", "operatorOrigin", "migrationJob"]
+    },
+    "ingress": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "className": { "type": "string" },
+        "host": { "type": "string" },
+        "tlsSecret": { "type": "string" },
+        "dns01": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "secretName": { "type": "string" },
+            "issuerRef": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": { "enum": ["Issuer", "ClusterIssuer"] },
+                "name": { "type": "string" }
+              },
+              "required": ["kind", "name"]
+            }
+          },
+          "required": ["enabled", "secretName", "issuerRef"]
+        }
+      },
+      "required": ["enabled", "host", "tlsSecret", "dns01"]
+    }
+  }
+}

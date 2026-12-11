@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "case": "CFG-190.rendered.pointer",
+  "case_sha256": "15425e2a5fb694a3f8808851c9dbe7f985b253304db2f2a3d6accbc9d0e63ce5",
+  "platform": "web",
+  "modality": "pointer",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_settings_panes_check.cjs",
+    "selector": "CFG-190.pointer"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-settings-panes-prefs-runtime-dec11.json",
+    "sha256": "066b41976a2081b14d67a9171ff4250e88002682a1b7ad8954b69fb691c28881",
+    "checkpoint": "CFG-190.pointer",
+    "scope": "Matched visible stock selection and focus. List and editor data/action coverage have separate acceptance cases."
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Themes",
+      "focus": "body",
+      "route": "/channels/{fixture-guild}/{fixture-channel}",
+      "visible": "Themes selected with linked settings region and matching section anchors: #base-theme, #your-themes.",
+      "states": {
+        "loading": "Waited for the rendered stock dialog/section and reliable focus.",
+        "empty": "Ordinary enabled fixture used. Options for other permissions and empty data are separate.",
+        "error": "This scoped rendered action completed on both targets.",
+        "permission": "Ordinary authenticated profile with selected contained guild history."
+      },
+      "side_effect": "Original chat route and history remained. No unrelated setting or chat write occurred."
+    }
+  },
+  "candidate": {
+    "revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Themes",
+      "focus": "body",
+      "route": "/channels/{fixture-guild}/{fixture-channel}",
+      "visible": "Themes selected with linked settings region and matching section anchors: #base-theme, #your-themes.",
+      "states": {
+        "loading": "Waited for the rendered stock dialog/section and reliable focus.",
+        "empty": "Ordinary enabled fixture used. Options for other permissions and empty data are separate.",
+        "error": "This scoped rendered action completed on both targets.",
+        "permission": "Ordinary authenticated profile with selected contained guild history."
+      },
+      "side_effect": "Original chat route and history remained. No unrelated setting or chat write occurred."
+    }
+  }
+}

@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: rusty-fluxer-web-lab
+
+services:
+  rust:
+    image: localhost/rusty-fluxer-web-lab:fcbca7eb
+    pull_policy: never
+    user: "65532:65532"
+    environment:
+      FLUXER_RUST_LISTEN: 127.0.0.1:8088
+      FLUXER_DISCOVERY_FILE: /lab/fixtures/discovery.json
+      FLUXER_LOCAL_ACCOUNTS_FILE: /lab/fixtures/accounts.json
+      FLUXER_LOCAL_GUILDS_FILE: /lab/fixtures/guilds.json
+      FLUXER_LOCAL_SESSIONS_DB: /var/lib/rusty-fluxer/lab.redb
+    volumes:
+      - type: bind
+        source: ./fixtures
+        target: /lab/fixtures
+        read_only: true
+        bind:
+          create_host_path: false
+      - lab-state:/var/lib/rusty-fluxer
+    ports:
+      - "127.0.0.1:18188:8080"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.50
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 64
+    restart: unless-stopped
+
+  web:
+    image: localhost/rusty-fluxer-stock-relay:24.24.0-alpine3.25-local
+    pull_policy: never
+    user: "65532:65532"
+    entrypoint: [node, /lab/config/relay.cjs]
+    environment:
+      BROWSER_LAB_ROOT: /lab/assets
+      BROWSER_LAB_INDEX: /lab/config/index.html
+      BROWSER_LAB_AUTH_INDEX: /lab/config/auth.html
+      BROWSER_LAB_ORIGIN: http://127.0.0.1:18188
+      BROWSER_LAB_BIND: 0.0.0.0
+      BROWSER_LAB_PORT: "8080"
+      BROWSER_LAB_RUST_PORT: "8088"
+    network_mode: service:rust
+    depends_on:
+      rust:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./web
+        target: /lab/assets
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./config
+        target: /lab/config
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('node:http').get({host:'127.0.0.1',port:8080,path:'/',headers:{Host:'127.0.0.1:18188',Accept:'text/html'}},r=>{r.resume();process.exitCode=r.statusCode===200?0:1}).on('error',()=>{process.exitCode=1})"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.50
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 64
+    restart: unless-stopped
+
+volumes:
+  lab-state:

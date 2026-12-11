@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Single-process Gateway bootstrap for disposable, imported local accounts.
+//! Single-process Gateway for the loopback authentication profiles.
 
 use crate::{
     auth_sessions::token_hash,
@@ -15,8 +15,13 @@ use crate::{
     gateway_sessions::{
         Attachment, GatewaySessions, INVALID_SEQUENCE, Presence, SESSION_START_FAILED, Signal,
     },
+    guild_messages::MessageStore,
     invalid_data,
     local_auth::LocalAuth,
+    local_guild_api::{GuildRuntime, refresh_channels},
+    local_guilds::{LocalGuilds, VIEW_CHANNEL_MEMBERS},
+    pg_storage::Storage,
+    synced_preferences::{self, storage::Preferences},
 };
 use axum::{
     Extension, Router,
@@ -31,7 +36,14 @@ use axum::{
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use futures_util::SinkExt as _;
 use serde_json::{Value, json};
-use std::{collections::VecDeque, future::pending, io, net::SocketAddr, sync::Arc, time::Duration};
+use std::{
+    collections::{BTreeMap, BTreeSet, VecDeque},
+    future::pending,
+    io,
+    net::SocketAddr,
+    sync::Arc,
+    time::Duration,
+};
 use tokio::{
     sync::Semaphore,
     time::{Instant, MissedTickBehavior, interval_at, timeout},
@@ -103,8 +115,8 @@ pub(crate) fn router(auth: Arc<LocalAuth>, sessions: Arc<GatewaySessions>) -> Ro
         }))
 }
 
-/// Preserves the API's READY seed for a locally imported, guildless account.
-pub(crate) fn prepare_ready(ready: &Value, profile: &Value) -> io::Result<Value> {
+/// Preserves the API's account fields. The local guild catalog supplies authorized guild data.
+pub(crate) fn prepare_ready(ready: &Value, profile: &Value, has_guilds: bool) -> io::Result<Value> {
     let mut fields = ready
         .as_object()
         .cloned()
@@ -133,13 +145,13 @@ pub(crate) fn prepare_ready(ready: &Value, profile: &Value) -> io::Result<Value>
             )));
         }
     }
-    if !fields["guilds"].as_array().is_some_and(Vec::is_empty)
+    if (!has_guilds && !fields["guilds"].as_array().is_some_and(Vec::is_empty))
         || !fields["relationships"]
             .as_array()
             .is_some_and(Vec::is_empty)
     {
         return Err(invalid_data(
-            "local Gateway only accepts accounts without guild memberships or relationships",
+            "local Gateway requires a guild catalog for memberships and cannot import relationships",
         ));
     }
     if fields.get("country_code").and_then(Value::as_str).is_none()
@@ -324,13 +336,17 @@ async fn run(socket: &mut WebSocket, gateway: &Gateway, query: Option<&str>) -> 
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
 
     loop {
+        let caught_up = replay.is_empty();
         tokio::select! {
-            signal = session_signal(&mut active) => {
-                active = None;
-                replay.clear();
-                match signal {
-                    Signal::Revoked => wire.send(socket, gateway_payload::encode_invalid_session(false).into()).await?,
-                    Signal::Replaced => {
+            output = session_output(&mut active, caught_up) => {
+                match output {
+                    SessionOutput::Dispatch(frame) => wire.send(socket, frame).await?,
+                    SessionOutput::Signal(Signal::Revoked) => {
+                        active = None;
+                        replay.clear();
+                        wire.send(socket, gateway_payload::encode_invalid_session(false).into()).await?;
+                    }
+                    SessionOutput::Signal(Signal::Reconnect) => {
                         wire.send(socket, gateway_payload::encode_reconnect().into()).await?;
                         return Err(CONN_REPLACED);
                     }
@@ -399,23 +415,38 @@ async fn run(socket: &mut WebSocket, gateway: &Gateway, query: Option<&str>) -> 
                     Opcode::Identify if active.is_none() && frame.data.is_some() => {
                         let identify = gateway_handshake::parse_identify(frame.data.as_ref().expect("checked above"))?;
                         let digest = token_hash(identify.token);
-                        let (session, account, rows) = start_session(gateway, &identify, digest).await?;
-                        let seed = account.gateway_ready.as_ref().expect("session account has READY");
-                        let ready = build_ready(seed, &identify, &session.id, digest, rows);
+                        let (session, ready) = start_session(gateway, &identify, digest).await?;
                         active = Some(session);
                         wire.send(socket, gateway_payload::encode_dispatch(1, "READY", &ready).into()).await?;
                         identify_deadline = None;
                     }
                     Opcode::PresenceUpdate if active.is_some() && frame.data.is_some() => {
                         let presence = Presence::parse(frame.data.as_ref().expect("checked above"))?;
-                        if let Some(frame) = active.as_ref().and_then(|session| session.update_presence(presence)) {
-                            wire.send(socket, frame).await?;
+                        if let Some(session) = &active {
+                            session.update_presence(presence);
+                        }
+                    }
+                    Opcode::LazyRequest | Opcode::RequestGuildCounts | Opcode::RequestChannelMemberCounts
+                    | Opcode::RequestGuildMembers
+                        if active.is_some() && frame.data.is_some() && gateway.auth.guilds.is_some() => {
+                        let session = active.as_ref().expect("checked above");
+                        if session.guild_access {
+                            guild_storage_work(&gateway.auth, || {
+                                guild_request(gateway, session, frame.opcode,
+                                    frame.data.as_ref().expect("checked above"))
+                            })?;
                         }
                     }
                     Opcode::Resume if active.is_none() && frame.data.is_some() => {
                         identify_deadline = None;
                         let resume = gateway_handshake::parse_resume(frame.data.as_ref().expect("checked above"))?;
-                        match gateway.sessions.resume(resume)? {
+                        let resumed = {
+                            let _catalog = gateway.auth.guilds.as_ref()
+                                .map(|guilds| guilds.catalog.read())
+                                .transpose().map_err(|_| SESSION_START_FAILED)?;
+                            gateway.sessions.resume(resume)?
+                        };
+                        match resumed {
                             Some((session, frames)) => {
                                 active = Some(session);
                                 replay = frames.into();
@@ -434,10 +465,227 @@ async fn run(socket: &mut WebSocket, gateway: &Gateway, query: Option<&str>) -> 
     }
 }
 
-async fn session_signal(active: &mut Option<Attachment>) -> Signal {
-    match active {
-        Some(session) => (&mut session.signal).await.unwrap_or(Signal::Revoked),
-        None => pending().await,
+fn guild_storage_work<T>(
+    auth: &LocalAuth,
+    run: impl FnOnce() -> Result<T, Close>,
+) -> Result<T, Close> {
+    if let Storage::Postgres(storage) = auth.sessions.backend() {
+        if !storage.available() {
+            return Err(SESSION_START_FAILED);
+        }
+        if tokio::runtime::Handle::current().runtime_flavor()
+            == tokio::runtime::RuntimeFlavor::MultiThread
+        {
+            return tokio::task::block_in_place(run);
+        }
+    }
+    run()
+}
+
+fn guild_ready(
+    auth: &LocalAuth,
+    guilds: &GuildRuntime,
+    user: u64,
+) -> Result<(Vec<Value>, Vec<Value>), Close> {
+    let store = MessageStore::with_backend(auth.sessions.backend());
+    let catalog = guilds.catalog.read().map_err(|_| SESSION_START_FAILED)?;
+    let (mut ready, users) = catalog.ready_projection(user);
+    for guild in &mut ready {
+        if let Some(channels) = guild.get_mut("channels") {
+            refresh_channels(&store, channels).map_err(|_| SESSION_START_FAILED)?;
+        }
+    }
+    Ok((ready, users))
+}
+
+fn guild_request(
+    gateway: &Gateway,
+    session: &Attachment,
+    opcode: Opcode,
+    data: &Value,
+) -> Result<(), Close> {
+    let catalog = gateway
+        .auth
+        .guilds
+        .as_ref()
+        .expect("checked above")
+        .catalog
+        .read()
+        .map_err(|_| SESSION_START_FAILED)?;
+    match opcode {
+        Opcode::LazyRequest => {
+            if let Some(subscriptions) = data["subscriptions"].as_object() {
+                let store = MessageStore::with_backend(gateway.auth.sessions.backend());
+                for (id, request) in subscriptions {
+                    if request["sync"] == true
+                        && let Ok(id) = id.parse()
+                        && let Ok(mut guild) = catalog.sync_projection(session.user_id, id)
+                    {
+                        if let Some(channels) = guild.get_mut("channels") {
+                            refresh_channels(&store, channels).map_err(|_| SESSION_START_FAILED)?;
+                        }
+                        let members = catalog
+                            .member_ids(session.user_id, id)
+                            .map_err(|_| SESSION_START_FAILED)?;
+                        guild["online_count"] = json!(gateway.sessions.online_count(&members));
+                        session.send("GUILD_SYNC", &guild);
+                    }
+                }
+            }
+        }
+        Opcode::RequestGuildCounts => {
+            let counts = requested_ids(&data["guild_ids"])
+                .into_iter()
+                .take(25)
+                .filter_map(|id| {
+                    let members = catalog.member_ids(session.user_id, id).ok()?;
+                    Some(
+                        json!({"guild_id":id.to_string(),"member_count":members.len(),
+                        "online_count":gateway.sessions.online_count(&members)}),
+                    )
+                })
+                .collect();
+            session.send("GUILD_COUNTS_UPDATE", &count_payload(counts, data));
+        }
+        Opcode::RequestChannelMemberCounts => {
+            let selected = snowflake(&data["guild_id"]);
+            let mut requested = requested_ids(&data["channel_ids"]);
+            if data["channel_ids"].as_array().is_none()
+                && let Some(channel) = snowflake(&data["channel_id"])
+            {
+                requested.insert(channel);
+            }
+            let counts = requested.into_iter().take(25).filter_map(|id| {
+                let view = catalog.channel(session.user_id, id).ok()?;
+                if Some(view.guild_id) != selected || !view.can(VIEW_CHANNEL_MEMBERS) {
+                    return None;
+                }
+                let members = catalog.visible_members(id);
+                Some(json!({"guild_id":view.guild_id.to_string(),"channel_id":id.to_string(),
+                    "member_count":members.len(),"online_count":gateway.sessions.online_count(&members)}))
+            }).collect();
+            session.send("CHANNEL_MEMBER_COUNTS_UPDATE", &count_payload(counts, data));
+        }
+        Opcode::RequestGuildMembers => guild_members(&catalog, session, data),
+        _ => unreachable!("checked guild opcode"),
+    }
+    Ok(())
+}
+
+fn guild_members(catalog: &LocalGuilds, session: &Attachment, data: &Value) {
+    let mut selected = requested_ids(&data["guild_ids"]);
+    if selected.is_empty()
+        && let Some(guild) = snowflake(&data["guild_id"])
+    {
+        selected.insert(guild);
+    }
+    if selected.is_empty()
+        || data["user_ids"]
+            .as_array()
+            .is_some_and(|users| users.len() > 100)
+    {
+        return;
+    }
+    let users = requested_ids(&data["user_ids"]);
+    let query = data["query"].as_str().unwrap_or("").to_lowercase();
+    let requested_limit = data["limit"].as_u64().unwrap_or(0).min(100) as usize;
+    let full = query.is_empty() && requested_limit == 0 && users.is_empty();
+    let limit = match (full, requested_limit) {
+        (true, _) => 100_000,
+        (false, 0) => 25,
+        (false, limit) => limit,
+    };
+    let nonce = data["nonce"]
+        .as_str()
+        .filter(|text| selected.len() == 1 && text.len() <= 32);
+    for guild in selected.into_iter().take(25) {
+        let Ok(mut ids) = catalog.member_ids(session.user_id, guild) else {
+            continue;
+        };
+        if full && !catalog.can_list_all_members(session.user_id, guild) {
+            continue;
+        }
+        if !users.is_empty() {
+            ids.retain(|id| users.contains(id));
+        }
+        let members: Vec<_> = ids
+            .into_iter()
+            .filter_map(|id| {
+                catalog
+                    .member_chunk_projection(session.user_id, guild, id)
+                    .ok()
+            })
+            .filter(|member| {
+                query.is_empty()
+                    || !users.is_empty()
+                    || [
+                        &member["nick"],
+                        &member["user"]["username"],
+                        &member["user"]["global_name"],
+                    ]
+                    .into_iter()
+                    .filter_map(Value::as_str)
+                    .any(|name| name.to_lowercase().starts_with(&query))
+            })
+            .take(if users.is_empty() { limit } else { users.len() })
+            .collect();
+        // Empty successful searches have one empty chunk in the pinned protocol.
+        let chunks = members.len().div_ceil(1000).max(1);
+        for index in 0..chunks {
+            let start = index * 1000;
+            let rows = &members[start..(start + 1000).min(members.len())];
+            let mut packet = json!({"guild_id":guild.to_string(), "members":rows,
+                "chunk_count":chunks, "chunk_index":index});
+            if let Some(nonce) = nonce {
+                packet["nonce"] = json!(nonce);
+            }
+            session.send("GUILD_MEMBERS_CHUNK", &packet);
+        }
+    }
+}
+
+fn snowflake(value: &Value) -> Option<u64> {
+    value
+        .as_u64()
+        .or_else(|| value.as_str()?.parse().ok())
+        .filter(|id| *id > 0 && *id <= i64::MAX as u64)
+}
+
+fn requested_ids(value: &Value) -> BTreeSet<u64> {
+    value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(snowflake)
+        .collect()
+}
+
+fn count_payload(counts: Vec<Value>, source: &Value) -> Value {
+    let mut payload = json!({"counts": counts});
+    if let Some(nonce) = source["nonce"]
+        .as_str()
+        .filter(|nonce| (1..=64).contains(&nonce.len()))
+    {
+        payload["nonce"] = json!(nonce);
+    }
+    payload
+}
+
+enum SessionOutput {
+    Dispatch(Utf8Bytes),
+    Signal(Signal),
+}
+
+async fn session_output(active: &mut Option<Attachment>, caught_up: bool) -> SessionOutput {
+    let Some(session) = active else {
+        return pending().await;
+    };
+    tokio::select! {
+        biased;
+        signal = &mut session.signal => SessionOutput::Signal(signal.unwrap_or(Signal::Revoked)),
+        frame = session.dispatch.recv(), if caught_up => {
+            frame.map_or(SessionOutput::Signal(Signal::Revoked), SessionOutput::Dispatch)
+        }
     }
 }
 
@@ -445,7 +693,7 @@ async fn start_session(
     gateway: &Gateway,
     identify: &Identify<'_>,
     digest: [u8; 32],
-) -> Result<(Attachment, Arc<crate::local_auth::Account>, Value), Close> {
+) -> Result<(Attachment, Value), Close> {
     let auth = Arc::clone(&gateway.auth);
     let sessions = Arc::clone(&gateway.sessions);
     let presence = Presence {
@@ -453,14 +701,113 @@ async fn start_session(
         afk: identify.afk,
         mobile: identify.mobile,
     };
-    tokio::task::spawn_blocking(move || sessions.start(&auth, digest, presence))
-        .await
-        .map_err(|_| SESSION_START_FAILED)?
+    let shard = identify.shard;
+    tokio::task::spawn_blocking(move || {
+        // Subscriptions and their first snapshot share the mutation guards. A write
+        // either appears in READY or queues behind it on the admitted session.
+        let _guild_writes = auth
+            .guilds
+            .as_ref()
+            .map(|guilds| guilds.writes.lock())
+            .transpose()
+            .map_err(|_| SESSION_START_FAILED)?;
+        let _dm_writes = auth
+            .dms
+            .as_ref()
+            .map(|dms| dms.writes.lock())
+            .transpose()
+            .map_err(|_| SESSION_START_FAILED)?;
+        let (session, account, rows) = sessions.start(&auth, digest, presence)?;
+        let seed = account
+            .gateway_ready
+            .as_ref()
+            .expect("session account has READY");
+        let mut ready = build_ready(seed, shard, &session.id, digest, rows);
+        if let Some(guilds) = &auth.guilds
+            && session.guild_access
+        {
+            match guild_ready(&auth, guilds, account.id) {
+                Ok((own_guilds, users)) => {
+                    ready["guilds"] = json!(own_guilds);
+                    ready["users"] = json!(users);
+                }
+                Err(error) => {
+                    session.close_cleanly();
+                    return Err(error);
+                }
+            }
+        }
+        let direct = auth.dm_ready(account.id).and_then(|snapshot| {
+            snapshot
+                .map(|(channels, relationships)| {
+                    auth.dm_preferences(account.id)
+                        .map(|preferences| (channels, relationships, preferences))
+                })
+                .transpose()
+        });
+        match direct {
+            Ok(Some((channels, relationships, preferences))) => {
+                project_direct_ready(&mut ready, channels, relationships, preferences.as_ref());
+            }
+            Ok(None) => {}
+            Err(_) => {
+                session.close_cleanly();
+                return Err(SESSION_START_FAILED);
+            }
+        }
+        if session.guild_access {
+            match crate::local_guild_api::read_states::ready(&auth, account.id) {
+                Ok(Some(rows)) => ready["read_states"] = json!(rows),
+                Ok(None) => {}
+                Err(_) => {
+                    session.close_cleanly();
+                    return Err(SESSION_START_FAILED);
+                }
+            }
+        }
+        Ok((session, ready))
+    })
+    .await
+    .map_err(|_| SESSION_START_FAILED)?
+}
+
+fn project_direct_ready(
+    ready: &mut Value,
+    channels: Vec<Value>,
+    mut relationships: Vec<Value>,
+    preferences: Option<&Preferences>,
+) {
+    let relationship_users = relationships
+        .iter_mut()
+        .filter_map(|row| row.as_object_mut()?.remove("user"));
+    let channel_users = channels
+        .iter()
+        .filter_map(|channel| channel["recipients"].as_array())
+        .flatten()
+        .cloned();
+    let existing = ready["users"].take();
+    let guild_users = match existing {
+        Value::Array(users) => users,
+        _ => Vec::new(),
+    };
+    // The pinned Gateway places partial relationship profiles only in users,
+    // preserves recipients in private_channels, and prefers guild user data.
+    let users: BTreeMap<u64, _> = relationship_users
+        .chain(channel_users)
+        .chain(guild_users)
+        .filter_map(|profile| Some((profile["id"].as_str()?.parse().ok()?, profile)))
+        .collect();
+    ready["users"] = Value::Array(users.into_values().collect());
+    ready["relationships"] = Value::Array(relationships);
+    ready["private_channels"] = Value::Array(channels);
+    if let Some(preferences) = preferences {
+        synced_preferences::project(&mut ready["user_settings"], preferences);
+    }
 }
 
 fn build_ready(
     seed: &Value,
-    identify: &Identify<'_>,
+    shard: Option<(u64, u64)>,
     session_id: &str,
     digest: [u8; 32],
     rows: Value,
@@ -472,8 +819,53 @@ fn build_ready(
     ready["version"] = json!(1);
     ready["auth_session_id_hash"] = json!(URL_SAFE_NO_PAD.encode(digest));
     ready["session_id"] = json!(session_id);
-    if let Some((index, total)) = identify.shard {
+    if let Some((index, total)) = shard {
         ready["shard"] = json!([index, total]);
     }
     ready
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direct_ready_deduplicates_profiles_and_preserves_viewer_specific_channels() {
+        let mut ready = json!({
+            "users": [{"id": "20", "username": "guild-member"}],
+            "user_settings": {"friend_source_flags": 3, "status": "online"},
+        });
+        let channel = json!({
+            "id": "99", "type": 1, "recipients": [{"id": "20", "username": "dm-member"}]
+        });
+        let relationships = vec![
+            json!({"id": "20", "type": 1, "user": {"id": "20", "username": "friend"}}),
+            json!({"id": "21", "type": 3, "user": {"id": "21", "username": "requester"}}),
+        ];
+
+        let storage_settings = Preferences {
+            friend_flags: 0,
+            snapshot: Some(vec![0x90, 0x05, 0x01]),
+        };
+        project_direct_ready(
+            &mut ready,
+            vec![channel.clone()],
+            relationships,
+            Some(&storage_settings),
+        );
+
+        assert_eq!(ready["private_channels"], json!([channel]));
+        assert_eq!(
+            ready["relationships"],
+            json!([{"id": "20", "type": 1}, {"id": "21", "type": 3}])
+        );
+        assert_eq!(
+            ready["users"],
+            json!([{"id": "20", "username": "guild-member"}, {"id": "21", "username": "requester"}]),
+        );
+        assert_eq!(
+            ready["user_settings"],
+            json!({"friend_source_flags": 0, "status": "online", "synced_preferences": "kAUB"})
+        );
+    }
 }

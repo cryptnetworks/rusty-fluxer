@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+mod postgres_sessions;
+
+use crate::pg_storage::{PgStorage, Storage};
 use redb::{
     Database, MultimapTableDefinition, ReadableDatabase, ReadableMultimapTable, ReadableTable,
-    TableDefinition,
+    TableDefinition, TableError,
 };
 use sha2::{Digest, Sha256};
 use std::{cmp::Reverse, io, net::IpAddr, path::Path};
@@ -13,6 +16,8 @@ const SESSIONS_BY_OWNER: MultimapTableDefinition<u64, &[u8; 32]> =
 type MetadataRow<'a> = (u64, Option<&'a str>, Option<&'a str>, Option<&'a str>);
 const SESSION_METADATA: TableDefinition<&[u8; 32], MetadataRow<'static>> =
     TableDefinition::new("auth_session_metadata");
+const GATEWAY_STARTED_USERS: TableDefinition<u64, ()> =
+    TableDefinition::new("auth_gateway_started_users");
 const TOUCH_INTERVAL_MS: u64 = 5 * 60 * 1_000;
 const TOKEN_PREFIX: &str = "flx_";
 const TOKEN_SUFFIX_LEN: usize = 36;
@@ -20,7 +25,12 @@ const TOKEN_ALPHABET: &[u8; 62] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefgh
 const TOKEN_SAMPLE_LIMIT: u8 = 248;
 
 pub(crate) struct SessionStore {
-    database: Database,
+    database: SessionBackend,
+}
+
+enum SessionBackend {
+    Redb(Database),
+    Postgres(PgStorage),
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -38,6 +48,27 @@ pub(crate) struct StoredSession {
 }
 
 impl SessionStore {
+    pub(crate) fn backend(&self) -> Storage<'_> {
+        match &self.database {
+            SessionBackend::Redb(database) => Storage::Redb(database),
+            SessionBackend::Postgres(database) => Storage::Postgres(database),
+        }
+    }
+
+    pub(crate) fn from_postgres(database: PgStorage) -> Self {
+        Self {
+            database: SessionBackend::Postgres(database),
+        }
+    }
+
+    #[cfg(test)]
+    fn database(&self) -> &Database {
+        match self.backend() {
+            Storage::Redb(database) => database,
+            Storage::Postgres(_) => panic!("the redb test requires a redb database"),
+        }
+    }
+
     pub(crate) fn open(path: &Path) -> io::Result<Self> {
         let database = Database::create(path).map_err(io::Error::other)?;
         let transaction = database.begin_write().map_err(io::Error::other)?;
@@ -76,7 +107,9 @@ impl SessionStore {
             }
         }
         transaction.commit().map_err(io::Error::other)?;
-        Ok(Self { database })
+        Ok(Self {
+            database: SessionBackend::Redb(database),
+        })
     }
 
     #[cfg(test)]
@@ -92,32 +125,15 @@ impl SessionStore {
         loop {
             let token = generate_token()?;
             let hash = token_hash(&token);
-            let transaction = self.database.begin_write().map_err(io::Error::other)?;
-            let inserted = {
-                let mut sessions = transaction.open_table(SESSIONS).map_err(io::Error::other)?;
-                sessions
-                    .insert(&hash, user_id)
-                    .map_err(io::Error::other)?
-                    .is_none()
+            let inserted = match self.backend() {
+                Storage::Redb(database) => insert_redb(database, user_id, &hash, metadata)?,
+                Storage::Postgres(database) => {
+                    postgres_sessions::insert(database, user_id, hash, metadata.cloned())?
+                }
             };
             if inserted {
-                transaction
-                    .open_multimap_table(SESSIONS_BY_OWNER)
-                    .map_err(io::Error::other)?
-                    .insert(user_id, &hash)
-                    .map_err(io::Error::other)?;
-                if let Some(metadata) = metadata {
-                    let peer_ip = metadata.peer_ip.map(|ip| ip.to_string());
-                    transaction
-                        .open_table(SESSION_METADATA)
-                        .map_err(io::Error::other)?
-                        .insert(&hash, metadata.row(peer_ip.as_deref()))
-                        .map_err(io::Error::other)?;
-                }
-                transaction.commit().map_err(io::Error::other)?;
                 return Ok(token);
             }
-            // Dropping an uncommitted transaction preserves the existing session on collision.
         }
     }
 
@@ -126,7 +142,11 @@ impl SessionStore {
     }
 
     pub(crate) fn resolve_hash(&self, hash: &[u8; 32]) -> io::Result<Option<u64>> {
-        let transaction = self.database.begin_read().map_err(io::Error::other)?;
+        let database = match self.backend() {
+            Storage::Redb(database) => database,
+            Storage::Postgres(database) => return postgres_sessions::resolve_hash(database, *hash),
+        };
+        let transaction = database.begin_read().map_err(io::Error::other)?;
         let sessions = transaction.open_table(SESSIONS).map_err(io::Error::other)?;
         Ok(sessions
             .get(hash)
@@ -134,9 +154,61 @@ impl SessionStore {
             .map(|user_id| user_id.value()))
     }
 
+    pub(crate) fn gateway_started_users(&self) -> io::Result<Vec<u64>> {
+        let database = match self.backend() {
+            Storage::Redb(database) => database,
+            Storage::Postgres(database) => {
+                return postgres_sessions::gateway_started_users(database);
+            }
+        };
+        let transaction = database.begin_read().map_err(io::Error::other)?;
+        let users = match transaction.open_table(GATEWAY_STARTED_USERS) {
+            Ok(table) => table,
+            Err(TableError::TableDoesNotExist(_)) => return Ok(Vec::new()),
+            Err(error) => return Err(io::Error::other(error)),
+        };
+        users
+            .iter()
+            .map_err(io::Error::other)?
+            .map(|entry| entry.map(|(id, _)| id.value()).map_err(io::Error::other))
+            .collect()
+    }
+
+    pub(crate) fn mark_gateway_started(&self, user_id: u64, hash: &[u8; 32]) -> io::Result<bool> {
+        let database = match self.backend() {
+            Storage::Redb(database) => database,
+            Storage::Postgres(database) => {
+                return postgres_sessions::mark_gateway_started(database, user_id, *hash);
+            }
+        };
+        let transaction = database.begin_write().map_err(io::Error::other)?;
+        {
+            let sessions = transaction.open_table(SESSIONS).map_err(io::Error::other)?;
+            if sessions
+                .get(hash)
+                .map_err(io::Error::other)?
+                .map(|row| row.value())
+                != Some(user_id)
+            {
+                return Ok(false);
+            }
+        }
+        transaction
+            .open_table(GATEWAY_STARTED_USERS)
+            .map_err(io::Error::other)?
+            .insert(user_id, ())
+            .map_err(io::Error::other)?;
+        transaction.commit().map_err(io::Error::other)?;
+        Ok(true)
+    }
+
     pub(crate) fn revoke(&self, token: &str) -> io::Result<bool> {
         let hash = token_hash(token);
-        let transaction = self.database.begin_write().map_err(io::Error::other)?;
+        let database = match self.backend() {
+            Storage::Redb(database) => database,
+            Storage::Postgres(database) => return postgres_sessions::revoke(database, hash),
+        };
+        let transaction = database.begin_write().map_err(io::Error::other)?;
         let owner = {
             let mut sessions = transaction.open_table(SESSIONS).map_err(io::Error::other)?;
             sessions
@@ -161,7 +233,11 @@ impl SessionStore {
     }
 
     pub(crate) fn list(&self, user_id: u64) -> io::Result<Vec<StoredSession>> {
-        let transaction = self.database.begin_read().map_err(io::Error::other)?;
+        let database = match self.backend() {
+            Storage::Redb(database) => database,
+            Storage::Postgres(database) => return postgres_sessions::list(database, user_id),
+        };
+        let transaction = database.begin_read().map_err(io::Error::other)?;
         let by_owner = transaction
             .open_multimap_table(SESSIONS_BY_OWNER)
             .map_err(io::Error::other)?;
@@ -195,8 +271,12 @@ impl SessionStore {
 
     pub(crate) fn touch(&self, token: &str, now_ms: u64) -> io::Result<bool> {
         let hash = token_hash(token);
+        let database = match self.backend() {
+            Storage::Redb(database) => database,
+            Storage::Postgres(database) => return postgres_sessions::touch(database, hash, now_ms),
+        };
         {
-            let transaction = self.database.begin_read().map_err(io::Error::other)?;
+            let transaction = database.begin_read().map_err(io::Error::other)?;
             let sessions = transaction.open_table(SESSIONS).map_err(io::Error::other)?;
             let metadata = transaction
                 .open_table(SESSION_METADATA)
@@ -210,7 +290,7 @@ impl SessionStore {
             }
         }
 
-        let transaction = self.database.begin_write().map_err(io::Error::other)?;
+        let transaction = database.begin_write().map_err(io::Error::other)?;
         {
             let sessions = transaction.open_table(SESSIONS).map_err(io::Error::other)?;
             if sessions.get(&hash).map_err(io::Error::other)?.is_none() {
@@ -244,6 +324,40 @@ impl SessionStore {
         transaction.commit().map_err(io::Error::other)?;
         Ok(true)
     }
+}
+
+fn insert_redb(
+    database: &Database,
+    user_id: u64,
+    hash: &[u8; 32],
+    metadata: Option<&SessionMetadata>,
+) -> io::Result<bool> {
+    let transaction = database.begin_write().map_err(io::Error::other)?;
+    let inserted = transaction
+        .open_table(SESSIONS)
+        .map_err(io::Error::other)?
+        .insert(hash, user_id)
+        .map_err(io::Error::other)?
+        .is_none();
+    if !inserted {
+        // Dropping the uncommitted transaction preserves the existing session on collision.
+        return Ok(false);
+    }
+    transaction
+        .open_multimap_table(SESSIONS_BY_OWNER)
+        .map_err(io::Error::other)?
+        .insert(user_id, hash)
+        .map_err(io::Error::other)?;
+    if let Some(metadata) = metadata {
+        let peer_ip = metadata.peer_ip.map(|ip| ip.to_string());
+        transaction
+            .open_table(SESSION_METADATA)
+            .map_err(io::Error::other)?
+            .insert(hash, metadata.row(peer_ip.as_deref()))
+            .map_err(io::Error::other)?;
+    }
+    transaction.commit().map_err(io::Error::other)?;
+    Ok(true)
 }
 
 impl SessionMetadata {
@@ -295,7 +409,7 @@ fn is_current_token(token: &str) -> bool {
     })
 }
 
-fn generate_token() -> io::Result<String> {
+pub(crate) fn generate_token() -> io::Result<String> {
     let mut token = String::with_capacity(TOKEN_PREFIX.len() + TOKEN_SUFFIX_LEN);
     token.push_str(TOKEN_PREFIX);
     let mut random_bytes = [0u8; 64];
@@ -407,6 +521,44 @@ mod tests {
         assert_eq!(store.resolve(&first_token).unwrap(), None);
         assert_eq!(store.resolve(&second_token).unwrap(), Some(123));
         assert_eq!(store.resolve("unknown").unwrap(), None);
+    }
+
+    #[test]
+    fn records_gateway_admission_only_for_a_current_token_owner() {
+        let folder = TestDirectory::new();
+        let path = folder.database();
+        {
+            let store = SessionStore::open(&path).unwrap();
+            let first = store.issue(123).unwrap();
+            let revoked = store.issue(124).unwrap();
+            assert!(store.revoke(&revoked).unwrap());
+            assert!(
+                !store
+                    .mark_gateway_started(124, &token_hash(&first))
+                    .unwrap()
+            );
+            assert!(
+                !store
+                    .mark_gateway_started(124, &token_hash(&revoked))
+                    .unwrap()
+            );
+            assert!(store.gateway_started_users().unwrap().is_empty());
+            let read = store.database().begin_read().unwrap();
+            assert!(matches!(
+                read.open_table(GATEWAY_STARTED_USERS),
+                Err(TableError::TableDoesNotExist(_))
+            ));
+            drop(read);
+
+            assert!(
+                store
+                    .mark_gateway_started(123, &token_hash(&first))
+                    .unwrap()
+            );
+            assert!(store.revoke(&first).unwrap());
+        }
+        let reopened = SessionStore::open(&path).unwrap();
+        assert_eq!(reopened.gateway_started_users().unwrap(), [123]);
     }
 
     #[test]
@@ -525,7 +677,7 @@ mod tests {
                 metadata: None
             }]
         );
-        let transaction = store.database.begin_read().unwrap();
+        let transaction = store.database().begin_read().unwrap();
         assert!(
             transaction
                 .open_table(SESSION_METADATA)

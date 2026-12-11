@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Password sign-in and current-user reads for a disposable self-hosted instance.
+//! Username sign-in and session reads for provisioned or disposable self-hosted accounts.
 
 use crate::{
     add_api_headers,
+    attachments::{self, AttachmentConfig, AttachmentRuntime},
     auth_sessions::{SessionMetadata, SessionStore, StoredSession, session_token, token_hash},
-    gateway_live,
+    browser_setup::{self, BrowserSetup},
+    direct_messages, gateway_live,
     gateway_sessions::GatewaySessions,
     invalid_data, json_response,
+    local_dm_api::{self, DmRuntime},
+    local_guild_api::{self, GuildRuntime},
+    ordinary_accounts::{self, OrdinaryAccount},
+    pg_storage::Storage,
     session_client_info::{mask_ip, parse_reported_client_os, session_client_info},
+    synced_preferences::storage::{self as preferences_storage, Preferences},
 };
 use argon2::{
     Argon2,
@@ -30,37 +37,61 @@ use std::{
     io,
     net::SocketAddr,
     path::Path,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex, RwLock,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use tokio::sync::Semaphore;
 use url::Url;
 
+mod ordinary_client;
+
 const DUMMY_HASH: &str = "$argon2id$v=19$m=65536,t=3,p=4$fT6tGpAyxFiz+n1RbkRqWQ$v05UT17QGeqhsgRjcVjIWcGw6gUDYeCcAA8FiZ63MtA";
 const LOCAL_LOGIN_WINDOW: Duration = Duration::from_secs(15 * 60);
 const LOCAL_LOGIN_ATTEMPTS: usize = 20;
 const PASSWORD_WORKERS: usize = 2;
+const HAS_SESSION_STARTED: u64 = 1 << 39;
 
 pub(crate) struct Account {
-    id: u64,
+    pub(crate) id: u64,
     discriminator: u16,
-    password_hash: String,
+    pub(crate) password_hash: RwLock<String>,
     profile: Bytes,
-    partial_profile: Value,
+    pub(crate) partial_profile: Value,
+    started_gateway: AtomicBool,
     pub(crate) gateway_ready: Option<Value>,
 }
 
+impl Account {
+    pub(crate) fn has_started_gateway(&self) -> bool {
+        self.started_gateway.load(Ordering::Relaxed)
+    }
+
+    fn mark_gateway_started(&self) {
+        self.started_gateway.store(true, Ordering::Relaxed);
+    }
+}
+
 pub(crate) struct LocalAuth {
-    accounts: HashMap<String, Arc<Account>>,
-    accounts_by_id: HashMap<u64, Arc<Account>>,
-    sessions: SessionStore,
+    accounts: RwLock<AccountDirectory>,
+    pub(crate) sessions: SessionStore,
+    pub(crate) guilds: Option<GuildRuntime>,
+    pub(crate) attachments: Option<Arc<AttachmentRuntime>>,
+    pub(crate) dms: Option<DmRuntime>,
+    pub(crate) guild_create_access: bool,
+    pub(crate) single_community: bool,
     attempts: Mutex<VecDeque<Instant>>,
-    password_workers: Arc<Semaphore>,
+    pub(crate) password_workers: Arc<Semaphore>,
+    pub(crate) credential_writes: Mutex<()>,
+    pub(crate) browser_setup: Option<Arc<BrowserSetup>>,
     version: HeaderValue,
     origins: Vec<String>,
     primary_host: Option<String>,
     product_name: String,
     loopback_test_location: Option<Value>,
+    persist_gateway_started: bool,
     pub(crate) gateway_sessions: Option<Arc<GatewaySessions>>,
 }
 
@@ -69,7 +100,102 @@ impl LocalAuth {
         Ok(self
             .sessions
             .resolve_hash(digest)?
-            .and_then(|id| self.accounts_by_id.get(&id).cloned()))
+            .and_then(|id| self.account_by_id(id)))
+    }
+
+    pub(crate) fn mark_gateway_started(
+        &self,
+        account: &Account,
+        digest: &[u8; 32],
+    ) -> io::Result<bool> {
+        if !account.has_started_gateway() {
+            if self.persist_gateway_started
+                && !self.sessions.mark_gateway_started(account.id, digest)?
+            {
+                return Ok(false);
+            }
+            account.mark_gateway_started();
+        }
+        Ok(true)
+    }
+
+    pub(crate) fn account_for_token(&self, token: &str) -> io::Result<Option<Arc<Account>>> {
+        Ok(self
+            .sessions
+            .resolve(token)?
+            .and_then(|id| self.account_by_id(id)))
+    }
+
+    pub(crate) fn account_id_by_username(&self, username: &str) -> Option<u64> {
+        self.accounts
+            .read()
+            .ok()?
+            .by_username
+            .get(&username.to_ascii_lowercase())
+            .map(|account| account.id)
+    }
+
+    pub(crate) fn account_by_id(&self, id: u64) -> Option<Arc<Account>> {
+        self.accounts.read().ok()?.by_id.get(&id).cloned()
+    }
+
+    pub(crate) fn public_profile(&self, user: u64) -> Option<Value> {
+        self.account_by_id(user)
+            .map(|account| account.partial_profile.clone())
+    }
+
+    pub(crate) fn publish_account(
+        &self,
+        row: OrdinaryAccount,
+        collect_birth_date: bool,
+        owner: bool,
+    ) -> io::Result<Arc<Account>> {
+        let account = ordinary_client::provisioned_account(&row, collect_birth_date, owner)?;
+        self.accounts
+            .write()
+            .map_err(|_| io::Error::other("Account directory is unavailable"))?
+            .insert(&row.username, row.email.as_deref(), account)
+    }
+
+    pub(crate) fn update_password_cache(&self, id: u64, hash: String) -> io::Result<()> {
+        let account = self
+            .account_by_id(id)
+            .ok_or_else(|| invalid_data("Account is unavailable"))?;
+        *account
+            .password_hash
+            .write()
+            .map_err(|_| io::Error::other("Account credentials are unavailable"))? = hash;
+        Ok(())
+    }
+
+    pub(crate) fn dm_preferences(&self, user: u64) -> io::Result<Option<Preferences>> {
+        self.dms
+            .as_ref()
+            .map(|_| {
+                let db = local_dm_api::database(self)
+                    .map_err(|_| io::Error::other("Could not load account preferences."))?;
+                preferences_storage::load(db, user)
+                    .map_err(|_| io::Error::other("Could not load account preferences."))
+            })
+            .transpose()
+    }
+
+    pub(crate) fn dm_ready(&self, user: u64) -> io::Result<Option<(Vec<Value>, Vec<Value>)>> {
+        if self.dms.is_none() {
+            return Ok(None);
+        }
+        let (channels, relationships) = local_dm_api::database(self)
+            .and_then(|db| direct_messages::ready(db, user))
+            .map_err(|_| io::Error::other("Could not load private account conversations."))?;
+        let channels = channels
+            .into_iter()
+            .map(|row| local_dm_api::channel_value(self, row, user))
+            .collect::<io::Result<_>>()?;
+        let relationships = relationships
+            .into_iter()
+            .map(|row| local_dm_api::relationship_value(self, row))
+            .collect::<io::Result<_>>()?;
+        Ok(Some((channels, relationships)))
     }
 }
 
@@ -81,9 +207,149 @@ pub fn router(
     session_path: &Path,
     loopback_test_location: Option<&str>,
 ) -> io::Result<Router> {
+    router_with_guilds(
+        accounts_json,
+        discovery_json,
+        session_path,
+        loopback_test_location,
+        None,
+    )
+}
+
+pub fn router_with_guilds(
+    accounts_json: &[u8],
+    discovery_json: &[u8],
+    session_path: &Path,
+    loopback_test_location: Option<&str>,
+    guilds_json: Option<&[u8]>,
+) -> io::Result<Router> {
+    router_with_store(
+        AccountSource::Fixtures(accounts_json, false),
+        discovery_json,
+        || SessionStore::open(session_path),
+        loopback_test_location,
+        guilds_json,
+        None,
+        None,
+    )
+}
+
+/// Load operator-provisioned accounts for an isolated username-mode installation.
+/// The synchronous database reads must run off the async executor.
+/// Explicit disposable fixtures use a separate database with no provisioned accounts.
+pub fn router_with_postgres(
+    accounts_json: Option<&[u8]>,
+    discovery_json: &[u8],
+    database: crate::pg_storage::PgStorage,
+    guilds_json: Option<&[u8]>,
+) -> io::Result<Router> {
+    router_with_postgres_attachments(accounts_json, discovery_json, database, guilds_json, None)
+}
+
+/// Load the PostgreSQL application's private attachment store when explicitly configured.
+pub fn router_with_postgres_attachments(
+    accounts_json: Option<&[u8]>,
+    discovery_json: &[u8],
+    database: crate::pg_storage::PgStorage,
+    guilds_json: Option<&[u8]>,
+    attachment_config: Option<AttachmentConfig>,
+) -> io::Result<Router> {
+    router_with_postgres_browser(
+        accounts_json,
+        discovery_json,
+        database,
+        guilds_json,
+        attachment_config,
+        None,
+    )
+}
+
+pub fn router_with_postgres_browser(
+    accounts_json: Option<&[u8]>,
+    discovery_json: &[u8],
+    database: crate::pg_storage::PgStorage,
+    guilds_json: Option<&[u8]>,
+    attachment_config: Option<AttachmentConfig>,
+    browser_setup: Option<Arc<BrowserSetup>>,
+) -> io::Result<Router> {
+    let provisioned = ordinary_accounts::load(&database)?;
+    let source = match (accounts_json, guilds_json) {
+        (None, None) => AccountSource::Provisioned(provisioned),
+        (accounts, _) if provisioned.is_empty() => {
+            AccountSource::Fixtures(accounts.unwrap_or(b"[]"), true)
+        }
+        _ => {
+            return Err(invalid_data(
+                "private test fixtures cannot share a database with provisioned accounts",
+            ));
+        }
+    };
+    router_with_store(
+        source,
+        discovery_json,
+        || Ok(SessionStore::from_postgres(database)),
+        None,
+        guilds_json,
+        attachment_config,
+        browser_setup,
+    )
+}
+
+enum AccountSource<'a> {
+    Fixtures(&'a [u8], bool),
+    Provisioned(Vec<OrdinaryAccount>),
+}
+
+struct AccountDirectory {
+    by_username: HashMap<String, Arc<Account>>,
+    by_id: HashMap<u64, Arc<Account>>,
+    by_email: HashMap<String, Arc<Account>>,
+}
+
+impl AccountDirectory {
+    fn with_capacity(capacity: usize) -> Self {
+        Self {
+            by_username: HashMap::with_capacity(capacity),
+            by_id: HashMap::with_capacity(capacity),
+            by_email: HashMap::new(),
+        }
+    }
+
+    fn insert(
+        &mut self,
+        username: &str,
+        email: Option<&str>,
+        account: Account,
+    ) -> io::Result<Arc<Account>> {
+        let username = username.to_ascii_lowercase();
+        if self.by_username.contains_key(&username)
+            || self.by_id.contains_key(&account.id)
+            || email.is_some_and(|email| self.by_email.contains_key(email))
+        {
+            return Err(invalid_data("duplicate account identity"));
+        }
+        let account = Arc::new(account);
+        self.by_username.insert(username, Arc::clone(&account));
+        self.by_id.insert(account.id, Arc::clone(&account));
+        if let Some(email) = email {
+            self.by_email.insert(email.to_owned(), Arc::clone(&account));
+        }
+        Ok(account)
+    }
+}
+
+fn router_with_store(
+    source: AccountSource<'_>,
+    discovery_json: &[u8],
+    open_sessions: impl FnOnce() -> io::Result<SessionStore>,
+    loopback_test_location: Option<&str>,
+    guilds_json: Option<&[u8]>,
+    attachment_config: Option<AttachmentConfig>,
+    browser_setup: Option<Arc<BrowserSetup>>,
+) -> io::Result<Router> {
     let discovery: Value = serde_json::from_slice(discovery_json)?;
     if discovery["features"]["self_hosted"] != true
-        || discovery["features"]["account_identity"] != "username"
+        || (discovery["features"]["account_identity"] != "username" && browser_setup.is_none())
         || discovery["features"]["emails_enabled"] != false
         || discovery["captcha"]["provider"] != "none"
         || discovery["sso"]["enabled"] != false
@@ -94,13 +360,143 @@ pub fn router(
         ));
     }
 
+    let (directory, provisioned) = match source {
+        AccountSource::Fixtures(accounts, allow_empty) => (
+            fixture_accounts(accounts, allow_empty, guilds_json.is_some())?,
+            false,
+        ),
+        AccountSource::Provisioned(accounts) => (
+            ordinary_client::account_directory(
+                accounts,
+                &discovery,
+                browser_setup.as_ref().and_then(|setup| setup.owner()),
+            )?,
+            true,
+        ),
+    };
+    let by_id = &directory.by_id;
+    let endpoint = |key: &str| {
+        discovery["endpoints"][key]
+            .as_str()
+            .and_then(|url| Url::parse(url).ok())
+    };
+    let origins = [endpoint("webapp"), endpoint("marketing")]
+        .into_iter()
+        .flatten()
+        .map(|url| url.origin().ascii_serialization())
+        .collect();
+    let primary_host = endpoint("webapp").and_then(|url| url.host_str().map(str::to_owned));
+    let version = HeaderValue::from_str(discovery["version"].as_str().unwrap_or("dev"))
+        .map_err(|_| invalid_data("discovery version is invalid as a response header"))?;
+    let enable_gateway = browser_setup.is_some()
+        || by_id
+            .values()
+            .any(|account| account.gateway_ready.is_some());
+    let sessions = open_sessions()?;
+    let storage = sessions.backend();
+    let enable_dms = provisioned && matches!(storage, Storage::Postgres(_));
+    let attachments = match (attachment_config, storage) {
+        (Some(config), Storage::Postgres(database)) if provisioned => Some(
+            AttachmentRuntime::open(config, &discovery, database.clone())?,
+        ),
+        (Some(_), _) => {
+            return Err(invalid_data(
+                "attachments require the provisioned PostgreSQL application",
+            ));
+        }
+        (None, _) => None,
+    };
+    let guilds = if provisioned && matches!(storage, Storage::Postgres(_)) {
+        Some(GuildRuntime::load_production(storage, by_id)?)
+    } else {
+        guilds_json
+            .map(|json| GuildRuntime::load(json, storage))
+            .transpose()?
+    };
+    let persist_gateway_started = provisioned || guilds.is_some();
+    if guilds.is_some() || provisioned && enable_gateway {
+        for id in sessions.gateway_started_users()? {
+            if let Some(account) = by_id.get(&id) {
+                account.mark_gateway_started();
+            }
+        }
+    }
+    let auth = Arc::new(LocalAuth {
+        accounts: RwLock::new(directory),
+        sessions,
+        guilds,
+        attachments,
+        dms: enable_dms.then(|| DmRuntime::new(&discovery)),
+        guild_create_access: discovery["community"]["guild_create_access"].as_bool().unwrap_or(true),
+        single_community: discovery["community"]["single_community"].as_bool().unwrap_or(false),
+        attempts: Mutex::new(VecDeque::new()),
+        password_workers: Arc::new(Semaphore::new(PASSWORD_WORKERS)),
+        credential_writes: Mutex::new(()),
+        browser_setup,
+        version,
+        origins,
+        primary_host,
+        product_name: discovery["app_public"]["branding"]["product_name"].as_str().unwrap_or("Fluxer").to_owned(),
+        loopback_test_location: loopback_test_location.map(|location| {
+            let mut parts = location.splitn(3, ',').map(str::trim).map(|part| (!part.is_empty()).then_some(part));
+            json!({"city": parts.next().flatten(), "region": parts.next().flatten(), "country": parts.next().flatten()})
+        }),
+        persist_gateway_started,
+        gateway_sessions: enable_gateway.then(|| Arc::new(GatewaySessions::default())),
+    });
+
+    let login_route = post(login).options(preflight);
+    let me_route = get(current_user).options(preflight);
+    let logout_route = post(logout).options(preflight);
+    let sessions_route = get(list_sessions).options(preflight);
+    let http = Router::new()
+        .route("/auth/login", login_route.clone())
+        .route("/v1/auth/login", login_route)
+        .route("/users/@me", me_route.clone())
+        .route("/v1/users/@me", me_route)
+        .route("/auth/logout", logout_route.clone())
+        .route("/v1/auth/logout", logout_route)
+        .route("/auth/sessions", sessions_route.clone())
+        .route("/v1/auth/sessions", sessions_route)
+        .layer(DefaultBodyLimit::max(16 * 1024))
+        .with_state(Arc::clone(&auth));
+    let mut app = http;
+    if provisioned {
+        app = app.merge(ordinary_client::router(Arc::clone(&auth)));
+    }
+    if auth.browser_setup.is_some() {
+        app = app.merge(browser_setup::router(Arc::clone(&auth)));
+        app = app.merge(crate::recovery_kit::router(Arc::clone(&auth)));
+    }
+    if auth.dms.is_some() {
+        app = app.merge(local_dm_api::router(Arc::clone(&auth)));
+    }
+    if auth.guilds.is_some() {
+        app = app.merge(local_guild_api::router(Arc::clone(&auth)));
+    }
+    if auth.attachments.is_some() {
+        app = app.merge(attachments::router(Arc::clone(&auth)));
+    }
+    Ok(match &auth.gateway_sessions {
+        Some(sessions) => app.merge(gateway_live::router(
+            Arc::clone(&auth),
+            Arc::clone(sessions),
+        )),
+        None => app,
+    })
+}
+
+fn fixture_accounts(
+    accounts_json: &[u8],
+    allow_empty: bool,
+    has_guilds: bool,
+) -> io::Result<AccountDirectory> {
     let accounts: Value = serde_json::from_slice(accounts_json)?;
     let accounts = accounts
         .as_array()
-        .filter(|array| !array.is_empty())
+        .filter(|array| allow_empty || !array.is_empty())
         .ok_or_else(|| invalid_data("local account file must be a nonempty JSON array"))?;
-    let mut by_username = HashMap::with_capacity(accounts.len());
-    let mut by_id = HashMap::with_capacity(accounts.len());
+    let mut directory = AccountDirectory::with_capacity(accounts.len());
     for item in accounts {
         let profile = &item["profile"];
         let id = profile["id"]
@@ -139,83 +535,23 @@ pub fn router(
             .ok_or_else(|| {
                 invalid_data("account password_hash is not a supported Argon2id PHC string")
             })?;
-        let account = Arc::new(Account {
+        let account = Account {
             id,
             discriminator,
-            password_hash: password_hash.to_owned(),
+            password_hash: RwLock::new(password_hash.to_owned()),
             profile: serde_json::to_vec(profile)?.into(),
             partial_profile: partial_profile(profile),
+            started_gateway: AtomicBool::new(
+                profile["flags"].as_u64().unwrap_or_default() & HAS_SESSION_STARTED != 0,
+            ),
             gateway_ready: item
                 .get("gateway_ready")
-                .map(|ready| gateway_live::prepare_ready(ready, profile))
+                .map(|ready| gateway_live::prepare_ready(ready, profile, has_guilds))
                 .transpose()?,
-        });
-        if by_username
-            .insert(username.to_ascii_lowercase(), account.clone())
-            .is_some()
-            || by_id.insert(id, account).is_some()
-        {
-            return Err(invalid_data(
-                "local account file contains duplicate usernames or IDs",
-            ));
-        }
+        };
+        directory.insert(username, None, account)?;
     }
-
-    let endpoint = |key: &str| {
-        discovery["endpoints"][key]
-            .as_str()
-            .and_then(|url| Url::parse(url).ok())
-    };
-    let origins = [endpoint("webapp"), endpoint("marketing")]
-        .into_iter()
-        .flatten()
-        .map(|url| url.origin().ascii_serialization())
-        .collect();
-    let primary_host = endpoint("webapp").and_then(|url| url.host_str().map(str::to_owned));
-    let version = HeaderValue::from_str(discovery["version"].as_str().unwrap_or("dev"))
-        .map_err(|_| invalid_data("discovery version is invalid as a response header"))?;
-    let enable_gateway = by_id
-        .values()
-        .any(|account| account.gateway_ready.is_some());
-    let auth = Arc::new(LocalAuth {
-        accounts: by_username,
-        accounts_by_id: by_id,
-        sessions: SessionStore::open(session_path)?,
-        attempts: Mutex::new(VecDeque::new()),
-        password_workers: Arc::new(Semaphore::new(PASSWORD_WORKERS)),
-        version,
-        origins,
-        primary_host,
-        product_name: discovery["app_public"]["branding"]["product_name"].as_str().unwrap_or("Fluxer").to_owned(),
-        loopback_test_location: loopback_test_location.map(|location| {
-            let mut parts = location.splitn(3, ',').map(str::trim).map(|part| (!part.is_empty()).then_some(part));
-            json!({"city": parts.next().flatten(), "region": parts.next().flatten(), "country": parts.next().flatten()})
-        }),
-        gateway_sessions: enable_gateway.then(|| Arc::new(GatewaySessions::default())),
-    });
-
-    let login_route = post(login).options(preflight);
-    let me_route = get(current_user).options(preflight);
-    let logout_route = post(logout).options(preflight);
-    let sessions_route = get(list_sessions).options(preflight);
-    let http = Router::new()
-        .route("/auth/login", login_route.clone())
-        .route("/v1/auth/login", login_route)
-        .route("/users/@me", me_route.clone())
-        .route("/v1/users/@me", me_route)
-        .route("/auth/logout", logout_route.clone())
-        .route("/v1/auth/logout", logout_route)
-        .route("/auth/sessions", sessions_route.clone())
-        .route("/v1/auth/sessions", sessions_route)
-        .layer(DefaultBodyLimit::max(16 * 1024))
-        .with_state(Arc::clone(&auth));
-    Ok(match &auth.gateway_sessions {
-        Some(sessions) => http.merge(gateway_live::router(
-            Arc::clone(&auth),
-            Arc::clone(sessions),
-        )),
-        None => http,
-    })
+    Ok(directory)
 }
 
 fn supported_hash(hash: &str) -> bool {
@@ -239,7 +575,7 @@ fn supported_hash(hash: &str) -> bool {
     pairs.next().is_none() && PasswordHash::new(hash).is_ok()
 }
 
-fn valid_username(value: &str) -> bool {
+pub(crate) fn valid_username(value: &str) -> bool {
     (1..=32).contains(&value.len())
         && value
             .bytes()
@@ -273,7 +609,7 @@ fn partial_profile(profile: &Value) -> Value {
     )
 }
 
-fn normalized(value: &str) -> String {
+pub(crate) fn normalized(value: &str) -> String {
     value
         .replace(['\u{c}', '\u{202e}'], "")
         .trim_matches(|ch: char| ch == '\u{feff}' || (ch != '\u{85}' && ch.is_whitespace()))
@@ -281,6 +617,14 @@ fn normalized(value: &str) -> String {
 }
 
 fn lookup_account(auth: &LocalAuth, field: &str, input: &str) -> Option<Arc<Account>> {
+    let directory = auth.accounts.read().ok()?;
+    if auth
+        .browser_setup
+        .as_ref()
+        .is_some_and(|setup| !setup.username_mode())
+    {
+        return directory.by_email.get(&input.to_ascii_lowercase()).cloned();
+    }
     let mut input = input;
     if field == "email"
         && let Some((local, host)) = input.split_once('@')
@@ -307,7 +651,7 @@ fn lookup_account(auth: &LocalAuth, field: &str, input: &str) -> Option<Arc<Acco
     if !valid_username(name) {
         return None;
     }
-    let account = auth.accounts.get(&name.to_ascii_lowercase())?;
+    let account = directory.by_username.get(&name.to_ascii_lowercase())?;
     discriminator
         .is_none_or(|tag| tag == account.discriminator)
         .then(|| Arc::clone(account))
@@ -420,15 +764,19 @@ async fn perform_login(
     let account = lookup_account(&auth, field, &login);
     match tokio::task::spawn_blocking(move || {
         let _permit = permit;
-        let phc = account
-            .as_ref()
-            .map_or(DUMMY_HASH, |account| account.password_hash.as_str());
-        let verified = PasswordHash::new(phc).is_ok_and(|hash| {
+        let phc = account.as_ref()
+            .and_then(|account| account.password_hash.read().ok().map(|hash| hash.clone()));
+        let verified = PasswordHash::new(phc.as_deref().unwrap_or(DUMMY_HASH)).is_ok_and(|hash| {
             Argon2::default()
                 .verify_password(password.as_bytes(), &hash)
                 .is_ok()
         });
         if let (true, Some(account)) = (verified, account) {
+            let _changes = auth.credential_writes.lock()
+                .map_err(|_| io::Error::other("Account credentials are unavailable"))?;
+            if phc.as_ref().is_none_or(|previous| account.password_hash.read().map_or(true, |hash| *hash != *previous)) {
+                return Ok(None);
+            }
             metadata.last_used_ms = timestamp_ms()?;
             let token = auth.sessions.issue_with_metadata(account.id, Some(&metadata))?;
             return Ok::<_, io::Error>(Some((account, token)));
@@ -491,6 +839,7 @@ enum SessionAction {
     Profile,
     List,
     Logout,
+    Ordinary(ordinary_client::Read),
 }
 
 async fn authenticated_response(
@@ -498,12 +847,7 @@ async fn authenticated_response(
     headers: &HeaderMap,
     requested: SessionAction,
 ) -> Response {
-    let mut field = headers.get_all(header::AUTHORIZATION).iter();
-    let token = field
-        .next()
-        .and_then(|value| value.to_str().ok())
-        .and_then(session_token);
-    let Some(token) = token.filter(|_| field.next().is_none()).map(str::to_owned) else {
+    let Some(token) = request_token(headers).map(str::to_owned) else {
         return unauthorized();
     };
     tokio::task::spawn_blocking(move || {
@@ -511,13 +855,17 @@ async fn authenticated_response(
             let Some(id) = auth.sessions.resolve(&token)? else {
                 return Ok(unauthorized());
             };
-            let Some(account) = auth.accounts_by_id.get(&id) else {
+            let Some(account) = auth.account_by_id(id) else {
                 return Ok(unauthorized());
             };
             match requested {
                 SessionAction::Profile => {
                     record_session_touch(&auth, &token);
                     Ok(auth_json(account.profile.clone()))
+                }
+                SessionAction::Ordinary(read) => {
+                    record_session_touch(&auth, &token);
+                    Ok(read.response(&auth, &account))
                 }
                 SessionAction::List => {
                     record_session_touch(&auth, &token);
@@ -543,6 +891,12 @@ async fn authenticated_response(
     })
     .await
     .unwrap_or_else(|_| unavailable())
+}
+
+pub(crate) fn request_token(headers: &HeaderMap) -> Option<&str> {
+    let mut field = headers.get_all(header::AUTHORIZATION).iter();
+    let value = field.next()?.to_str().ok()?;
+    session_token(value).filter(|_| field.next().is_none())
 }
 
 fn record_session_touch(auth: &LocalAuth, token: &str) {
@@ -576,14 +930,14 @@ fn session_response(auth: &LocalAuth, session: StoredSession, current: &[u8; 32]
     })
 }
 
-fn empty_response() -> Response {
+pub(crate) fn empty_response() -> Response {
     Response::builder()
         .status(StatusCode::NO_CONTENT)
         .body(axum::body::Body::empty())
         .expect("static status")
 }
 
-async fn preflight(State(auth): State<Arc<LocalAuth>>, headers: HeaderMap) -> Response {
+pub(crate) async fn preflight(State(auth): State<Arc<LocalAuth>>, headers: HeaderMap) -> Response {
     let mut response = empty_response();
     for (name, value) in [
         (
@@ -603,7 +957,11 @@ async fn preflight(State(auth): State<Arc<LocalAuth>>, headers: HeaderMap) -> Re
     with_api_headers(&auth, &headers, response)
 }
 
-fn with_api_headers(auth: &LocalAuth, request: &HeaderMap, mut response: Response) -> Response {
+pub(crate) fn with_api_headers(
+    auth: &LocalAuth,
+    request: &HeaderMap,
+    mut response: Response,
+) -> Response {
     let headers = response.headers_mut();
     add_api_headers(headers, auth.version.clone());
     for (header, value) in [
@@ -639,20 +997,20 @@ fn with_api_headers(auth: &LocalAuth, request: &HeaderMap, mut response: Respons
     response
 }
 
-fn form_error(issues: Value) -> Response {
+pub(crate) fn form_error(issues: Value) -> Response {
     error_json(
         StatusCode::BAD_REQUEST,
         json!({"code": "INVALID_FORM_BODY", "message": "Invalid form body.", "errors": issues}),
     )
 }
 
-fn error_json(status: StatusCode, value: Value) -> Response {
+pub(crate) fn error_json(status: StatusCode, value: Value) -> Response {
     let mut response = auth_json(value.to_string().into());
     *response.status_mut() = status;
     response
 }
 
-fn auth_json(body: Bytes) -> Response {
+pub(crate) fn auth_json(body: Bytes) -> Response {
     let mut response = json_response(body);
     response.headers_mut().insert(
         header::CONTENT_TYPE,
@@ -665,11 +1023,11 @@ fn failure(status: StatusCode, code: &str, message: &str) -> Response {
     error_json(status, json!({"code": code, "message": message}))
 }
 
-fn unauthorized() -> Response {
+pub(crate) fn unauthorized() -> Response {
     failure(StatusCode::UNAUTHORIZED, "UNAUTHORIZED", "Unauthorized.")
 }
 
-fn unavailable() -> Response {
+pub(crate) fn unavailable() -> Response {
     failure(
         StatusCode::SERVICE_UNAVAILABLE,
         "SERVICE_UNAVAILABLE",
@@ -803,6 +1161,117 @@ mod tests {
         )
         .await;
         assert_eq!(logged_out.status(), StatusCode::UNAUTHORIZED);
+        drop(app);
+        std::fs::remove_file(database).unwrap();
+    }
+
+    #[tokio::test]
+    async fn provisioned_password_adapter_authenticates_only_its_ordinary_account() {
+        let nonce = getrandom::u64().unwrap();
+        let database =
+            std::env::temp_dir().join(format!("fluxer-ordinary-auth-test-{nonce:016x}.redb"));
+        let imported = accounts();
+        let app = router_with_store(
+            AccountSource::Provisioned(vec![OrdinaryAccount {
+                id: 9_007_199_254_740_993,
+                username: "provisioned".to_owned(),
+                password_phc: imported[0]["password_hash"].as_str().unwrap().to_owned(),
+                email: None,
+                global_name: None,
+                birth_date: None,
+                theme: None,
+            }]),
+            discovery().to_string().as_bytes(),
+            || SessionStore::open(&database),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        let login = request(
+            &app,
+            Method::POST,
+            "/v1/auth/login",
+            None,
+            Body::from(json!({"login": "Provisioned", "password": PASSWORD}).to_string()),
+        )
+        .await;
+        assert_eq!(login.status(), StatusCode::OK);
+        let login: Value =
+            serde_json::from_slice(&to_bytes(login.into_body(), 10_000).await.unwrap()).unwrap();
+        assert_eq!(login["user_id"], "9007199254740993");
+        let token = login["token"].as_str().unwrap();
+        for (method, path, request_body, status, expected) in [
+            (
+                Method::GET,
+                "/users/@me/channels",
+                "",
+                StatusCode::OK,
+                json!([]),
+            ),
+            (
+                Method::POST,
+                "/users/@me/preload-messages",
+                r#"{"channels":[]}"#,
+                StatusCode::OK,
+                json!({}),
+            ),
+            (
+                Method::POST,
+                "/v1/users/@me/channels/messages/preload",
+                r#"{"channels":["42",43]}"#,
+                StatusCode::OK,
+                json!({"42":null,"43":null}),
+            ),
+        ] {
+            let response = request(&app, method, path, Some(token), Body::from(request_body)).await;
+            assert_eq!(response.status(), status);
+            let payload: Value =
+                serde_json::from_slice(&to_bytes(response.into_body(), 10_000).await.unwrap())
+                    .unwrap();
+            assert_eq!(payload, expected);
+        }
+        let me = request(&app, Method::GET, "/users/@me", Some(token), Body::empty()).await;
+        let profile: Value =
+            serde_json::from_slice(&to_bytes(me.into_body(), 10_000).await.unwrap()).unwrap();
+        assert_eq!(profile["username"], "provisioned");
+        assert_eq!(profile["is_staff"], false);
+        assert_eq!(profile["acls"], json!([]));
+        assert_eq!(profile["nsfw_allowed"], false);
+        assert_eq!(profile["mature_content_unlocked"], false);
+        assert!(profile.get("password_phc").is_none());
+        let settings = request(
+            &app,
+            Method::GET,
+            "/v1/users/@me/settings",
+            Some(token),
+            Body::empty(),
+        )
+        .await;
+        assert_eq!(settings.status(), StatusCode::OK);
+        let settings: Value =
+            serde_json::from_slice(&to_bytes(settings.into_body(), 10_000).await.unwrap()).unwrap();
+        assert_eq!(settings["default_guilds_restricted"], true);
+        assert_eq!(settings["sensitive_content_friend_dm_filter"], 1);
+        let missing = request(
+            &app,
+            Method::GET,
+            "/users/@me/channels",
+            None,
+            Body::empty(),
+        )
+        .await;
+        assert_eq!(missing.status(), StatusCode::UNAUTHORIZED);
+        let missing = request(
+            &app,
+            Method::POST,
+            "/v1/auth/login",
+            None,
+            Body::from(json!({"login": "paritytester", "password": PASSWORD}).to_string()),
+        )
+        .await;
+        assert_eq!(missing.status(), StatusCode::BAD_REQUEST);
         drop(app);
         std::fs::remove_file(database).unwrap();
     }

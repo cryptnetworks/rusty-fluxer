@@ -1,0 +1,2983 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "SHL-001.pointer",
+      "row": "SHL-001",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile.",
+      "start": "The authorized guild channel and its fixture message are visible.",
+      "control": "Primary rail logo button with accessible name Direct messages (without badges), data-flx app.sidebar-nav.fluxer-button.fluxer-button.select.",
+      "action": "Click the rail button with a real pointer activation.",
+      "expect": "Path is /channels/@me, Friends is visible, and the rail button has aria-current=page. The pinned pointer defocus policy clears focus from the rail button.",
+      "states": {
+        "loading": "Wait for stock sign-in, Gateway READY and rendered guild history before activating.",
+        "empty": "Friends remains reachable with an empty private directory.",
+        "error": "If the starting channel is unavailable, the permitted-guild fixture prerequisite has failed.",
+        "permission": "Exercise only an ordinary eligible member. Disabled private messaging policy is a separate NAV-022 fixture."
+      },
+      "side_effect": "Observe zero channel, relationship, message, saved-message and read-state mutations. Private directory, friend roster and guild history remain the same.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+        "selector": "SHL-001.pointer"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-SHL-001.pointer-dec11.json",
+        "sha256": "661d423b32e357c25c07b3dc821bc92ec2cd65c077501c7ba757228e63225f84",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+        "live_observation": "Live read-only pointer activation from a community selected /channels/@me and displayed Friends. Focus, fixture history, and domain requests were unobserved."
+      }
+    },
+    {
+      "id": "SHL-001.keyboard",
+      "row": "SHL-001",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile.",
+      "start": "The authorized guild channel and its fixture message are visible, with keyboard navigation enabled.",
+      "control": "Direct messages primary rail native button.",
+      "action": "Tab to the actual rail button and activate Enter and Space in separate resets.",
+      "expect": "The same /channels/@me Friends result appears. Assert current-page name and capture the pinned keyboard focus target after transition.",
+      "states": {
+        "loading": "Wait for signed-in guild shell.",
+        "empty": "An empty directory still leads to Friends.",
+        "error": "Assert the stock fallback separately for a retired startup destination.",
+        "permission": "No private conversation is opened and a signed-out profile remains protected."
+      },
+      "side_effect": "Observe zero channel, relationship, message, saved-message and read-state mutations. Private directory, friend roster and guild history remain the same.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-002.pointer",
+      "row": "SHL-002",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Two consenting ordinary friends share a persisted DM and belong to a visible guild.",
+      "start": "Open the existing private conversation using its actual sidebar row, then switch to a fully read guild channel.",
+      "control": "Direct messages primary rail button.",
+      "action": "Click Direct messages to return to the retained private selection.",
+      "expect": "/channels/@me/<fixture DM> is selected with the known marker and the eligible row, with pin-defined post-pointer focus.",
+      "states": {
+        "loading": "Wait for authorized history; do not accept a loading shell.",
+        "empty": "On a separate fixture, close the retained DM before leaving the index and expect its pinned fallback.",
+        "error": "A withdrawn retained destination must not flash stale message content.",
+        "permission": "Use a third unrelated profile to confirm no selected private history leaks."
+      },
+      "side_effect": "No private-channel creation. Record only expected read acknowledgment if a separate unread fixture is chosen.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-003.pointer",
+      "row": "SHL-003",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. A persisted open DM remains in the directory.",
+      "start": "The private DM header and one already-read marker are visible.",
+      "control": "DM sidebar Friends row with Friends label, data-flx channel.direct-message.dm-list.clickable-item.clickable-item.button.",
+      "action": "Click Friends.",
+      "expect": "/channels/@me opens Friends, the Friends row becomes current and the previous DM remains in the sidebar. Compare pointer focus with the pinned client.",
+      "states": {
+        "loading": "Wait for the relationship view to render.",
+        "empty": "Friends remains reachable with no accepted friends.",
+        "error": "A failed preload must not delete or relabel the existing DM.",
+        "permission": "Where Friends is disabled, check control absence and no unauthorized roster."
+      },
+      "side_effect": "Observe zero channel, relationship, message, saved-message and read-state mutations. Private directory, friend roster and guild history remain the same.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-003.keyboard",
+      "row": "SHL-003",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. A persisted open DM remains in the directory.",
+      "start": "The private DM header and one marker are visible.",
+      "control": "DM sidebar Friends native button.",
+      "action": "Tab to Friends and activate Enter, then repeat using Space in a reset profile.",
+      "expect": "Friends is selected at /channels/@me, with the pinned keyboard focus behavior and the old DM still in the directory.",
+      "states": {
+        "loading": "Wait for visible Friends panel.",
+        "empty": "Empty relationship fixture must still open legitimate Friends panel.",
+        "error": "Retain previous directory on preload failure.",
+        "permission": "Compare control absence where Friends is disabled."
+      },
+      "side_effect": "Observe zero channel, relationship, message, saved-message and read-state mutations. Private directory, friend roster and guild history remain the same.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-004.pointer",
+      "row": "SHL-004",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Personal Notes enabled, one persisted synthetic note and a second ordinary user.",
+      "start": "Friends is selected; other account is isolated in its own profile.",
+      "control": "Personal notes sidebar row with document icon and own label.",
+      "action": "Activate via pointer and compare the current-account note route and actual rendered header/history.",
+      "expect": "Own note marker is visible only to the actor. Compare selected row and pinned focus.",
+      "states": {
+        "loading": "Observe stock self-history preload then render.",
+        "empty": "A fresh self channel shows its supported empty note state.",
+        "error": "Treat unavailable history as a real stock error, without fallback to another account.",
+        "permission": "With notes disabled the button is absent. A peer cannot load the saved note."
+      },
+      "side_effect": "No new note on opening an existing one; explicit note creation/update is a separate workflow.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-004.touch",
+      "row": "SHL-004",
+      "platform": "web",
+      "modality": "touch",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Personal Notes enabled and seeded for the actor only.",
+      "start": "Responsive DM index in a touch-capable disposable browser.",
+      "control": "Personal notes narrow layout row with document icon.",
+      "action": "Tap once and use the visible Back control.",
+      "expect": "The self-note pane is displayed and Back restores DM index state. Assert actual touch target and focus or accessibility transition.",
+      "states": {
+        "loading": "Wait for initial self-history.",
+        "empty": "Exercise empty note with no leaked peer rows.",
+        "error": "Record actual error panel for failed self-history.",
+        "permission": "Other ordinary user cannot load the actor's note."
+      },
+      "side_effect": "No outgoing message or account mutation.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-005.pointer",
+      "row": "SHL-005",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "Friends route is visible and no private DM is selected; no modal is open.",
+      "control": "DM header Create DM plus button, data-flx channel.direct-message.dm-list.dm-create-button.open-create-dm-modal.",
+      "action": "Click the dedicated header plus without selecting a friend.",
+      "expect": "Select friends role=dialog and aria-modal open over /channels/@me, with focus inside, Search friends textbox, Cancel and Create group DM.",
+      "states": {
+        "loading": "Wait for modal focus and visible controls before checking.",
+        "empty": "Zero selection shows Create group DM, with empty candidate state tracked separately.",
+        "error": "No route change or phantom DM if unavailable.",
+        "permission": "Tier-restricted actor cannot activate the disabled or absent button; separate fixture."
+      },
+      "side_effect": "Observe zero channel, relationship, message, saved-message and read-state mutations. Private directory, friend roster and guild history remain the same.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+        "selector": "SHL-005.pointer"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-SHL-005.pointer-dec11.json",
+        "sha256": "b78804baddd8149b34eb67c67ab1387ca9751aa116be4cadcea4b824e3faaeb3",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+        "live_observation": "Live pointer activation opened the Create DM dialog in place. Search friends, Cancel and Create group DM were visible. Focus and requests were unobserved."
+      }
+    },
+    {
+      "id": "SHL-005.keyboard",
+      "row": "SHL-005",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "Friends is visible and no modal is open.",
+      "control": "Create DM plus button in the DM section header.",
+      "action": "Tab to Create DM and activate Enter, then repeat independently using Space.",
+      "expect": "Focus enters Select friends, no route change, and no recipient selected.",
+      "states": {
+        "loading": "Wait for focus placement after modal appears.",
+        "empty": "No friends retains eligible default empty picker behavior.",
+        "error": "Compare actual startup error only if role/setup supports it.",
+        "permission": "Tier-restricted actor retains disabled/absent control."
+      },
+      "side_effect": "Observe zero channel, relationship, message, saved-message and read-state mutations. Private directory, friend roster and guild history remain the same.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-006.pointer",
+      "row": "SHL-006",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "Open Select friends from the header plus by pointer while Online is selected.",
+      "control": "Cancel button inside the Select friends modal, data-flx channel.create-dm-modal.button.pop.",
+      "action": "Click Cancel without selecting a recipient.",
+      "expect": "The same /channels/@me Friends tab remains and the dialog disappears. The pinned pointer-close policy does not return keyboard focus to the plus.",
+      "states": {
+        "loading": "Wait for the stock dismissal transition to finish.",
+        "empty": "The same outcome applies to the empty eligible picker.",
+        "error": "Explicitly verify no error UI and no phantom conversation.",
+        "permission": "Only eligible actor reaches this dialog; restricted routes do not gain access by cancelling."
+      },
+      "side_effect": "Observe zero channel, relationship, message, saved-message and read-state mutations. Private directory, friend roster and guild history remain the same.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+        "selector": "SHL-006.pointer"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-SHL-006.pointer-dec11.json",
+        "sha256": "a5246f62560204f0909408025d4c27a0556e75dccc201c318e41df476d6b8a80",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+        "live_observation": "Live Cancel dismissed the picker and returned to Friends. Focus, retained tab and request counts were unobserved."
+      }
+    },
+    {
+      "id": "SHL-006.keyboard",
+      "row": "SHL-006",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "Open the dialog by keyboard, then advance focus to Cancel using Tab.",
+      "control": "Cancel button inside Select friends.",
+      "action": "Activate Cancel with Enter; exercise Escape separately after resetting.",
+      "expect": "The prior Friends tab remains active and the keyboard modal-close operation returns focus to its trigger or pinned fallback.",
+      "states": {
+        "loading": "Wait for modal stack removal and focus restoration.",
+        "empty": "Empty picker closes identically.",
+        "error": "If trigger is removed mid-flow, observe the pinned fallback without focus loss to a hidden control.",
+        "permission": "Closing does not grant newly-restricted access."
+      },
+      "side_effect": "Observe zero channel, relationship, message, saved-message and read-state mutations. Private directory, friend roster and guild history remain the same.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-007.match.keyboard",
+      "row": "SHL-007",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Two accepted friends with distinct names and one unaccepted user.",
+      "start": "Select friends dialog is open; no participants selected.",
+      "control": "Search friends textbox inside Select friends.",
+      "action": "Type the unique substring of exactly one accepted friend.",
+      "expect": "The eligible matching row remains, the other accepted friend and unrelated user are hidden, search retains focus and route is unchanged.",
+      "states": {
+        "loading": "Wait for relationship-ready picker.",
+        "empty": "Independent no-match test covers the empty slate.",
+        "error": "Inspect the bounded stock result if the relationship listing never arrives.",
+        "permission": "Blocked/unaccepted users are absent."
+      },
+      "side_effect": "Observe zero channel, relationship, message, saved-message and read-state mutations. Private directory, friend roster and guild history remain the same.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-007.no-match-clear.keyboard",
+      "row": "SHL-007",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Two accepted friends with distinct names.",
+      "start": "Select friends is open with both eligible friends visible.",
+      "control": "Search friends textbox inside Select friends.",
+      "action": "Type a unique absent term, assert the empty state, then clear it.",
+      "expect": "Stock picker shows the pinned no-match slate and restores both rows after clearing; textbox remains focused.",
+      "states": {
+        "loading": "Wait for both rows before typing.",
+        "empty": "Match the no-results label and count.",
+        "error": "Do not mistake an incomplete preload for the real empty case.",
+        "permission": "No blocked/unaccepted user is introduced by clearing."
+      },
+      "side_effect": "Observe zero channel, relationship, message, saved-message and read-state mutations. Private directory, friend roster and guild history remain the same.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-008.pointer",
+      "row": "SHL-008",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Two different account profiles and group DMs enabled.",
+      "start": "Select friends is open with zero selected recipients.",
+      "control": "Create group DM default action inside Select friends.",
+      "action": "Click without selecting a recipient.",
+      "expect": "Stock group route opens with actor-only initial membership and focus that matches the reference.",
+      "states": {
+        "loading": "Assert the submission/pending state and avoid duplicate creation.",
+        "empty": "Creation uses the meaningful zero-recipient state.",
+        "error": "Failed or repeated submission does not expose an unauthorized partial group.",
+        "permission": "Restricted actor cannot submit. Outsider cannot access the group."
+      },
+      "side_effect": "One authorized empty group persists through reload and is isolated from the outsider.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-009.pointer",
+      "row": "SHL-009",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile. Choose zero pins for this case.",
+      "start": "The stock guild channel header is visible and its pins popout is closed.",
+      "control": "Pinned messages pushpin icon button in the channel toolbar.",
+      "action": "Click the pushpin, assert open, then dismiss using the original control.",
+      "expect": "A pinned-message popout renders the pinned empty surface and The same permitted guild channel and authorized message remain selected behind the control.",
+      "states": {
+        "loading": "Verify the stock pin loading state before the empty response is settled.",
+        "empty": "Assert empty pin panel only when the source has no pins.",
+        "error": "Compare stock error state with deterministic failed pin retrieval.",
+        "permission": "On separately revoked access the unauthorized panel cannot expose pins."
+      },
+      "side_effect": "Opening and closing changes no pin or message and sends no new read marker.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-009.populated.keyboard",
+      "row": "SHL-009",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile. One synthetic pinned message in the channel.",
+      "start": "Guild message history already rendered; pins popout is closed.",
+      "control": "Pinned messages pushpin icon button.",
+      "action": "Focus the toolbar button by keyboard, activate with Enter and dismiss using Escape.",
+      "expect": "The allowed stored pin is shown with exact labels, Escape restores pinned focus behavior and The same permitted guild channel and authorized message remain selected behind the control.",
+      "states": {
+        "loading": "Wait for the explicit pin list.",
+        "empty": "Zero pins is tracked separately.",
+        "error": "Do not conflate unavailable pin data with empty state.",
+        "permission": "After access revocation no private pin appears."
+      },
+      "side_effect": "Opening and closing changes no pin or message.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-010.pointer",
+      "row": "SHL-010",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile.",
+      "start": "The selected guild history is fully loaded; search is closed.",
+      "control": "Search messages combobox in the ordinary channel toolbar.",
+      "action": "Click into Search messages without submitting content.",
+      "expect": "Focus is in the actual query editor, expanded state matches pin and The same permitted guild channel and authorized message remain selected behind the control.",
+      "states": {
+        "loading": "Wait for the search editor. No result query should run on empty click unless pin proves otherwise.",
+        "empty": "Record empty/default suggestions.",
+        "error": "Compare suggestion-load failure without replacing channel.",
+        "permission": "Restricted channel never gains an unauthorized search scope."
+      },
+      "side_effect": "Opening alone does not modify history, search scope, or messages.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-010.keyboard",
+      "row": "SHL-010",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile.",
+      "start": "The guild channel header and message are visible.",
+      "control": "Search messages toolbar combobox.",
+      "action": "Focus by Tab and invoke the pinned keyboard open/close action.",
+      "expect": "Compare editable focus, aria-expanded, initial suggestions and focus on keyboard close.",
+      "states": {
+        "loading": "Wait for editor to be focusable.",
+        "empty": "Compare no-query suggestion state.",
+        "error": "Record suggestion errors in a separate synthetic case.",
+        "permission": "A revoked channel cannot search its history."
+      },
+      "side_effect": "No message or settings write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-011.pointer",
+      "row": "SHL-011",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member with one visible text channel, a synthetic sender, a distinct outsider and a wide disposable stock Web profile.",
+      "start": "The permitted fully read guild channel is visible and Inbox is closed.",
+      "control": "Inbox icon button, aria-haspopup=true, aria-expanded=false, utility-buttons.inbox-button.channel-header-icon.",
+      "action": "Activate Inbox, check open, then dismiss without activating any content.",
+      "expect": "aria-expanded=true while open, tablist and one linked active panel are visible, then aria-expanded=false on dismissal. Underlying channel route stays fixed.",
+      "states": {
+        "loading": "Wait for the associated role=tabpanel to replace the previous panel, without briefly showing another account's rows.",
+        "empty": "The tablist remains visible even when the active panel has no rows.",
+        "error": "On load error compare the active panel and do not move to unrelated channel.",
+        "permission": "No inaccessible row appears for a revoked source."
+      },
+      "side_effect": "No Mark All Read, bookmark, or message write on opening and closing.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified",
+        "live_observation": "Live Inbox button was opened and aria-expanded=true observed. Closing focus, panel data and requests were unobserved."
+      }
+    },
+    {
+      "id": "SHL-011.keyboard",
+      "row": "SHL-011",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary signed-in member with one visible text channel, a synthetic sender, a distinct outsider and a wide disposable stock Web profile.",
+      "start": "The permitted channel is visible; Inbox button is focusable with channel toolbar.",
+      "control": "Inbox popup control.",
+      "action": "Use Tab to reach Inbox, Enter to open and Escape to close.",
+      "expect": "Observe selected tab, focus into stock popup and keyboard focus return after dismiss; underlying route remains.",
+      "states": {
+        "loading": "Wait for the associated role=tabpanel to replace the previous panel, without briefly showing another account's rows.",
+        "empty": "Popup can open with no rows.",
+        "error": "Failed panel data preserves observed pinned close behavior.",
+        "permission": "Revoked-source entries remain protected."
+      },
+      "side_effect": "No Mark All Read or history write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-012.pointer",
+      "row": "SHL-012",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member with one visible text channel, a synthetic sender, a distinct outsider and a wide disposable stock Web profile. An unread visible source and a separately revoked one.",
+      "start": "Inbox is open on Mentions or Bookmarks.",
+      "control": "Unread tab with bell icon and ID unreadChannels.",
+      "action": "Click Unread without selecting any source.",
+      "expect": "Unread tab is selected (tabIndex 0) and labels its panel with only eligible unread sources. Current guild route and active message stay stable.",
+      "states": {
+        "loading": "Wait for the associated role=tabpanel to replace the previous panel, without briefly showing another account's rows.",
+        "empty": "Run an independent fixture with no unread sources.",
+        "error": "A loading or error panel is not confused with Unread empty state.",
+        "permission": "Revoked source and filenames must not appear."
+      },
+      "side_effect": "Selection alone sends zero ACK or Mark All Read mutation.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-013.pointer",
+      "row": "SHL-013",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member with one visible text channel, a synthetic sender, a distinct outsider and a wide disposable stock Web profile. Reader has one visible mention; a synthetic denied source has a separate one.",
+      "start": "Inbox is open on another tab.",
+      "control": "Mentions tab with @ symbol and ID mentions.",
+      "action": "Click Mentions without activating a mention or its header actions.",
+      "expect": "The Mentions tab is selected and labels its panel. Compare current route, pointer focus and only eligible mentions.",
+      "states": {
+        "loading": "Wait for the associated role=tabpanel to replace the previous panel, without briefly showing another account's rows.",
+        "empty": "Run a separate no-mentions fixture.",
+        "error": "Compare actual error slate when request fails.",
+        "permission": "No revoked or other-user mentions are shown."
+      },
+      "side_effect": "Tab selection does not mark, dismiss or jump to a mention.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified",
+        "live_observation": "Live Mentions tab was selected. Neither mention content nor actions were examined."
+      }
+    },
+    {
+      "id": "SHL-014.pointer",
+      "row": "SHL-014",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member with one visible text channel, a synthetic sender, a distinct outsider and a wide disposable stock Web profile. Acting account has zero saved messages.",
+      "start": "Inbox is open on Mentions.",
+      "control": "Bookmarks tab with bookmark icon and ID bookmarks.",
+      "action": "Click Bookmarks without any source action.",
+      "expect": "Tab is selected and controls the visible panel with No bookmarks. Underlying guild route stays selected.",
+      "states": {
+        "loading": "Wait for the associated role=tabpanel to replace the previous panel, without briefly showing another account's rows.",
+        "empty": "Assert exact stock empty title No bookmarks.",
+        "error": "Inject an ordinary test-double service failure in an isolated fixture and check the stock read error separately.",
+        "permission": "Another user's bookmark cannot populate actor's empty panel."
+      },
+      "side_effect": "Zero saved-message and acknowledgement writes.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified",
+        "live_observation": "Live Bookmarks selection showed the empty state. Matched history, focus, errors and requests remain unverified."
+      }
+    },
+    {
+      "id": "SHL-015.pointer",
+      "row": "SHL-015",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member with one visible text channel, a synthetic sender, a distinct outsider and a wide disposable stock Web profile. Two separate accounts with their own distinct saved messages.",
+      "start": "Inbox is open and actor has one stored bookmark.",
+      "control": "Bookmarks tab with bookmark icon and ID bookmarks.",
+      "action": "Click Bookmarks and compare the listed marker without activating it.",
+      "expect": "The actor sees the actor's authorized saved message state only.",
+      "states": {
+        "loading": "Wait for the associated role=tabpanel to replace the previous panel, without briefly showing another account's rows.",
+        "empty": "A prior deletion or authorized removal can transition to empty under the pinned rule.",
+        "error": "Record actual saved read error separately.",
+        "permission": "After ordinary channel access removal the saved content is not re-exposed; peer's bookmark does not appear."
+      },
+      "side_effect": "Zero saved-message write. Persisted bookmarks remain unchanged after examining the panel.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-016.pointer",
+      "row": "SHL-016",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile. Explore is enabled and seeded with one discoverable synthetic community.",
+      "start": "Guild channel is selected.",
+      "control": "Explore communities compass button in the primary rail, data-flx app.sidebar-nav.discovery-button.button.click.",
+      "action": "Click the compass, inspect Explore, then return via previously selected guild icon.",
+      "expect": "/channels/@explore with Explore heading and current rail state. Return restores eligible guild selection and marker history.",
+      "states": {
+        "loading": "Capture catalog loading before data display.",
+        "empty": "Synthetic instance with empty catalog gives reference empty state.",
+        "error": "Synthetic catalog failure gives reference error state.",
+        "permission": "Disabled Explore hides the control and protects direct-route behavior."
+      },
+      "side_effect": "No automatic join or membership write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified",
+        "live_observation": "Live Explore communities was selected and navigated to /channels/@explore with heading Explore. Return selection, catalog and requests were unobserved."
+      }
+    },
+    {
+      "id": "SHL-017.pointer",
+      "row": "SHL-017",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile. Multi-community policy permits chooser.",
+      "start": "Guild channel is selected.",
+      "control": "Create or join a community plus button in the rail.",
+      "action": "Click the chooser trigger and inspect its choices without submitting.",
+      "expect": "Add a community dialog with Create community, Join community and Import Discord template opens in place and focus enters dialog.",
+      "states": {
+        "loading": "Wait for modal and focus transition.",
+        "empty": "No community is created by an empty chooser.",
+        "error": "Check actual unavailable chooser behavior if service policy disables action.",
+        "permission": "A single-community policy hides or denies chooser according to the pin."
+      },
+      "side_effect": "No guild or membership mutation from opening.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified",
+        "live_observation": "Live chooser opened with Create community, Join community and Import Discord template visible. Focus, actual submissions and policy handling were unobserved."
+      }
+    },
+    {
+      "id": "SHL-018.pointer",
+      "row": "SHL-018",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile. Guild create permitted.",
+      "start": "Add a community landing dialog is active.",
+      "control": "Create community option with house icon.",
+      "action": "Click Create community, inspect form, then activate Back.",
+      "expect": "Create form receives pinned focus and Back returns to chooser on the same underlying guild route.",
+      "states": {
+        "loading": "Wait for carousel step change.",
+        "empty": "Empty draft remains unsent.",
+        "error": "Observe actual error/disabled state only if an ordinary form workflow triggers it.",
+        "permission": "Creation-restricted actor follows pinned restriction."
+      },
+      "side_effect": "No guild or membership write during unsubmitted navigation.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-019.pointer",
+      "row": "SHL-019",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile. Invite join enabled.",
+      "start": "Add a community landing dialog is active.",
+      "control": "Join community option with link icon.",
+      "action": "Click Join community, inspect invite input and return with Back.",
+      "expect": "Invite form receives pinned step focus, Back returns to chooser and route stays unchanged.",
+      "states": {
+        "loading": "Wait for carousel step change.",
+        "empty": "Empty invite remains unsent; separate accepted-invite flow records real join.",
+        "error": "A fabricated invalid invite follows pinned inline error in an independent case.",
+        "permission": "Closed/limited invitations uphold eligibility."
+      },
+      "side_effect": "No invite redeem or membership write when entering and backing out.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-020.pointer",
+      "row": "SHL-020",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile. Template import enabled.",
+      "start": "Add a community landing dialog is active.",
+      "control": "Import Discord template option with download icon.",
+      "action": "Click Import Discord template, inspect form and use Back without submitting.",
+      "expect": "Import form receives pinned focus, Back returns to chooser and original route stays selected.",
+      "states": {
+        "loading": "Wait for carousel step and import preparation.",
+        "empty": "Empty template remains unsent.",
+        "error": "Malformed synthetic template yields stock validation in a separate case.",
+        "permission": "Guild-creation policy remains enforced."
+      },
+      "side_effect": "No template import or guild creation while inspecting the form.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-021.pointer",
+      "row": "SHL-021",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile.",
+      "start": "Add a community chooser is open from the same fully read channel.",
+      "control": "Visible Close button in chooser dialog header.",
+      "action": "Click Close and reopen once from the rail.",
+      "expect": "Close restores same route and pinned pointer focus treatment. Reopen starts on pinned initial view.",
+      "states": {
+        "loading": "Wait for close animation and accessible modal removal.",
+        "empty": "An unsaved synthetic draft uses its pinned discarded or restored state on reopen.",
+        "error": "Record close after a form-level error separately when available.",
+        "permission": "Disabled chooser not reachable through direct focus."
+      },
+      "side_effect": "No creation, join, or import.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-022.pointer",
+      "row": "SHL-022",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Initial current status Online and a peer subscribed in a separate profile.",
+      "start": "Current account avatar visible, popup closed.",
+      "control": "Current account avatar in User Area, then current status entry in its popout.",
+      "action": "Open avatar, then open current-status choices and dismiss without selecting.",
+      "expect": "Current status reflects fixture, choices are available and focus and route are compared before and after dismissal.",
+      "states": {
+        "loading": "Wait for observed presence and menu rendering.",
+        "empty": "An account without custom text still has the baseline status row.",
+        "error": "Compare failure of current account presence fetch only if the pinned UI surfaces it.",
+        "permission": "Inspect only self controls; another user cannot modify the actor's presence."
+      },
+      "side_effect": "No presence or account state change, including for observing peer.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-023.pointer",
+      "row": "SHL-023",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Disposable browser-local clipboard or approved test clipboard isolated from personal applications.",
+      "start": "Avatar popout is open and acting synthetic ID known outside the browser.",
+      "control": "Copy user ID item in the avatar popout.",
+      "action": "Click Copy user ID and inspect only the test clipboard metadata.",
+      "expect": "Clipboard contains acting synthetic ID, with expected menu closure and focus.",
+      "states": {
+        "loading": "Wait for clipboard promise without recording identifier in report.",
+        "empty": "An initially empty test clipboard receives one value.",
+        "error": "Disallowed clipboard follows pinned feedback and writes no other value.",
+        "permission": "ID belongs to acting account."
+      },
+      "side_effect": "No account update. Restore disposable clipboard state after test.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-024.pointer",
+      "row": "SHL-024",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "Avatar popout is open in a new ordinary profile.",
+      "control": "Edit profile action in the avatar popout.",
+      "action": "Click Edit profile. Inspect destination, then close without editing.",
+      "expect": "Profile editor belongs to the acting account. Focus goes to the pinned entry and close returns to the prior channel.",
+      "states": {
+        "loading": "Wait for profile editor data.",
+        "empty": "Default profile has no custom fields populated.",
+        "error": "Capture ordinary unavailable editor state separately.",
+        "permission": "No cross-account profile edit permitted."
+      },
+      "side_effect": "No profile write unless a separate deliberate Save action is tested.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-025.pointer",
+      "row": "SHL-025",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member, a visible guild text channel with one already-read synthetic message and no prior selected DM, default English locale and wide disposable stock Web profile. Dedicated stock browser with external requests denied and navigation observation available.",
+      "start": "Download desktop app icon is visible in the rail.",
+      "control": "Download desktop app rail icon.",
+      "action": "Click once and capture the pinned requested download destination without fetching it.",
+      "expect": "Underlying channel unchanged; browser intent and any CTA match the intended platform.",
+      "states": {
+        "loading": "Record launch intent without loading a remote destination.",
+        "empty": "An unsupported platform follows pinned fallback.",
+        "error": "If download is unavailable, compare observed fallback UI.",
+        "permission": "Electron suppresses this control where pin does so."
+      },
+      "side_effect": "No installer download, executable, or application/network reconfiguration.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-026.pointer",
+      "row": "SHL-026",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member with one visible text channel, a synthetic sender, a distinct outsider and a wide disposable stock Web profile. Two bounded disposable voice sessions with synthetic audio and no OS setting changes.",
+      "start": "Voice connection is established, actor initially unmuted.",
+      "control": "Mute microphone button, microphone icon in self controls.",
+      "action": "Click Mute microphone and check peer Gateway/self state.",
+      "expect": "Self mute state and Unmute microphone control appear, peer reports correct state, and original route is unchanged.",
+      "states": {
+        "loading": "Wait for voice state propagation.",
+        "empty": "No connected peer case remains distinct.",
+        "error": "Synthetic device or transport failure visible as pinned.",
+        "permission": "Moderator-mute restriction is checked with a separately denied actor."
+      },
+      "side_effect": "Only intended self-state and preferences update; no channel or message mutation.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-026.restore.pointer",
+      "row": "SHL-026",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member with one visible text channel, a synthetic sender, a distinct outsider and a wide disposable stock Web profile. Two bounded disposable voice sessions.",
+      "start": "Actor self-muted and peer sees muted flag.",
+      "control": "Unmute microphone self button.",
+      "action": "Click Unmute microphone and check restored test stream.",
+      "expect": "Actor returns to unmuted state, peer self flag and audio match normal pinned behavior.",
+      "states": {
+        "loading": "Wait for the stream and state to recover.",
+        "empty": "No connected peer case remains distinct.",
+        "error": "A denied audio permission surfaces expected result.",
+        "permission": "Server-muted actor cannot bypass moderation."
+      },
+      "side_effect": "Only intended self state changes.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-027.pointer",
+      "row": "SHL-027",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member with one visible text channel, a synthetic sender, a distinct outsider and a wide disposable stock Web profile. Two bounded disposable voice sessions with a test stream.",
+      "start": "Actor receiving synthetic voice, not deafened.",
+      "control": "Deafen self button, headphone icon in self controls.",
+      "action": "Click Deafen and check self state and received stream.",
+      "expect": "Actor hears no peer, pinned accompanied mute behavior and Undeafen control observed.",
+      "states": {
+        "loading": "Wait for voice and audio projection to settle.",
+        "empty": "If alone, compare state but assert no peer-audio result.",
+        "error": "Test failed voice transport separately.",
+        "permission": "Moderator-deafened actor cannot alter prohibited state."
+      },
+      "side_effect": "Only intended self-deafen/mute settings update.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-027.restore.pointer",
+      "row": "SHL-027",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary signed-in member with one visible text channel, a synthetic sender, a distinct outsider and a wide disposable stock Web profile. Two disposable voice sessions with a test stream.",
+      "start": "Actor self-deafened, peer still supplying synthetic signal.",
+      "control": "Undeafen self button in self controls.",
+      "action": "Click Undeafen and check peer audio and self state restored under the pinned rule.",
+      "expect": "Correct receiver audio returns with pin-defined retained/cleared self-mute condition.",
+      "states": {
+        "loading": "Wait for subscription restoration.",
+        "empty": "Test no connected peer separately.",
+        "error": "Bounded synthetic transport failure retains safe state.",
+        "permission": "Server-deafened actor cannot silently clear moderator action."
+      },
+      "side_effect": "Only intended self state changes.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "FRI-001.pointer",
+      "row": "FRI-001",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "The /channels/@me Friends route is visible. Select another Friends tab first.",
+      "control": "Online tab button with id dm-friends-tab-online.",
+      "action": "Click Online using pointer.",
+      "expect": "The same Friends route shows Online tab selected (aria-selected=true, tabIndex=0) with matching tabpanel; inactive tabs have tabIndex=-1. Pointer focus does not remain on the tab. The tab's labeled Search online friends textbox appears.",
+      "states": {
+        "loading": "Wait for the tabpanel association to match the selected tab.",
+        "empty": "An empty relation list does not change tab identity; result-state cases are separate.",
+        "error": "A missing or erroneous relationship preload is recorded independently, without treating it as a stock selection pass.",
+        "permission": "Only eligible ordinary actor uses these controls; account and Friends policy cases separately verify restrictions."
+      },
+      "side_effect": "Selection is client navigation only. Observe zero channel, relationship, message, saved-message and read-state mutations.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+        "selector": "FRI-001.pointer"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-FRI-001.pointer-dec11.json",
+        "sha256": "86948db71757f904388774cc325d02e2590000f7615ca8feae1a6e1e119fb1c5",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4"
+      }
+    },
+    {
+      "id": "FRI-002.pointer",
+      "row": "FRI-002",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "The /channels/@me Friends route is visible. Online initially selected.",
+      "control": "All tab button with id dm-friends-tab-all.",
+      "action": "Click All using pointer.",
+      "expect": "The same Friends route shows All tab selected (aria-selected=true, tabIndex=0) with matching tabpanel; inactive tabs have tabIndex=-1. Pointer focus does not remain on the tab. The tab's labeled Search friends textbox appears.",
+      "states": {
+        "loading": "Wait for the tabpanel association to match the selected tab.",
+        "empty": "An empty relation list does not change tab identity; result-state cases are separate.",
+        "error": "A missing or erroneous relationship preload is recorded independently, without treating it as a stock selection pass.",
+        "permission": "Only eligible ordinary actor uses these controls; account and Friends policy cases separately verify restrictions."
+      },
+      "side_effect": "Selection is client navigation only. Observe zero channel, relationship, message, saved-message and read-state mutations.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+        "selector": "FRI-002.pointer"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-FRI-002.pointer-dec11.json",
+        "sha256": "1ea943c28c1bb8a2f24ed53a63aad7fc053f65b9fc20ec4d69a2f2b6c2097cec",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+        "live_observation": "Live All tab was activated and exposed aria-selected=true and Search friends. Roving focus and roster states were unobserved."
+      }
+    },
+    {
+      "id": "FRI-003.pointer",
+      "row": "FRI-003",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "The /channels/@me Friends route is visible. All initially selected.",
+      "control": "Pending tab button with id dm-friends-tab-pending.",
+      "action": "Click Pending using pointer.",
+      "expect": "The same Friends route shows Pending tab selected (aria-selected=true, tabIndex=0) with matching tabpanel; inactive tabs have tabIndex=-1. Pointer focus does not remain on the tab. The tab's labeled Search pending requests textbox appears.",
+      "states": {
+        "loading": "Wait for the tabpanel association to match the selected tab.",
+        "empty": "An empty relation list does not change tab identity; result-state cases are separate.",
+        "error": "A missing or erroneous relationship preload is recorded independently, without treating it as a stock selection pass.",
+        "permission": "Only eligible ordinary actor uses these controls; account and Friends policy cases separately verify restrictions."
+      },
+      "side_effect": "Selection is client navigation only. Observe zero channel, relationship, message, saved-message and read-state mutations.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+        "selector": "FRI-003.pointer"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-FRI-003.pointer-dec11.json",
+        "sha256": "51355875368886d77945806939bfac0574d40b22a2b306f68f02aa9245184696",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+        "live_observation": "Live Pending tab was activated and exposed aria-selected=true and Search pending requests. Roving focus and request records were unobserved."
+      }
+    },
+    {
+      "id": "FRI-004.pointer",
+      "row": "FRI-004",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "The /channels/@me Friends route is visible. Pending initially selected.",
+      "control": "Add friend tab button with id dm-friends-tab-add.",
+      "action": "Click Add friend using pointer.",
+      "expect": "The same Friends route shows Add friend tab selected (aria-selected=true, tabIndex=0) with matching tabpanel; inactive tabs have tabIndex=-1. Pointer focus does not remain on the tab. The Add friend form appears in place of the Friends filter.",
+      "states": {
+        "loading": "Wait for the tabpanel association to match the selected tab.",
+        "empty": "An empty relation list does not change tab identity; result-state cases are separate.",
+        "error": "A missing or erroneous relationship preload is recorded independently, without treating it as a stock selection pass.",
+        "permission": "Only eligible ordinary actor uses these controls; account and Friends policy cases separately verify restrictions."
+      },
+      "side_effect": "Selection is client navigation only. Observe zero channel, relationship, message, saved-message and read-state mutations.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+        "selector": "FRI-004.pointer"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-FRI-004.pointer-dec11.json",
+        "sha256": "b4c804e77b84eb350b7eb76aeeb7af5fffec39e65075a5ed494f9f0257b2a459",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+        "live_observation": "Live Add friend tab was activated with aria-selected=true. Focus and form submission were unobserved."
+      }
+    },
+    {
+      "id": "FRI-005.keyboard",
+      "row": "FRI-005",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "Online has actual keyboard focus in the Friends tablist.",
+      "control": "Focused role=tab Online in Friends sections.",
+      "action": "Dispatch the real ArrowRight key.",
+      "expect": "Focus and selected tab stop move to All; its active panel is labeled by that tab; route stays /channels/@me.",
+      "states": {
+        "loading": "Wait for the requested-animation-frame focus and active panel.",
+        "empty": "Omit any relationship rows from a separate empty fixture without changing arrow key behavior.",
+        "error": "If tablist never renders, report startup as blocked and do not report a keyboard pass.",
+        "permission": "This is an ordinary eligible Friends fixture; verify capability restrictions independently."
+      },
+      "side_effect": "Selection is client navigation only. Observe zero channel, relationship, message, saved-message and read-state mutations.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+        "selector": "FRI-005.keyboard"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-FRI-005.keyboard-dec11.json",
+        "sha256": "f5aedaee4859ec6773411772a84d0e50366b319a919bd9fd30c37bbc9c04e36d",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4"
+      }
+    },
+    {
+      "id": "FRI-006.keyboard",
+      "row": "FRI-006",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "All has actual keyboard focus in the Friends tablist.",
+      "control": "Focused role=tab All in Friends sections.",
+      "action": "Dispatch the real ArrowLeft key.",
+      "expect": "Focus and selected tab stop move to Online; its active panel is labeled by that tab; route stays /channels/@me.",
+      "states": {
+        "loading": "Wait for the requested-animation-frame focus and active panel.",
+        "empty": "Omit any relationship rows from a separate empty fixture without changing arrow key behavior.",
+        "error": "If tablist never renders, report startup as blocked and do not report a keyboard pass.",
+        "permission": "This is an ordinary eligible Friends fixture; verify capability restrictions independently."
+      },
+      "side_effect": "Selection is client navigation only. Observe zero channel, relationship, message, saved-message and read-state mutations.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+        "selector": "FRI-006.keyboard"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-FRI-006.keyboard-dec11.json",
+        "sha256": "3b823639640dc9a2e6b8dbc4f165876de6c946eb61b11458062463aa7958c67b",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4"
+      }
+    },
+    {
+      "id": "FRI-007.keyboard",
+      "row": "FRI-007",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "Online has actual keyboard focus in the Friends tablist.",
+      "control": "Focused role=tab Online in Friends sections.",
+      "action": "Dispatch the real End key.",
+      "expect": "Focus and selected tab stop move to Add friend; its active panel is labeled by that tab; route stays /channels/@me.",
+      "states": {
+        "loading": "Wait for the requested-animation-frame focus and active panel.",
+        "empty": "Omit any relationship rows from a separate empty fixture without changing arrow key behavior.",
+        "error": "If tablist never renders, report startup as blocked and do not report a keyboard pass.",
+        "permission": "This is an ordinary eligible Friends fixture; verify capability restrictions independently."
+      },
+      "side_effect": "Selection is client navigation only. Observe zero channel, relationship, message, saved-message and read-state mutations.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+        "selector": "FRI-007.keyboard"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-FRI-007.keyboard-dec11.json",
+        "sha256": "44cbcae2488648a35c1ef920cd26d65f4b7bbe05de3deb9ea8abe176a0306bb6",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4"
+      }
+    },
+    {
+      "id": "FRI-008.keyboard",
+      "row": "FRI-008",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "Add friend has actual keyboard focus in the Friends tablist.",
+      "control": "Focused role=tab Add friend in Friends sections.",
+      "action": "Dispatch the real Home key.",
+      "expect": "Focus and selected tab stop move to Online; its active panel is labeled by that tab; route stays /channels/@me.",
+      "states": {
+        "loading": "Wait for the requested-animation-frame focus and active panel.",
+        "empty": "Omit any relationship rows from a separate empty fixture without changing arrow key behavior.",
+        "error": "If tablist never renders, report startup as blocked and do not report a keyboard pass.",
+        "permission": "This is an ordinary eligible Friends fixture; verify capability restrictions independently."
+      },
+      "side_effect": "Selection is client navigation only. Observe zero channel, relationship, message, saved-message and read-state mutations.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+        "selector": "FRI-008.keyboard"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-FRI-008.keyboard-dec11.json",
+        "sha256": "a8312a26269196ef37b184d17560058b71b0f38ab7b21f7e8a2ff6bd28221823",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4"
+      }
+    },
+    {
+      "id": "FRI-005.wrap.keyboard",
+      "row": "FRI-005",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "Add friend tab has actual keyboard focus.",
+      "control": "Focused Add friend role=tab.",
+      "action": "Press ArrowRight at final tab.",
+      "expect": "Selection wraps to Online and moves focus and selected tab stop to its panel without route change.",
+      "states": {
+        "loading": "Wait for next-frame focus.",
+        "empty": "No results do not prevent wrapping.",
+        "error": "Missing tablist is blocked.",
+        "permission": "Friends-disabled policy tracked independently."
+      },
+      "side_effect": "Selection is client navigation only. Observe zero channel, relationship, message, saved-message and read-state mutations.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "FRI-006.wrap.keyboard",
+      "row": "FRI-006",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled.",
+      "start": "Online tab has actual keyboard focus.",
+      "control": "Focused Online role=tab.",
+      "action": "Press ArrowLeft at first tab.",
+      "expect": "Selection wraps to Add friend and focus follows. Friends route is retained.",
+      "states": {
+        "loading": "Wait for next-frame focus.",
+        "empty": "No results do not prevent wrapping.",
+        "error": "Missing tablist is blocked.",
+        "permission": "Friends-disabled policy tracked independently."
+      },
+      "side_effect": "Selection is client navigation only. Observe zero channel, relationship, message, saved-message and read-state mutations.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "FRI-009.match.keyboard",
+      "row": "FRI-009",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Seed one online friend with a distinct matching display name, one offline accepted friend, and an unaccepted online user.",
+      "start": "Online tab is the selected visible pane.",
+      "control": "Search online friends textbox with matching accessible name.",
+      "action": "Type a unique matching substring in the labeled textbox.",
+      "expect": "Only the eligible matching row and its correct group are rendered; keep textbox focus and route.",
+      "states": {
+        "loading": "Wait for the initial allowed list or settled no-query state.",
+        "empty": "Use exact known no-match state, distinct from an empty unfiltered roster.",
+        "error": "Missing account/relationship data is a blocked setup, not a search result.",
+        "permission": "The fixture's unrelated, offline-only or ineligible account must stay out according to this pane's rule."
+      },
+      "side_effect": "Filter is local, with no relationship, channel or message write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "FRI-009.no-match.keyboard",
+      "row": "FRI-009",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Seed one online friend with a distinct matching display name, one offline accepted friend, and an unaccepted online user.",
+      "start": "Online tab is the selected visible pane.",
+      "control": "Search online friends textbox with matching accessible name.",
+      "action": "Replace input with an invented term that matches none of the fixture profile names.",
+      "expect": "No friends match that search is visible; textbox stays focused and no stale row remains.",
+      "states": {
+        "loading": "Wait for the initial allowed list or settled no-query state.",
+        "empty": "Use exact known no-match state, distinct from an empty unfiltered roster.",
+        "error": "Missing account/relationship data is a blocked setup, not a search result.",
+        "permission": "The fixture's unrelated, offline-only or ineligible account must stay out according to this pane's rule."
+      },
+      "side_effect": "Filter is local, with no relationship, channel or message write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "FRI-009.clear.keyboard",
+      "row": "FRI-009",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Seed one online friend with a distinct matching display name, one offline accepted friend, and an unaccepted online user.",
+      "start": "Online tab is the selected visible pane.",
+      "control": "Search online friends textbox with matching accessible name.",
+      "action": "Clear an unmatched synthetic query using standard keyboard editing.",
+      "expect": "The original Online fixture rows reappear in their pinned groups and the query clears without routing.",
+      "states": {
+        "loading": "Wait for the initial allowed list or settled no-query state.",
+        "empty": "Use exact known no-match state, distinct from an empty unfiltered roster.",
+        "error": "Missing account/relationship data is a blocked setup, not a search result.",
+        "permission": "The fixture's unrelated, offline-only or ineligible account must stay out according to this pane's rule."
+      },
+      "side_effect": "Filter is local, with no relationship, channel or message write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "FRI-010.match.keyboard",
+      "row": "FRI-010",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Seed two accepted friends with distinct names, one online and one offline, and an unrelated user.",
+      "start": "All tab is the selected visible pane.",
+      "control": "Search friends textbox with matching accessible name.",
+      "action": "Type a unique matching substring in the labeled textbox.",
+      "expect": "Only the eligible matching row and its correct group are rendered; keep textbox focus and route.",
+      "states": {
+        "loading": "Wait for the initial allowed list or settled no-query state.",
+        "empty": "Use exact known no-match state, distinct from an empty unfiltered roster.",
+        "error": "Missing account/relationship data is a blocked setup, not a search result.",
+        "permission": "The fixture's unrelated, offline-only or ineligible account must stay out according to this pane's rule."
+      },
+      "side_effect": "Filter is local, with no relationship, channel or message write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "FRI-010.no-match.keyboard",
+      "row": "FRI-010",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Seed two accepted friends with distinct names, one online and one offline, and an unrelated user.",
+      "start": "All tab is the selected visible pane.",
+      "control": "Search friends textbox with matching accessible name.",
+      "action": "Replace input with an invented term that matches none of the fixture profile names.",
+      "expect": "No friends match that search is visible; textbox stays focused and no stale row remains.",
+      "states": {
+        "loading": "Wait for the initial allowed list or settled no-query state.",
+        "empty": "Use exact known no-match state, distinct from an empty unfiltered roster.",
+        "error": "Missing account/relationship data is a blocked setup, not a search result.",
+        "permission": "The fixture's unrelated, offline-only or ineligible account must stay out according to this pane's rule."
+      },
+      "side_effect": "Filter is local, with no relationship, channel or message write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "FRI-010.clear.keyboard",
+      "row": "FRI-010",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Seed two accepted friends with distinct names, one online and one offline, and an unrelated user.",
+      "start": "All tab is the selected visible pane.",
+      "control": "Search friends textbox with matching accessible name.",
+      "action": "Clear an unmatched synthetic query using standard keyboard editing.",
+      "expect": "The original All fixture rows reappear in their pinned groups and the query clears without routing.",
+      "states": {
+        "loading": "Wait for the initial allowed list or settled no-query state.",
+        "empty": "Use exact known no-match state, distinct from an empty unfiltered roster.",
+        "error": "Missing account/relationship data is a blocked setup, not a search result.",
+        "permission": "The fixture's unrelated, offline-only or ineligible account must stay out according to this pane's rule."
+      },
+      "side_effect": "Filter is local, with no relationship, channel or message write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "FRI-011.match.keyboard",
+      "row": "FRI-011",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Seed one inbound request, one outbound request and one accepted friend, all with distinct names.",
+      "start": "Pending tab is the selected visible pane.",
+      "control": "Search pending requests textbox with matching accessible name.",
+      "action": "Type a unique matching substring in the labeled textbox.",
+      "expect": "Only the eligible matching row and its correct group are rendered; keep textbox focus and route.",
+      "states": {
+        "loading": "Wait for the initial allowed list or settled no-query state.",
+        "empty": "Use exact known no-match state, distinct from an empty unfiltered roster.",
+        "error": "Missing account/relationship data is a blocked setup, not a search result.",
+        "permission": "The fixture's unrelated, offline-only or ineligible account must stay out according to this pane's rule."
+      },
+      "side_effect": "Filter is local, with no relationship, channel or message write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "FRI-011.no-match.keyboard",
+      "row": "FRI-011",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Seed one inbound request, one outbound request and one accepted friend, all with distinct names.",
+      "start": "Pending tab is the selected visible pane.",
+      "control": "Search pending requests textbox with matching accessible name.",
+      "action": "Replace input with an invented term that matches none of the fixture profile names.",
+      "expect": "No pending requests match that search is visible; textbox stays focused and no stale row remains.",
+      "states": {
+        "loading": "Wait for the initial allowed list or settled no-query state.",
+        "empty": "Use exact known no-match state, distinct from an empty unfiltered roster.",
+        "error": "Missing account/relationship data is a blocked setup, not a search result.",
+        "permission": "The fixture's unrelated, offline-only or ineligible account must stay out according to this pane's rule."
+      },
+      "side_effect": "Filter is local, with no relationship, channel or message write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "FRI-011.clear.keyboard",
+      "row": "FRI-011",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Eligible ordinary signed-in member in a wide disposable stock Web profile on a multi-community instance with private messaging and Friends enabled. Seed one inbound request, one outbound request and one accepted friend, all with distinct names.",
+      "start": "Pending tab is the selected visible pane.",
+      "control": "Search pending requests textbox with matching accessible name.",
+      "action": "Clear an unmatched synthetic query using standard keyboard editing.",
+      "expect": "The original Pending fixture rows reappear in their pinned groups and the query clears without routing.",
+      "states": {
+        "loading": "Wait for the initial allowed list or settled no-query state.",
+        "empty": "Use exact known no-match state, distinct from an empty unfiltered roster.",
+        "error": "Missing account/relationship data is a blocked setup, not a search result.",
+        "permission": "The fixture's unrelated, offline-only or ineligible account must stay out according to this pane's rule."
+      },
+      "side_effect": "Filter is local, with no relationship, channel or message write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-028.pointer",
+      "row": "SHL-028",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. The actor has a unique synthetic display name and known current status.",
+      "start": "User Area dialog is closed and the ordinary guild or Friends route is visible.",
+      "control": "Role=button Open user menu for {displayName}, application User Area avatar, aria-haspopup=dialog.",
+      "action": "Click the control then dismiss the popout.",
+      "expect": "Observe expanded true while visible, current status, Copy user ID and Edit profile. Compare focus and close, and preserve the same route.",
+      "states": {
+        "loading": "Wait for the current actor identity and first popout render.",
+        "empty": "An account with no profile decoration still exposes menu controls.",
+        "error": "A synthetic profile data error must not replace the actor with another identity.",
+        "permission": "Current actor alone owns actions in this popup."
+      },
+      "side_effect": "Opening/dismissing leaves user profile, presence, relationships and message state intact.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified",
+        "live_observation": "Live avatar popup opened and current status, Copy user ID and Edit profile were visible. None of those actions were invoked."
+      }
+    },
+    {
+      "id": "SHL-028.keyboard",
+      "row": "SHL-028",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. The actor has a unique synthetic display name and known current status.",
+      "start": "User Area dialog is closed and the ordinary guild or Friends route is visible.",
+      "control": "Role=button Open user menu for {displayName}, application User Area avatar, aria-haspopup=dialog.",
+      "action": "Tab to the actor-specific name, activate Enter then Space in separate resets, and dismiss with Escape.",
+      "expect": "Observe expanded true while visible, current status, Copy user ID and Edit profile. Compare focus and close, and preserve the same route.",
+      "states": {
+        "loading": "Wait for the current actor identity and first popout render.",
+        "empty": "An account with no profile decoration still exposes menu controls.",
+        "error": "A synthetic profile data error must not replace the actor with another identity.",
+        "permission": "Current actor alone owns actions in this popup."
+      },
+      "side_effect": "Opening/dismissing leaves user profile, presence, relationships and message state intact.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-029.pointer",
+      "row": "SHL-029",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. An eligible observing peer is signed in via a separate synthetic profile.",
+      "start": "Current held state is Idle. The actor's current-status submenu is open.",
+      "control": "Online indicator row in the status submenu in the actor's User Area.",
+      "action": "Click the Online row itself, without entering any expiry child control.",
+      "expect": "User Area shows Online for actor. Peer presence goes Online according to the pinned subscription. Compare route, popup closure and focus with pin.",
+      "states": {
+        "loading": "Wait for actor and observing peer to settle on the intended status.",
+        "empty": "An absent peer subscription cannot substitute for testing the observed projection.",
+        "error": "Ordinary failed setting update yields the stock reconnect/recovery behavior.",
+        "permission": "A peer can observe only the ordinary shared presence and cannot set the actor's identity or status."
+      },
+      "side_effect": "Only the selected status persists. Verify on a fresh sign-in and restore initial test state.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-029.keyboard",
+      "row": "SHL-029",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. An eligible observing peer is signed in via a separate synthetic profile.",
+      "start": "Current held state is Idle. The actor's current-status submenu is open.",
+      "control": "Online indicator row in the status submenu in the actor's User Area.",
+      "action": "Tab to and activate the Online row itself, without entering any expiry child control.",
+      "expect": "User Area shows Online for actor. Peer presence goes Online according to the pinned subscription. Compare route, popup closure and focus with pin.",
+      "states": {
+        "loading": "Wait for actor and observing peer to settle on the intended status.",
+        "empty": "An absent peer subscription cannot substitute for testing the observed projection.",
+        "error": "Ordinary failed setting update yields the stock reconnect/recovery behavior.",
+        "permission": "A peer can observe only the ordinary shared presence and cannot set the actor's identity or status."
+      },
+      "side_effect": "Only the selected status persists. Verify on a fresh sign-in and restore initial test state.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-030.pointer",
+      "row": "SHL-030",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. An eligible observing peer is signed in via a separate synthetic profile.",
+      "start": "Current held state is Online. The actor's current-status submenu is open.",
+      "control": "Idle indicator row in the status submenu in the actor's User Area.",
+      "action": "Click the Idle row itself, without entering any expiry child control.",
+      "expect": "User Area shows Idle for actor. Peer presence goes Idle for the ordinary friendship subscription. Compare route, popup closure and focus with pin.",
+      "states": {
+        "loading": "Wait for actor and observing peer to settle on the intended status.",
+        "empty": "An absent peer subscription cannot substitute for testing the observed projection.",
+        "error": "Ordinary failed setting update yields the stock reconnect/recovery behavior.",
+        "permission": "A peer can observe only the ordinary shared presence and cannot set the actor's identity or status."
+      },
+      "side_effect": "Only the selected status persists. Verify on a fresh sign-in and restore initial test state.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-030.keyboard",
+      "row": "SHL-030",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. An eligible observing peer is signed in via a separate synthetic profile.",
+      "start": "Current held state is Online. The actor's current-status submenu is open.",
+      "control": "Idle indicator row in the status submenu in the actor's User Area.",
+      "action": "Tab to and activate the Idle row itself, without entering any expiry child control.",
+      "expect": "User Area shows Idle for actor. Peer presence goes Idle for the ordinary friendship subscription. Compare route, popup closure and focus with pin.",
+      "states": {
+        "loading": "Wait for actor and observing peer to settle on the intended status.",
+        "empty": "An absent peer subscription cannot substitute for testing the observed projection.",
+        "error": "Ordinary failed setting update yields the stock reconnect/recovery behavior.",
+        "permission": "A peer can observe only the ordinary shared presence and cannot set the actor's identity or status."
+      },
+      "side_effect": "Only the selected status persists. Verify on a fresh sign-in and restore initial test state.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-031.pointer",
+      "row": "SHL-031",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. An eligible observing peer is signed in via a separate synthetic profile.",
+      "start": "Current held state is Online. The actor's current-status submenu is open.",
+      "control": "Do not disturb indicator row in the status submenu in the actor's User Area.",
+      "action": "Click the Do not disturb row itself, without entering any expiry child control.",
+      "expect": "User Area shows Do not disturb for actor. Peer presence goes DND, with qualifying desktop test notifications treated according to pin. Compare route, popup closure and focus with pin.",
+      "states": {
+        "loading": "Wait for actor and observing peer to settle on the intended status.",
+        "empty": "An absent peer subscription cannot substitute for testing the observed projection.",
+        "error": "Ordinary failed setting update yields the stock reconnect/recovery behavior.",
+        "permission": "A peer can observe only the ordinary shared presence and cannot set the actor's identity or status."
+      },
+      "side_effect": "Only the selected status persists. Verify on a fresh sign-in and restore initial test state.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-031.keyboard",
+      "row": "SHL-031",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. An eligible observing peer is signed in via a separate synthetic profile.",
+      "start": "Current held state is Online. The actor's current-status submenu is open.",
+      "control": "Do not disturb indicator row in the status submenu in the actor's User Area.",
+      "action": "Tab to and activate the Do not disturb row itself, without entering any expiry child control.",
+      "expect": "User Area shows Do not disturb for actor. Peer presence goes DND, with qualifying desktop test notifications treated according to pin. Compare route, popup closure and focus with pin.",
+      "states": {
+        "loading": "Wait for actor and observing peer to settle on the intended status.",
+        "empty": "An absent peer subscription cannot substitute for testing the observed projection.",
+        "error": "Ordinary failed setting update yields the stock reconnect/recovery behavior.",
+        "permission": "A peer can observe only the ordinary shared presence and cannot set the actor's identity or status."
+      },
+      "side_effect": "Only the selected status persists. Verify on a fresh sign-in and restore initial test state.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-032.pointer",
+      "row": "SHL-032",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. An eligible observing peer is signed in via a separate synthetic profile.",
+      "start": "Current held state is Online. The actor's current-status submenu is open.",
+      "control": "Invisible indicator row in the status submenu in the actor's User Area.",
+      "action": "Click the Invisible row itself, without entering any expiry child control.",
+      "expect": "User Area shows Invisible for actor. Actor sees Invisible; eligible peer observes the pinned offline projection. Compare route, popup closure and focus with pin.",
+      "states": {
+        "loading": "Wait for actor and observing peer to settle on the intended status.",
+        "empty": "An absent peer subscription cannot substitute for testing the observed projection.",
+        "error": "Ordinary failed setting update yields the stock reconnect/recovery behavior.",
+        "permission": "A peer can observe only the ordinary shared presence and cannot set the actor's identity or status."
+      },
+      "side_effect": "Only the selected status persists. Verify on a fresh sign-in and restore initial test state.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-032.keyboard",
+      "row": "SHL-032",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. An eligible observing peer is signed in via a separate synthetic profile.",
+      "start": "Current held state is Online. The actor's current-status submenu is open.",
+      "control": "Invisible indicator row in the status submenu in the actor's User Area.",
+      "action": "Tab to and activate the Invisible row itself, without entering any expiry child control.",
+      "expect": "User Area shows Invisible for actor. Actor sees Invisible; eligible peer observes the pinned offline projection. Compare route, popup closure and focus with pin.",
+      "states": {
+        "loading": "Wait for actor and observing peer to settle on the intended status.",
+        "empty": "An absent peer subscription cannot substitute for testing the observed projection.",
+        "error": "Ordinary failed setting update yields the stock reconnect/recovery behavior.",
+        "permission": "A peer can observe only the ordinary shared presence and cannot set the actor's identity or status."
+      },
+      "side_effect": "Only the selected status persists. Verify on a fresh sign-in and restore initial test state.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-033.touch",
+      "row": "SHL-033",
+      "platform": "responsive-web",
+      "modality": "touch",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Responsive Messages route at the pinned narrow width; real touch input and eligible ordinary actor.",
+      "start": "Narrow Messages list is visible with no compose sheet.",
+      "control": "New message floating paper-plane button, channel.direct-message.dm-list.mobile-fab.set-new-message-sheet-open.button.",
+      "action": "Tap New message once without selecting any recipient.",
+      "expect": "Select friends sheet opens in place. Check visible title, focus or accessibility placement, default Create group DM and Cancel.",
+      "states": {
+        "loading": "Wait for the bottom-sheet transition.",
+        "empty": "Zero eligible contacts yields the pinned zero-choice sheet.",
+        "error": "An unavailable list follows pinned recovery without an implicit chat.",
+        "permission": "Restricted actor sees pinned restriction, and disabled feature has no picker."
+      },
+      "side_effect": "No new conversation or relationship on open.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-034.touch",
+      "row": "SHL-034",
+      "platform": "responsive-web",
+      "modality": "touch",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Real touch and open eligible narrow picker.",
+      "start": "Select friends sheet covers the Messages view with zero selected contacts.",
+      "control": "Cancel button in the narrow Select friends bottom sheet.",
+      "action": "Tap Cancel once.",
+      "expect": "Sheet disappears and underlying Messages list and prior selection stay the same. Compare touch accessibility placement.",
+      "states": {
+        "loading": "Wait for dismissal.",
+        "empty": "A legitimately empty sheet closes identically.",
+        "error": "A data error must not leave a phantom sheet or conversation.",
+        "permission": "No account access changes through dismissing."
+      },
+      "side_effect": "No private-channel or relationship mutation.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-035.touch",
+      "row": "SHL-035",
+      "platform": "responsive-web",
+      "modality": "touch",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Narrow Messages view with normal Friends policy and one pending inbound request.",
+      "start": "Messages list visible. Add Friend sheet is closed.",
+      "control": "Add friends person-plus native button and pending badge in the Messages header.",
+      "action": "Tap Add friends, inspect active sheet, then dismiss without submitting.",
+      "expect": "The Add Friend sheet opens in place and pinned badge/form presentation and mobile focus match. Compare the separate no-pending fixture.",
+      "states": {
+        "loading": "Wait for pending projection and sheet animation.",
+        "empty": "No pending requests leaves the pinned unbadged button.",
+        "error": "Ordinary ability error must not send a request.",
+        "permission": "When Friends is disabled the entry is absent."
+      },
+      "side_effect": "No friend request, acceptance or relationship write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-036.right.keyboard",
+      "row": "SHL-036",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. One fully read guild channel, Inbox loaded with stable synthetic empty feed.",
+      "start": "Inbox is open and Unread tab has keyboard focus.",
+      "control": "Focused Unread role=tab in Inbox tabs.",
+      "action": "Press ArrowRight on the focused tab.",
+      "expect": "Select and focus Bookmarks; update aria-selected, tabIndex and panel label while preserving guild route.",
+      "states": {
+        "loading": "Wait for next-frame focus and active panel.",
+        "empty": "All three tabs remain focusable by roving keyboard even when their feed is empty.",
+        "error": "A panel data load error must remain bounded to the activated tab.",
+        "permission": "No inaccessible source shown."
+      },
+      "side_effect": "Keyboard movement alone does not mark read, save, dismiss a mention, or navigate to a source.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-036.down.keyboard",
+      "row": "SHL-036",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. One fully read guild channel, Inbox loaded with stable synthetic empty feed.",
+      "start": "Inbox is open and Bookmarks tab has keyboard focus.",
+      "control": "Focused Bookmarks role=tab in Inbox tabs.",
+      "action": "Press ArrowDown on the focused tab.",
+      "expect": "Select and focus Mentions; update aria-selected, tabIndex and panel label while preserving guild route.",
+      "states": {
+        "loading": "Wait for next-frame focus and active panel.",
+        "empty": "All three tabs remain focusable by roving keyboard even when their feed is empty.",
+        "error": "A panel data load error must remain bounded to the activated tab.",
+        "permission": "No inaccessible source shown."
+      },
+      "side_effect": "Keyboard movement alone does not mark read, save, dismiss a mention, or navigate to a source.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-036.left.keyboard",
+      "row": "SHL-036",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. One fully read guild channel, Inbox loaded with stable synthetic empty feed.",
+      "start": "Inbox is open and Mentions tab has keyboard focus.",
+      "control": "Focused Mentions role=tab in Inbox tabs.",
+      "action": "Press ArrowLeft on the focused tab.",
+      "expect": "Select and focus Bookmarks; update aria-selected, tabIndex and panel label while preserving guild route.",
+      "states": {
+        "loading": "Wait for next-frame focus and active panel.",
+        "empty": "All three tabs remain focusable by roving keyboard even when their feed is empty.",
+        "error": "A panel data load error must remain bounded to the activated tab.",
+        "permission": "No inaccessible source shown."
+      },
+      "side_effect": "Keyboard movement alone does not mark read, save, dismiss a mention, or navigate to a source.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-036.up.keyboard",
+      "row": "SHL-036",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. One fully read guild channel, Inbox loaded with stable synthetic empty feed.",
+      "start": "Inbox is open and Bookmarks tab has keyboard focus.",
+      "control": "Focused Bookmarks role=tab in Inbox tabs.",
+      "action": "Press ArrowUp on the focused tab.",
+      "expect": "Select and focus Unread; update aria-selected, tabIndex and panel label while preserving guild route.",
+      "states": {
+        "loading": "Wait for next-frame focus and active panel.",
+        "empty": "All three tabs remain focusable by roving keyboard even when their feed is empty.",
+        "error": "A panel data load error must remain bounded to the activated tab.",
+        "permission": "No inaccessible source shown."
+      },
+      "side_effect": "Keyboard movement alone does not mark read, save, dismiss a mention, or navigate to a source.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-036.home.keyboard",
+      "row": "SHL-036",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. One fully read guild channel, Inbox loaded with stable synthetic empty feed.",
+      "start": "Inbox is open and Mentions tab has keyboard focus.",
+      "control": "Focused Mentions role=tab in Inbox tabs.",
+      "action": "Press Home on the focused tab.",
+      "expect": "Select and focus Unread; update aria-selected, tabIndex and panel label while preserving guild route.",
+      "states": {
+        "loading": "Wait for next-frame focus and active panel.",
+        "empty": "All three tabs remain focusable by roving keyboard even when their feed is empty.",
+        "error": "A panel data load error must remain bounded to the activated tab.",
+        "permission": "No inaccessible source shown."
+      },
+      "side_effect": "Keyboard movement alone does not mark read, save, dismiss a mention, or navigate to a source.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-036.end.keyboard",
+      "row": "SHL-036",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. One fully read guild channel, Inbox loaded with stable synthetic empty feed.",
+      "start": "Inbox is open and Unread tab has keyboard focus.",
+      "control": "Focused Unread role=tab in Inbox tabs.",
+      "action": "Press End on the focused tab.",
+      "expect": "Select and focus Mentions; update aria-selected, tabIndex and panel label while preserving guild route.",
+      "states": {
+        "loading": "Wait for next-frame focus and active panel.",
+        "empty": "All three tabs remain focusable by roving keyboard even when their feed is empty.",
+        "error": "A panel data load error must remain bounded to the activated tab.",
+        "permission": "No inaccessible source shown."
+      },
+      "side_effect": "Keyboard movement alone does not mark read, save, dismiss a mention, or navigate to a source.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-036.wrap-next.keyboard",
+      "row": "SHL-036",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. One fully read guild channel, Inbox loaded with stable synthetic empty feed.",
+      "start": "Inbox is open and Mentions tab has keyboard focus.",
+      "control": "Focused Mentions role=tab in Inbox tabs.",
+      "action": "Press ArrowDown on the focused tab.",
+      "expect": "Select and focus Unread; update aria-selected, tabIndex and panel label while preserving guild route.",
+      "states": {
+        "loading": "Wait for next-frame focus and active panel.",
+        "empty": "All three tabs remain focusable by roving keyboard even when their feed is empty.",
+        "error": "A panel data load error must remain bounded to the activated tab.",
+        "permission": "No inaccessible source shown."
+      },
+      "side_effect": "Keyboard movement alone does not mark read, save, dismiss a mention, or navigate to a source.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-036.wrap-previous.keyboard",
+      "row": "SHL-036",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. One fully read guild channel, Inbox loaded with stable synthetic empty feed.",
+      "start": "Inbox is open and Unread tab has keyboard focus.",
+      "control": "Focused Unread role=tab in Inbox tabs.",
+      "action": "Press ArrowUp on the focused tab.",
+      "expect": "Select and focus Mentions; update aria-selected, tabIndex and panel label while preserving guild route.",
+      "states": {
+        "loading": "Wait for next-frame focus and active panel.",
+        "empty": "All three tabs remain focusable by roving keyboard even when their feed is empty.",
+        "error": "A panel data load error must remain bounded to the activated tab.",
+        "permission": "No inaccessible source shown."
+      },
+      "side_effect": "Keyboard movement alone does not mark read, save, dismiss a mention, or navigate to a source.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.idle-15m.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Idle expiry submenu without invoking the status row itself.",
+      "control": "For 15 minutes option button within Idle expiry submenu.",
+      "action": "Select For 15 minutes, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Idle when the browser reconnects before duration 15m expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.idle-30m.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Idle expiry submenu without invoking the status row itself.",
+      "control": "For 30 minutes option button within Idle expiry submenu.",
+      "action": "Select For 30 minutes, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Idle when the browser reconnects before duration 30m expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.idle-1h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Idle expiry submenu without invoking the status row itself.",
+      "control": "For 1 hour option button within Idle expiry submenu.",
+      "action": "Select For 1 hour, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Idle when the browser reconnects before duration 1h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.idle-3h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Idle expiry submenu without invoking the status row itself.",
+      "control": "For 3 hours option button within Idle expiry submenu.",
+      "action": "Select For 3 hours, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Idle when the browser reconnects before duration 3h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.idle-4h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Idle expiry submenu without invoking the status row itself.",
+      "control": "For 4 hours option button within Idle expiry submenu.",
+      "action": "Select For 4 hours, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Idle when the browser reconnects before duration 4h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.idle-8h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Idle expiry submenu without invoking the status row itself.",
+      "control": "For 8 hours option button within Idle expiry submenu.",
+      "action": "Select For 8 hours, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Idle when the browser reconnects before duration 8h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.idle-24h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Idle expiry submenu without invoking the status row itself.",
+      "control": "For 24 hours option button within Idle expiry submenu.",
+      "action": "Select For 24 hours, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Idle when the browser reconnects before duration 24h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.idle-3d.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Idle expiry submenu without invoking the status row itself.",
+      "control": "For 3 days option button within Idle expiry submenu.",
+      "action": "Select For 3 days, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Idle when the browser reconnects before duration 3d expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.idle-never.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Idle expiry submenu without invoking the status row itself.",
+      "control": "Until I change it option button within Idle expiry submenu.",
+      "action": "Select Until I change it, then check the actor and peer before and after the recorded manual override.",
+      "expect": "Settings retain Idle when the browser reconnects before manual override, then revert on explicit change. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.idle-10s.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile. Enable developer-only status test settings locally.",
+      "start": "Start Online. Open the Idle expiry submenu without invoking the status row itself.",
+      "control": "For 10 seconds option button within Idle expiry submenu.",
+      "action": "Select For 10 seconds, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Idle when the browser reconnects before duration 10s expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "Only developer-enabled fixture sees the 10-second option."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.dnd-15m.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Do not disturb expiry submenu without invoking the status row itself.",
+      "control": "For 15 minutes option button within Do not disturb expiry submenu.",
+      "action": "Select For 15 minutes, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Do not disturb when the browser reconnects before duration 15m expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.dnd-30m.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Do not disturb expiry submenu without invoking the status row itself.",
+      "control": "For 30 minutes option button within Do not disturb expiry submenu.",
+      "action": "Select For 30 minutes, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Do not disturb when the browser reconnects before duration 30m expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.dnd-1h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Do not disturb expiry submenu without invoking the status row itself.",
+      "control": "For 1 hour option button within Do not disturb expiry submenu.",
+      "action": "Select For 1 hour, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Do not disturb when the browser reconnects before duration 1h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.dnd-3h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Do not disturb expiry submenu without invoking the status row itself.",
+      "control": "For 3 hours option button within Do not disturb expiry submenu.",
+      "action": "Select For 3 hours, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Do not disturb when the browser reconnects before duration 3h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.dnd-4h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Do not disturb expiry submenu without invoking the status row itself.",
+      "control": "For 4 hours option button within Do not disturb expiry submenu.",
+      "action": "Select For 4 hours, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Do not disturb when the browser reconnects before duration 4h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.dnd-8h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Do not disturb expiry submenu without invoking the status row itself.",
+      "control": "For 8 hours option button within Do not disturb expiry submenu.",
+      "action": "Select For 8 hours, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Do not disturb when the browser reconnects before duration 8h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.dnd-24h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Do not disturb expiry submenu without invoking the status row itself.",
+      "control": "For 24 hours option button within Do not disturb expiry submenu.",
+      "action": "Select For 24 hours, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Do not disturb when the browser reconnects before duration 24h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.dnd-3d.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Do not disturb expiry submenu without invoking the status row itself.",
+      "control": "For 3 days option button within Do not disturb expiry submenu.",
+      "action": "Select For 3 days, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Do not disturb when the browser reconnects before duration 3d expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.dnd-never.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Do not disturb expiry submenu without invoking the status row itself.",
+      "control": "Until I change it option button within Do not disturb expiry submenu.",
+      "action": "Select Until I change it, then check the actor and peer before and after the recorded manual override.",
+      "expect": "Settings retain Do not disturb when the browser reconnects before manual override, then revert on explicit change. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.dnd-10s.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile. Enable developer-only status test settings locally.",
+      "start": "Start Online. Open the Do not disturb expiry submenu without invoking the status row itself.",
+      "control": "For 10 seconds option button within Do not disturb expiry submenu.",
+      "action": "Select For 10 seconds, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Do not disturb when the browser reconnects before duration 10s expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "Only developer-enabled fixture sees the 10-second option."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.invisible-15m.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Invisible expiry submenu without invoking the status row itself.",
+      "control": "For 15 minutes option button within Invisible expiry submenu.",
+      "action": "Select For 15 minutes, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Invisible when the browser reconnects before duration 15m expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.invisible-30m.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Invisible expiry submenu without invoking the status row itself.",
+      "control": "For 30 minutes option button within Invisible expiry submenu.",
+      "action": "Select For 30 minutes, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Invisible when the browser reconnects before duration 30m expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.invisible-1h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Invisible expiry submenu without invoking the status row itself.",
+      "control": "For 1 hour option button within Invisible expiry submenu.",
+      "action": "Select For 1 hour, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Invisible when the browser reconnects before duration 1h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.invisible-3h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Invisible expiry submenu without invoking the status row itself.",
+      "control": "For 3 hours option button within Invisible expiry submenu.",
+      "action": "Select For 3 hours, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Invisible when the browser reconnects before duration 3h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.invisible-4h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Invisible expiry submenu without invoking the status row itself.",
+      "control": "For 4 hours option button within Invisible expiry submenu.",
+      "action": "Select For 4 hours, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Invisible when the browser reconnects before duration 4h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.invisible-8h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Invisible expiry submenu without invoking the status row itself.",
+      "control": "For 8 hours option button within Invisible expiry submenu.",
+      "action": "Select For 8 hours, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Invisible when the browser reconnects before duration 8h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.invisible-24h.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Invisible expiry submenu without invoking the status row itself.",
+      "control": "For 24 hours option button within Invisible expiry submenu.",
+      "action": "Select For 24 hours, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Invisible when the browser reconnects before duration 24h expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.invisible-3d.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Invisible expiry submenu without invoking the status row itself.",
+      "control": "For 3 days option button within Invisible expiry submenu.",
+      "action": "Select For 3 days, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Invisible when the browser reconnects before duration 3d expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.invisible-never.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile.",
+      "start": "Start Online. Open the Invisible expiry submenu without invoking the status row itself.",
+      "control": "Until I change it option button within Invisible expiry submenu.",
+      "action": "Select Until I change it, then check the actor and peer before and after the recorded manual override.",
+      "expect": "Settings retain Invisible when the browser reconnects before manual override, then revert on explicit change. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "An ordinary actor controls only own status. Observer cannot change the setting."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-037.invisible-10s.pointer",
+      "row": "SHL-037",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Controlled fixture clock and independent eligible peer profile. Enable developer-only status test settings locally.",
+      "start": "Start Online. Open the Invisible expiry submenu without invoking the status row itself.",
+      "control": "For 10 seconds option button within Invisible expiry submenu.",
+      "action": "Select For 10 seconds, then check the actor and peer before and after the recorded expiry.",
+      "expect": "Settings retain Invisible when the browser reconnects before duration 10s expires, then follow the pinned reset on both profiles. Compare close and focus.",
+      "states": {
+        "loading": "Wait for first status projection with controlled clock advancement.",
+        "empty": "Online is the initial fixture and does not expose expiry options.",
+        "error": "A queued update failure may not create an unauthorized outward status observation.",
+        "permission": "Only developer-enabled fixture sees the 10-second option."
+      },
+      "side_effect": "Verify scope and persistence for the actor's status and retained expiry and restore using ordinary controls.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-038.context",
+      "row": "SHL-038",
+      "platform": "web",
+      "modality": "secondary-pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Browser-visible download rail with no installer execution permitted.",
+      "start": "The guild route is visible and desktop download icon enabled.",
+      "control": "Download desktop app rail icon; Hide download button menu item.",
+      "action": "Right-click the icon and choose Hide download button in its own menu.",
+      "expect": "The menu opens in place; the selected item hides the download icon, leaving the same guild view and pinned focus fallback.",
+      "states": {
+        "loading": "Wait for user setting application.",
+        "empty": "The remaining rail keeps ordinary controls after the icon is hidden.",
+        "error": "A rejected setting update must follow pinned recovery.",
+        "permission": "The action is only eligible in a browser where the button exists."
+      },
+      "side_effect": "Persist the setting over reload and verify no installer download, join or chat write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-039.context",
+      "row": "SHL-039",
+      "platform": "web",
+      "modality": "secondary-pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Personal notes enabled with a seeded actor note, and an isolated outsider account.",
+      "start": "A different fully read conversation is open; Personal notes row visible.",
+      "control": "Personal notes wide row with NotePencilIcon.",
+      "action": "Right-click and inspect the menu. Dismiss without activating any destructive command.",
+      "expect": "Pinned actions are reachable from the exact row, prior route stays selected and focus follows source after dismiss.",
+      "states": {
+        "loading": "Wait for menu transition.",
+        "empty": "Actor with no notes gets the pinned menu behavior.",
+        "error": "Verify a failed history load is separate from displaying the menu.",
+        "permission": "Neither menu nor data can target the outsider’s notes."
+      },
+      "side_effect": "No personal note purge or history write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-039.long-press.touch",
+      "row": "SHL-039",
+      "platform": "responsive-web",
+      "modality": "touch",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Real touch at pinned narrow width, personal notes enabled, one synthetic note.",
+      "start": "Messages list is visible with current actor's Personal notes row.",
+      "control": "Personal notes narrow NotePencilIcon row, mobile-personal-notes-button.navigate-to.",
+      "action": "Long press once, then dismiss the menu sheet without acting.",
+      "expect": "Pinned action sheet opens and the original list remains selected. Compare touch accessibility before and after closure.",
+      "states": {
+        "loading": "Wait for hold threshold and sheet transition.",
+        "empty": "No persisted notes uses the pin's empty actor-owned state.",
+        "error": "A hold alone must not trigger navigation.",
+        "permission": "Personal notes disabled hides the control; ordinary peer cannot see contents."
+      },
+      "side_effect": "No personal note purge or history write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-040.pointer",
+      "row": "SHL-040",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Open Inbox and a settled Bookmarks tab.",
+      "start": "The guild channel route is visible behind Inbox and toolbar button is expanded.",
+      "control": "Expanded Inbox toolbar button.",
+      "action": "Click the original Inbox button again.",
+      "expect": "aria-expanded becomes false, popup no longer visible and original channel remains selected. Record focus according to firing modality.",
+      "states": {
+        "loading": "Wait for popup transition.",
+        "empty": "Closing remains possible with no bookmarked messages.",
+        "error": "Failed bookmark retrieval must not trap focus.",
+        "permission": "No revoked-source action was taken."
+      },
+      "side_effect": "No mark read, bookmark, settings or message write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "SHL-040.keyboard",
+      "row": "SHL-040",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Ordinary synthetic locally signed-in actor and a matching disposable unchanged stock Web profile. Open Inbox and a settled Bookmarks tab.",
+      "start": "The guild channel route is visible behind Inbox and toolbar button is expanded.",
+      "control": "Expanded Inbox toolbar button.",
+      "action": "Return focus to the original Inbox button using the pinned keyboard path, activate it and separately exercise Escape.",
+      "expect": "aria-expanded becomes false, popup no longer visible and original channel remains selected. Record focus according to firing modality.",
+      "states": {
+        "loading": "Wait for popup transition.",
+        "empty": "Closing remains possible with no bookmarked messages.",
+        "error": "Failed bookmark retrieval must not trap focus.",
+        "permission": "No revoked-source action was taken."
+      },
+      "side_effect": "No mark read, bookmark, settings or message write.",
+      "runner": null,
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "OPEN-006.single-sidebar.pointer",
+      "row": "OPEN-006",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Disposable PostgreSQL candidate and pinned reference, same unchanged wide renderer; two consenting synthetic friends with a persisted one-to-one DM and known marker, plus independent second actor session and distinct peer sessions.",
+      "start": "Friends visible and one known DM sidebar link unselected.",
+      "control": "Actual peer name/avatar row, data-flx channel.direct-message.dm-list-item.dm-item-selected.navigate-to.",
+      "action": "Click the link body without using its adjacent close button.",
+      "expect": "Assert original DM path and selected link semantics, matched persisted history marker and HTTP 200, then record focus.",
+      "states": {
+        "loading": "Wait for authorized conversation history and exact stored message.",
+        "empty": "The synthesized directory must contain this DM (empty fixture is separate).",
+        "error": "Absent marker or unauthorized history blocks this bounded journey.",
+        "permission": "The unrelated account and denied-history branch remain separate. This case exercises its two permitted participants."
+      },
+      "side_effect": "Selecting an already-open conversation preserves its identity. Optional unread acknowledgment is a separate case.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "sidebar-pointer"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-OPEN-006.single-sidebar.pointer-dec11.json",
+        "sha256": "18bd9d92d8dfcce672a242892b26cc9f6e56cb6526213b40756a02bd14acb0be",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4"
+      }
+    },
+    {
+      "id": "OPEN-006.unread-sidebar.pointer",
+      "row": "OPEN-006",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Disposable PostgreSQL candidate and pinned reference, same unchanged wide renderer; two consenting synthetic friends with a persisted one-to-one DM and known marker, plus independent second actor session and distinct peer sessions.",
+      "start": "Friends visible with existing unread marker in one known DM, no mentions, and actorUnread set true.",
+      "control": "Actual peer-name DM sidebar link with pinned unread marker.",
+      "action": "Click intended link and wait for history and read acknowledgement.",
+      "expect": "Exact synthetic marker renders, route/link switch to selected state, aria suffix and visual unread marker clear. Authorized read-state ACK is HTTP 200.",
+      "states": {
+        "loading": "Wait for history and read indicator update.",
+        "empty": "Unread condition established before selection; already-read profile is a separate case.",
+        "error": "Absent or failed ACK blocks this unread branch.",
+        "permission": "The unrelated account and denied-history branch remain separate. This case exercises its two permitted participants."
+      },
+      "side_effect": "Check the intended unread ACK for this fixture. No new conversation.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "sidebar-pointer"
+      },
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "OPEN-007.enter.keyboard",
+      "row": "OPEN-007",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Disposable PostgreSQL candidate and pinned reference, same unchanged wide renderer; two consenting synthetic friends with a persisted one-to-one DM and known marker, plus independent second actor session and distinct peer sessions.",
+      "start": "Friends visible and the intended DM link has prepared focus.",
+      "control": "Wide DM peer name/avatar link with real DOM focus.",
+      "action": "Send the actual Enter key to the focused link.",
+      "expect": "Open same permitted DM and assert persisted marker and selected link. Record normalized keyboard focus at destination.",
+      "states": {
+        "loading": "Wait for selected route and rendered marker.",
+        "empty": "A missing link is a fixture failure; testing no-chat variant separately.",
+        "error": "Executor must report failure if key does not select the fixture chat.",
+        "permission": "The unrelated account and denied-history branch remain separate. This case exercises its two permitted participants."
+      },
+      "side_effect": "This bounded case presses the real key after preparing focus. Keyboard traversal to the link and separate X action are follow-up cases.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "sidebar-enter"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-OPEN-007.enter.keyboard-dec11.json",
+        "sha256": "dc450137968ded4187efb1749a4ce74c551e8025226323403ccd80058f3940f8",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4"
+      }
+    },
+    {
+      "id": "OPEN-007.space.keyboard",
+      "row": "OPEN-007",
+      "platform": "web",
+      "modality": "keyboard",
+      "fixture": "Disposable PostgreSQL candidate and pinned reference, same unchanged wide renderer; two consenting synthetic friends with a persisted one-to-one DM and known marker, plus independent second actor session and distinct peer sessions.",
+      "start": "Friends visible and the intended DM link has prepared focus.",
+      "control": "Wide DM peer name/avatar link with real DOM focus.",
+      "action": "Send the actual Space key to the focused link.",
+      "expect": "Open same permitted DM and assert persisted marker and selected link. Record normalized keyboard focus at destination.",
+      "states": {
+        "loading": "Wait for selected route and rendered marker.",
+        "empty": "A missing link is a fixture failure; testing no-chat variant separately.",
+        "error": "Executor must report failure if key does not select the fixture chat.",
+        "permission": "The unrelated account and denied-history branch remain separate. This case exercises its two permitted participants."
+      },
+      "side_effect": "This bounded case presses the real key after preparing focus. Keyboard traversal to the link and separate X action are follow-up cases.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "sidebar-space"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-prefs-runtime-OPEN-007.space.keyboard-dec11.json",
+        "sha256": "536d4f7d19b7b8edf1f67feb80e816579b8d25693677f32510bff831338f44bc",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4"
+      }
+    },
+    {
+      "id": "DM-003.sidebar-close.pointer",
+      "row": "DM-003",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Disposable PostgreSQL candidate and pinned reference, same unchanged wide renderer; two consenting synthetic friends with a persisted one-to-one DM and known marker, plus independent second actor session and distinct peer sessions.",
+      "start": "Caller and peer have same selected chat in separate test profiles. The caller also has a distinct observer session. Run with --close-control sidebar.",
+      "control": "Separate Close direct message with {name} button beside the selected DM link.",
+      "action": "Click the labeled X without activating sibling row.",
+      "expect": "DELETE returns 204; actor and observer get caller-only removal and old row disappears. Caller returns to Friends; peer still sees selected chat and history.",
+      "states": {
+        "loading": "Wait for server deletion, actor events, route and removed row.",
+        "empty": "Disappearing selected actor row is the expected bounded case.",
+        "error": "HTTP or event mismatch blocks this case.",
+        "permission": "Actor affects only own private-directory entry, not peer's active chat or persisted message."
+      },
+      "side_effect": "Persisted message remains readable on later authorized reopen; this runner does not cover restarting between steps.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "caller-close"
+      },
+      "evidence": {
+        "state": "unverified"
+      }
+    },
+    {
+      "id": "OPEN-008.visible-peer-back.touch",
+      "row": "OPEN-008",
+      "platform": "web",
+      "modality": "touch",
+      "fixture": "Isolated pinned upstream and Rust PostgreSQL candidate on loopback, fresh stock Chrome profiles with 390 by 844 CSS pixels, device pixel ratio two and one emulated touch point. The synthetic actor has two already-read one-to-one DMs with distinct saved messages. The newer comparison row sorts first.",
+      "start": "Run --phase narrow-touch. Dismiss the real stock reminder with a tap. The narrow Messages list is visible at /channels/@me. The newer comparison row has current-page state and the older target is not selected. No conversation article is visible.",
+      "control": "The visible peer name inside the real mobile DM row with button role, then the native stock Back button in the opened conversation.",
+      "action": "Send trusted single-finger touch start and end to the exact older peer name. Wait for its chat, then send trusted touch start and end to the visible Back button.",
+      "expect": "The older target becomes current and renders its exact authorized saved article on the original conversation route. The Messages list stays mounted but is inert and cannot receive touches. Back restores the list and its initial current-page and selected-label states, with the newer first row highlighted.",
+      "states": {
+        "loading": "Verify authenticated narrow preload HTTP 200 for both exact saved markers and wait for the stock route, article and interactive Back button.",
+        "empty": "No conversation is visible on either list visit. The retained list is unhittable while the chat is open.",
+        "error": "Fail on untrusted activation, wrong chat or saved message, missing or interactive underlay or changed Back fallback.",
+        "permission": "The actor receives its own two authorized markers and opens the intended ordinary DM. Other identities are separate cases."
+      },
+      "side_effect": "The private directory stays unchanged. Compare both restored row states and sampled focus after returning to Messages.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "narrow-dm-back"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-dm-narrow-touch-verified-dec11.json",
+        "sha256": "2bbdb6267238bb918cb1a6031ed38c59e36c8b6abf88506d0bba5e4ca8387e83",
+        "candidate_revision": "6c576a29c2690a61e9052e8e6134d729596d9468"
+      }
+    },
+    {
+      "id": "OPEN-009.narrow-dm-sheet-dismiss.touch",
+      "row": "OPEN-009",
+      "platform": "web",
+      "modality": "touch",
+      "fixture": "Separate pinned upstream and Rust loopback stacks with the same unchanged stock Chrome renderer. Use two already-read synthetic one-to-one DMs and a 390 by 844 CSS-pixel viewport with one emulated touch point.",
+      "start": "Run --phase narrow-long-press from the Messages list at /channels/@me. The second, older peer row is visible and unselected. The newer row is initially current. Dismiss the stock recovery reminder first.",
+      "control": "The older peer's visible name inside the actual narrow DM row, and then the stock sheet's exposed backdrop.",
+      "action": "Hold a trusted stationary touch on the older peer for 700 ms. Observe the named sheet while touch is held, move the held touch 24 CSS pixels horizontally before release, then dismiss it with a separate trusted tap on the backdrop.",
+      "expect": "The real Bottom sheet exposes its ordered one-to-one actions while the original Messages route and selection remain. Compare the exposed labels, availability, and actual focus after dismissal. Both rows and their existing data remain.",
+      "states": {
+        "loading": "Wait for the real stock sheet to open during the hold and for its element to unmount after the separate dismissal.",
+        "empty": "The sheet is absent before the gesture and after dismissal. Neither saved conversation opens during this case.",
+        "error": "Fail on an untrusted or short touch, wrong sheet, unexpected row selection, missing history, write or directory event.",
+        "permission": "The ordinary actor can still read the original message from its own DM while the sheet is open and after dismissal."
+      },
+      "side_effect": "Compare the same authorized directory and exact saved read marker before restoring the original list. The runner checks that the gesture and dismissal cause no fixture writes or directory updates.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "narrow-dm-dismiss-sheet"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-narrow-dm-sheet-verified-dec11.json",
+        "sha256": "94e6a50c882abee2cc99a8c4ba4bc1a0dfeb888f37fd1257056f0f436a183b66",
+        "candidate_revision": "6c576a29c2690a61e9052e8e6134d729596d9468"
+      }
+    },
+    {
+      "id": "DM-019.narrow-confirm-close.touch",
+      "row": "DM-019",
+      "platform": "web",
+      "modality": "touch",
+      "fixture": "Separate pinned upstream and Rust loopback stacks with the same unchanged Chrome renderer, an ordinary actor with two already-read one-to-one DMs, a distinct participant, and an independent second actor session. Emulate one touch point at 390 by 844 CSS pixels for the actor.",
+      "start": "Dismiss the stock recovery reminder in the test profiles. Start the narrow actor on Messages with the newer row highlighted and the older target visible and unselected. Open the target conversation in the peer's wide stock client. Run --phase narrow-confirm-close --close-control context.",
+      "control": "The older peer's visible narrow DM row name, the Bottom sheet drag handle, the sheet's Close DM button and the named dialog's separate primary Close DM button.",
+      "action": "Long-press the real peer name until the action sheet appears, then drag the visible sheet handle upward. Tap Close DM in the sheet and use a separate trusted tap on the confirmation button.",
+      "expect": "The stock sheet gives way to the named peer confirmation, initially focused on its primary Close DM button. Before confirmation both caller entries remain and no close request or directory event occurs. After confirmation the actor remains on Messages with the newer row current. Compare focus after submission, caller-only removal in both sessions, the peer's unchanged selection and reloaded history.",
+      "states": {
+        "loading": "Wait for the real sheet while touch is held, the hit-testable action after the drag, the focused confirmation and the HTTP and Gateway close results.",
+        "empty": "The dialog closes and only the older target row disappears from the caller's list. The peer still sees and can reload the original conversation.",
+        "error": "Fail on premature DELETE or directory events, unexpected route or focus, wrong audience, wrong HTTP result, or a changed original message or read marker.",
+        "permission": "Verify two independent caller sessions receive the same DM removal. The other participant retains the row and receives no removal event. Authenticated actor history remains available."
+      },
+      "side_effect": "Exactly one authenticated DELETE returns 204. The original message and fresh READY read marker survive the caller-only directory removal.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "narrow-close-confirmed"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-narrow-dm-confirm-verified-dec11.json",
+        "sha256": "e68dbc9613f0eb6ddc6475318b726c6eb3b7ab5ff43d47a47fe1cf73611c2f9a",
+        "candidate_revision": "6c576a29c2690a61e9052e8e6134d729596d9468"
+      }
+    },
+    {
+      "id": "DM-018.confirmed-close.secondary-pointer",
+      "row": "DM-018",
+      "platform": "web",
+      "modality": "secondary-pointer",
+      "fixture": "Disposable PostgreSQL candidate and pinned reference, same unchanged wide renderer; two consenting synthetic friends with a persisted one-to-one DM and known marker, plus independent second actor session and distinct peer sessions.",
+      "start": "Use fresh disposable username accounts without recovery kits. Dismiss the actual stock reminder via Not now in both visible profiles and select the same chat on caller and peer. Run --phase context-close --close-control context with an independent caller observer session.",
+      "control": "Actual sidebar DM right-click menu item Close DM and its separate confirmation primary button.",
+      "action": "Right-click the known row and select Close DM, then confirm through the visible modal.",
+      "expect": "Opening the named menu and then Close DM preserves the selected route, row and history without sending DELETE. Compare actual menu and default dialog button focus. Confirm returns HTTP 204, Friends fallback and caller-only removal in two sessions. Verify the peer still displays the same selection and reads the original history again.",
+      "states": {
+        "loading": "Wait for menu, confirm modal, HTTP and caller event.",
+        "empty": "Only the caller's sidebar entry disappears.",
+        "error": "A premature DELETE, wrong dialog, wrong route, focus difference or wrong Gateway audience blocks this case.",
+        "permission": "The caller-only close affects two sessions of the actor and no peer session."
+      },
+      "side_effect": "Remove only the caller directory entry while keeping the original shared message, which the peer reloads through authenticated history HTTP 200.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "context-confirmed-close"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-dm-context-confirm-verified-dec11.json",
+        "sha256": "8ff817e38ba3147ea1f8f96d853bf56e2e3c76259aa2cfb0213ea2416500e803",
+        "candidate_revision": "6c576a29c2690a61e9052e8e6134d729596d9468"
+      }
+    },
+    {
+      "id": "DM-018.cancel-close.secondary-pointer",
+      "row": "DM-018",
+      "platform": "web",
+      "modality": "secondary-pointer",
+      "fixture": "Independent disposable pinned reference and PostgreSQL candidate with the same unchanged wide renderer, two synthetic friends without recovery kits, one shared already-read conversation and two separate live caller browser sessions.",
+      "start": "Run --phase context-cancel --close-control context. Dismiss the stock recovery reminder through Not now in each profile. Start with the same saved conversation selected for both caller sessions and the peer.",
+      "control": "The selected wide DM sidebar link, exact Close DM menuitem, then the real Cancel button in the named Close DM dialog.",
+      "action": "Right-click the selected sidebar link, choose Close DM, then click the dialog's visible Cancel button with the primary pointer.",
+      "expect": "The menu and dialog preserve the original selected chat. Cancel dismisses the dialog. Compare actual focus in the menu, on the confirmation's default and clicked buttons, and immediately and after settling. Both caller sessions and the peer keep the same selected conversation and original saved message.",
+      "states": {
+        "loading": "Wait for real menu and modal transitions, named controls, exact selection and authenticated peer history.",
+        "empty": "The modal disappears and all three sidebar entries remain.",
+        "error": "Any close request, directory event, route change, missing history or unrecognized focus blocks the case.",
+        "permission": "Nothing is removed in either caller session or the other participant's session. The peer verifies the unchanged saved record through authenticated history 200."
+      },
+      "side_effect": "No DELETE or directory update. Both callers keep the original selected history without an unread indicator, and a fresh authorized READY confirms the saved read position and directory entry.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "context-cancelled-close"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-dm-context-cancel-verified-dec11.json",
+        "sha256": "7c03a0c8b9431a09ff0d3631c183c9233aeaec1b7b1a253aee370739ccfed026",
+        "candidate_revision": "6c576a29c2690a61e9052e8e6134d729596d9468"
+      }
+    },
+    {
+      "id": "OPEN-038.reopen.pointer",
+      "row": "OPEN-038",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Disposable PostgreSQL candidate and pinned reference, same unchanged wide renderer; two consenting synthetic friends with a persisted one-to-one DM and known marker, plus independent second actor session and distinct peer sessions.",
+      "start": "Use username-mode accounts without recovery kits and confirm the actor directory entry is closed. Dismiss the stock Save a recovery kit reminder with Not now, then start on Friends All tab with the accepted friend.",
+      "control": "Separate Send message icon button on the synthetic accepted friend's row.",
+      "action": "Click Send message, opening the same previously closed DM.",
+      "expect": "Both fresh caller READY snapshots keep the existing read marker without listing the DM. Compare the participant-targeted POST 200 response, caller-only CHANNEL_CREATE in both actor sessions, original chat ID, authenticated history 200 and displayed marker. Compare the actual active role and name at navigation, at first visible history and after settling.",
+      "states": {
+        "loading": "Wait for HTTP, event and stored marker. Capture the first conversation and history frames and samples 250, 750 and 1500 ms after history appears.",
+        "empty": "Closed DM absent before activation and present afterward.",
+        "error": "Missing accepted friend, mismatched ID or leaked event blocks.",
+        "permission": "Peer retains authorized original chat; no caller event reaches peer."
+      },
+      "side_effect": "Restore the caller's same DM entry and preserve the read position without creating a distinct conversation or deleting history.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "friends-message-reopen"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-friends-reopen-verified-dec11.json",
+        "sha256": "8912cac440629c251b5f5b977793dcffa25eb3589438e9f3905a5853dffd4a59",
+        "candidate_revision": "6c576a29c2690a61e9052e8e6134d729596d9468"
+      }
+    },
+    {
+      "id": "NAV-016.allowed-dm-direct-link",
+      "row": "NAV-016",
+      "platform": "web",
+      "modality": "direct-navigation",
+      "fixture": "Disposable PostgreSQL candidate and pinned reference, same unchanged wide renderer; two consenting synthetic friends with a persisted one-to-one DM and known marker, plus independent second actor session and distinct peer sessions.",
+      "start": "Both participants have the DM in READY. Open Friends in the actor's fresh profile with the exact direct path available. Run with --phase direct.",
+      "control": "Direct URL /channels/@me/<synthetic channel ID> in unchanged Chrome.",
+      "action": "Navigate directly and wait for presently authorized history.",
+      "expect": "Original history marker renders with HTTP 200, intended sidebar current state and normalized post-navigation focus.",
+      "states": {
+        "loading": "Wait for browser load and authorized history.",
+        "empty": "Known marker prevents accepting empty accidental history.",
+        "error": "Unauthorized and missing destinations are separate NAV-021 fixtures.",
+        "permission": "The unrelated account and denied-history branch remain separate. This case exercises its two permitted participants."
+      },
+      "side_effect": "Navigation retrieves the same stored conversation and message without a directory or message write. Back/Forward and explicit refresh are separate cases.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "direct-link"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-dm-allowed-direct-link-dec11.json",
+        "sha256": "6b7d4b87f9ebd6751ff600802701e4799a3689284de3cf16e90d5054510c18ea",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4"
+      }
+    },
+    {
+      "id": "DM-003.caller-home.pointer",
+      "row": "DM-003",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Disposable PostgreSQL candidate and pinned reference, same unchanged wide renderer; two consenting synthetic friends with a persisted one-to-one DM and known marker, plus independent second actor session and distinct peer sessions.",
+      "start": "Caller and peer have same selected chat in separate test profiles. The caller also has a distinct observer session. Run with --close-control sidebar.",
+      "control": "Separate Close direct message with {name} button beside the selected DM link.",
+      "action": "Click the labeled X without activating sibling row.",
+      "expect": "DELETE returns 204. Actor and observer receive removal and their rows disappear. Actor reaches /channels/@me. Peer keeps the selected chat and stored message. The Friends pane layout is a separate case.",
+      "states": {
+        "loading": "Wait for server deletion, actor events, route and removed row.",
+        "empty": "Disappearing selected actor row is the expected bounded case.",
+        "error": "HTTP or event mismatch blocks this case.",
+        "permission": "Actor affects only own private-directory entry, not peer's active chat or persisted message."
+      },
+      "side_effect": "Only the actor directory is closed. The peer still renders the same stored message. This case records the caller root route independently from the Friends pane contents.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "caller-close"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-dm-caller-close-dec11.json",
+        "sha256": "bbd6e6823d88c4a32a0c0b18e7710b154bc209e9a808886ab21cd393f74b405d",
+        "candidate_revision": "02b1805365137c5e5e731cc8ff5d85ef195260d4"
+      }
+    },
+    {
+      "id": "DM-003.sidebar-reopen-lifecycle.pointer",
+      "row": "DM-003",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Two synthetic friends on each isolated stack with one existing sidebar conversation and a persisted already-read peer message. Use two independent caller Chrome sessions and a peer session, the same unchanged wide stock renderer, and username accounts without recovery kits.",
+      "start": "Run --phase sidebar-lifecycle. Both caller READY snapshots list the DM with its exact saved read position. Dismiss the stock recovery reminder with Not now in the actor and peer profiles and select the existing DM.",
+      "control": "The visible Close direct message with {peer} sidebar X and the separate Send message button in that same friend's All Friends row.",
+      "action": "Activate the actual X with a trusted left click, then activate the named Friends button in the same Chrome session. No page reload or scripted selection occurs between the two clicks.",
+      "expect": "Both caller rows disappear on DELETE 204, then regain the same ID on POST 200. The selected label and exact persisted message return after authenticated history GET 200. Compare native button focus, sequential tab order metadata and the settled document focus. The peer's selected view and history remain intact.",
+      "states": {
+        "loading": "Wait for both caller removal and restore Gateway dispatches, route transitions, stock accessible selection and authorized history.",
+        "empty": "The caller directories omit the conversation between clicks while the peer still sees it.",
+        "error": "Fail on wrong routes, controls, activity audience, content, focus, cursor or HTTP outcome.",
+        "permission": "The caller controls affect the caller directory in both sessions. The peer receives neither caller-only event and keeps the same active conversation. Other roles are separate cases."
+      },
+      "side_effect": "Restore the same directory entry and preserve the exact saved read position in fresh authorized READY checks while closed and after restoration.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+        "selector": "sidebar-reopen-lifecycle"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-dm-sidebar-lifecycle-verified-dec11.json",
+        "sha256": "22fbb36514460802f667dc7941e603af25fbc287dc91292413a50db7e3cb4e6f",
+        "candidate_revision": "6c576a29c2690a61e9052e8e6134d729596d9468"
+      }
+    },
+    {
+      "id": "OPEN-002.wide-name.pointer",
+      "row": "OPEN-002",
+      "platform": "web",
+      "modality": "pointer",
+      "fixture": "Two ordinary authorized text channels, a distinct persisted marker in each, and a fresh unchanged wide stock profile signed in as the synthetic guild owner.",
+      "start": "Start on the allowed channel. Its marker is visible and the target name is an unselected roving button.",
+      "control": "Visible target text-channel name under the stock generic channel row, with a nested focus target.",
+      "action": "Deliver a trusted left-pointer click on the actual displayed name inside the separate target row.",
+      "expect": "The old row deselects; exact target route and ARIA current/selected become active; uncached authenticated history returns 200 after the click and the distinct marker renders.",
+      "states": {
+        "loading": "Wait for the selected path, matching message and actual history response.",
+        "empty": "Start with distinct seeded ordinary history in both channels.",
+        "error": "Fail if an expected marker, trusted click, authenticated request or selected path is missing.",
+        "permission": "The fixture verifies the ordinary authorized path. Denied roles, cache, refresh and other modalities are separate."
+      },
+      "side_effect": "Change only the selected chat in this scoped journey. Compare actual focus and roving state.",
+      "runner": {
+        "path": "scripts/reference/browser_lab/stock_guild_open_check.cjs",
+        "selector": "guild-channel-pointer"
+      },
+      "evidence": {
+        "state": "matched",
+        "report": "docs/parity/evidence/stock-guild-wide-name-prefs-runtime-dec11.json",
+        "sha256": "118cc3c0ff110febf3510eee87fd83a9d49fff0d7e60a9461e373c33b636c954",
+        "candidate_revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4"
+      }
+    }
+  ]
+}

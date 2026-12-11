@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "case": "DM-019.narrow-confirm-close.touch",
+  "case_sha256": "9f43f9c28c77cb9f6a68314d124e43e7e57bb6b548eea7b5a29c657c2f4cd78c",
+  "platform": "web",
+  "modality": "touch",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+    "selector": "narrow-close-confirmed"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-narrow-dm-confirm-dec11.json",
+    "sha256": "350e4703698775c460611319c33b664a350940c7bae1220a2cf94cd036e2c074",
+    "checkpoint": "narrow-close-confirmed",
+    "scope": "The actor used Chrome touch emulation on the reachable unselected narrow list row. The two independent observer profiles used wide Chrome. Both stacks reused only isolated synthetic one-to-one fixtures."
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109, 390 × 844 CSS pixels, device pixel ratio two, one emulated touch point, en-US, disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "A trusted 700 ms touch hold on the visible older peer name opened the real Bottom sheet. A trusted upward drag on the sheet handle exposed Close DM. The sheet button and the separate confirmation button each received a trusted single-finger tap.",
+      "focus": "The real sheet container held focus at opening, the named dialog initially focused its primary Close DM button, and the document body held focus after confirmation and after the observer and history checks.",
+      "route": "The initiating actor stayed on /channels/@me from the unselected-row launch through confirmed removal. The newer comparison row kept its current-page highlight.",
+      "visible": "The sheet unmounted and the named confirmation described the intended peer. The older row disappeared from both independently signed-in caller profiles only after confirmation. The peer kept the same selected conversation and visible saved message after reload.",
+      "states": {
+        "loading": "Waited for the sheet, the hit-testable action after expanding, the focused modal, the authenticated DELETE 204 and the two stock Gateway removal events.",
+        "empty": "After confirming, the dialog was absent and the actor list contained only the same highlighted comparison row.",
+        "error": "All watched sessions showed no DELETE or DM removal before confirmation. Confirmation generated one DELETE from the initiating caller with no peer directory event.",
+        "permission": "Two authenticated caller sessions received CHANNEL_DELETE for the same one-to-one DM. The other participant retained its selected directory row. Both the actor's authenticated history and the peer's stock-browser reload returned 200 for the original message."
+      },
+      "side_effect": "The close removed only the caller's directory entry. The actor retrieved the exact saved message after close, and a fresh READY omitted the directory entry while preserving the exact read marker and zero mentions."
+    }
+  },
+  "candidate": {
+    "revision": "6c576a29c2690a61e9052e8e6134d729596d9468",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109, 390 × 844 CSS pixels, device pixel ratio two, one emulated touch point, en-US, disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "A trusted 700 ms touch hold on the visible older peer name opened the real Bottom sheet. A trusted upward drag on the sheet handle exposed Close DM. The sheet button and the separate confirmation button each received a trusted single-finger tap.",
+      "focus": "The real sheet container held focus at opening, the named dialog initially focused its primary Close DM button, and the document body held focus after confirmation and after the observer and history checks.",
+      "route": "The initiating actor stayed on /channels/@me from the unselected-row launch through confirmed removal. The newer comparison row kept its current-page highlight.",
+      "visible": "The sheet unmounted and the named confirmation described the intended peer. The older row disappeared from both independently signed-in caller profiles only after confirmation. The peer kept the same selected conversation and visible saved message after reload.",
+      "states": {
+        "loading": "Waited for the sheet, the hit-testable action after expanding, the focused modal, the authenticated DELETE 204 and the two stock Gateway removal events.",
+        "empty": "After confirming, the dialog was absent and the actor list contained only the same highlighted comparison row.",
+        "error": "All watched sessions showed no DELETE or DM removal before confirmation. Confirmation generated one DELETE from the initiating caller with no peer directory event.",
+        "permission": "Two authenticated caller sessions received CHANNEL_DELETE for the same one-to-one DM. The other participant retained its selected directory row. Both the actor's authenticated history and the peer's stock-browser reload returned 200 for the original message."
+      },
+      "side_effect": "The close removed only the caller's directory entry. The actor retrieved the exact saved message after close, and a fresh READY omitted the directory entry while preserving the exact read marker and zero mentions."
+    }
+  }
+}

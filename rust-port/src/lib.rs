@@ -1,14 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+pub mod attachments;
 mod auth_sessions;
+pub mod browser_setup;
 pub mod client_discovery;
+mod direct_messages;
 mod gateway_handshake;
 mod gateway_live;
 pub mod gateway_negotiation;
 pub mod gateway_payload;
 mod gateway_sessions;
+mod guild_messages;
 pub mod local_auth;
+mod local_dm_api;
+mod local_guild_api;
+mod local_guilds;
+mod message_search;
+pub mod operator;
+pub mod ordinary_accounts;
+pub mod pg_storage;
+mod reactions;
+mod read_state;
+mod recovery_kit;
 mod session_client_info;
+mod synced_preferences;
+mod wizard_config;
 
 use axum::{
     Router,
@@ -20,7 +36,7 @@ use axum::{
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::{fmt::Write as _, io, time::SystemTime};
+use std::{fmt::Write as _, io, sync::Arc, time::SystemTime};
 
 const API_SPEC: &[u8] = include_bytes!("../../fluxer_api/src/api/openapi/openapi.json");
 const DISCOVERY_PATH: &str = "/.well-known/fluxer";
@@ -36,10 +52,19 @@ struct PublicApi {
     modified_at: SystemTime,
     version: HeaderValue,
     openapi: Bytes,
+    browser_setup: Option<Arc<browser_setup::BrowserSetup>>,
 }
 
 /// Builds the Rust public bootstrap routes from an exported instance discovery document.
 pub fn router(discovery: Bytes, published_at: SystemTime) -> io::Result<Router> {
+    router_with_browser_setup(discovery, published_at, None)
+}
+
+pub fn router_with_browser_setup(
+    discovery: Bytes,
+    published_at: SystemTime,
+    browser_setup: Option<Arc<browser_setup::BrowserSetup>>,
+) -> io::Result<Router> {
     let document: Value = serde_json::from_slice(&discovery)?;
     let api_client = validate_discovery(&document)?;
     let version = HeaderValue::from_str(document["version"].as_str().unwrap_or("dev"))
@@ -70,6 +95,7 @@ pub fn router(discovery: Bytes, published_at: SystemTime) -> io::Result<Router> 
         modified: HeaderValue::try_from(modified).expect("HTTP date uses visible ASCII"),
         version,
         openapi: serde_json::to_vec(spec)?.into(),
+        browser_setup,
     };
 
     let discovery_route = any(discovery_not_found)
@@ -149,6 +175,17 @@ fn invalid_data(message: impl Into<String>) -> io::Error {
 }
 
 async fn discover(State(api): State<PublicApi>, request_headers: HeaderMap) -> Response {
+    if let Some(setup) = &api.browser_setup {
+        let Ok(document) = setup.document() else {
+            return local_auth::unavailable();
+        };
+        let mut response = json_response(document);
+        let headers = response.headers_mut();
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        add_api_headers(headers, api.version);
+        add_discovery_cors_headers(headers);
+        return response;
+    }
     let mut response = if is_not_modified(&request_headers, &api) {
         let mut response = Response::new(Body::empty());
         *response.status_mut() = StatusCode::NOT_MODIFIED;

@@ -1,0 +1,481 @@
+{
+  "runs": [
+    {
+      "target": "reference",
+      "stockRendererVersion": "2026.1211.2433",
+      "phase": "narrow-confirm-close",
+      "closeControl": "context",
+      "status": "passed",
+      "observations": {
+        "peer-recovery-reminder": {
+          "statusHttp": 200,
+          "dialogRole": "dialog",
+          "dialogName": "Save a recovery kit",
+          "defaultFocus": "Create recovery kit",
+          "clicked": "Not now",
+          "closed": true
+        },
+        "observer-recovery-reminder": {
+          "statusHttp": 200,
+          "dialogRole": "dialog",
+          "dialogName": "Save a recovery kit",
+          "defaultFocus": "Create recovery kit",
+          "clicked": "Not now",
+          "closed": true
+        },
+        "narrow-touch-viewport": {
+          "width": 390,
+          "height": 844,
+          "pixelRatio": 2,
+          "touchPoints": 1,
+          "coarsePointer": true,
+          "browserProduct": "Chrome/158.0.8127.109"
+        },
+        "actor-recovery-reminder": {
+          "statusHttp": 200,
+          "dialogRole": "dialog",
+          "dialogName": "Save a recovery kit",
+          "defaultFocus": "Create recovery kit",
+          "clicked": "Not now",
+          "closed": true
+        },
+        "authenticated-narrow-preload": {
+          "http": 200,
+          "bothSaved": true
+        },
+        "narrow-dm-list-before": {
+          "list": {
+            "route": "list",
+            "listMounted": true,
+            "listInert": false,
+            "titleHittable": true,
+            "comparisonFirst": true,
+            "rows": 2,
+            "target": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": false,
+              "selectedSuffix": false,
+              "nameHittable": true
+            },
+            "comparison": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": true,
+              "selectedSuffix": true,
+              "nameHittable": true
+            },
+            "backHittable": false,
+            "articleHittable": false,
+            "exactHistoryText": false,
+            "focus": "document"
+          }
+        },
+        "narrow-sheet-release": {
+          "input": "touch",
+          "requestedHoldMs": 700,
+          "heldAtLeast500Ms": true,
+          "trustedStart": true,
+          "trustedRelease": true,
+          "openedWhileHeld": true,
+          "releaseMovementPx": 24,
+          "releaseClick": false,
+          "backdropClick": false,
+          "sheetOpen": true
+        },
+        "narrow-dm-hold-sheet": {
+          "hold": {
+            "input": "touch",
+            "requestedHoldMs": 700,
+            "heldAtLeast500Ms": true,
+            "trustedStart": true,
+            "trustedRelease": true,
+            "openedWhileHeld": true,
+            "releaseMovementPx": 24
+          },
+          "sheet": {
+            "role": "dialog",
+            "name": "Bottom sheet",
+            "actions": [
+              {
+                "label": "Mark as read",
+                "disabled": true,
+                "visible": true
+              },
+              {
+                "label": "Pin DM",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "Favorite DM",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "View profile",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "Start voice call",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "Add note",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "Change friend nickname",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "Delete my messages",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "Close DM",
+                "disabled": false,
+                "visible": false
+              },
+              {
+                "label": "Remove friend",
+                "disabled": false,
+                "visible": false
+              },
+              {
+                "label": "Block",
+                "disabled": false,
+                "visible": false
+              },
+              {
+                "label": "Mute DM",
+                "disabled": false,
+                "visible": false
+              },
+              {
+                "label": "Copy user ID",
+                "disabled": false,
+                "visible": false
+              },
+              {
+                "label": "Copy channel ID",
+                "disabled": false,
+                "visible": false
+              }
+            ],
+            "focusOnContainer": true,
+            "desktopMenuPresent": false
+          },
+          "keptOriginalSelection": true,
+          "directoryHttp": 200,
+          "originalHistoryUnchanged": true,
+          "historyHttp": 200,
+          "readState": {
+            "directoryListed": true,
+            "count": 1,
+            "matchesMarker": true,
+            "mentionsClear": true
+          }
+        },
+        "narrow-close-confirmation": {
+          "scenario": "unselected-list-row",
+          "trustedHandleDrag": true,
+          "closeActionHittable": true,
+          "sheetTap": {
+            "touchstart": true,
+            "touchend": true,
+            "click": true
+          },
+          "sheetDismissed": true,
+          "dialog": {
+            "role": "dialog",
+            "name": "Close DM",
+            "matchedPeerDescription": true
+          },
+          "defaultFocus": {
+            "role": "button",
+            "name": "Close DM"
+          },
+          "keepsListRoute": true,
+          "noDeleteStarted": true,
+          "noDirectoryEvents": true
+        },
+        "narrow-close-confirmed": {
+          "confirmTap": {
+            "touchstart": true,
+            "touchend": true,
+            "click": true
+          },
+          "http": 204,
+          "actorDeleteRequests": 1,
+          "callerGatewaySessions": 2,
+          "callerRowsRemoved": 2,
+          "callerListRouteRetained": true,
+          "comparisonHighlightRetained": true,
+          "peerDirectoryAndSelectionRetained": true,
+          "peerHistoryHttp": 200,
+          "peerReceivedDirectoryEvent": false,
+          "focus": {
+            "afterClose": "document",
+            "settled": "document"
+          },
+          "directoryHttp": 200,
+          "originalHistoryUnchanged": true,
+          "historyHttp": 200,
+          "readState": {
+            "directoryListed": false,
+            "count": 1,
+            "matchesMarker": true,
+            "mentionsClear": true
+          }
+        }
+      }
+    },
+    {
+      "target": "candidate",
+      "stockRendererVersion": "2026.1211.2433",
+      "phase": "narrow-confirm-close",
+      "closeControl": "context",
+      "status": "passed",
+      "observations": {
+        "peer-recovery-reminder": {
+          "statusHttp": 200,
+          "dialogRole": "dialog",
+          "dialogName": "Save a recovery kit",
+          "defaultFocus": "Create recovery kit",
+          "clicked": "Not now",
+          "closed": true
+        },
+        "observer-recovery-reminder": {
+          "statusHttp": 200,
+          "dialogRole": "dialog",
+          "dialogName": "Save a recovery kit",
+          "defaultFocus": "Create recovery kit",
+          "clicked": "Not now",
+          "closed": true
+        },
+        "narrow-touch-viewport": {
+          "width": 390,
+          "height": 844,
+          "pixelRatio": 2,
+          "touchPoints": 1,
+          "coarsePointer": true,
+          "browserProduct": "Chrome/158.0.8127.109"
+        },
+        "actor-recovery-reminder": {
+          "statusHttp": 200,
+          "dialogRole": "dialog",
+          "dialogName": "Save a recovery kit",
+          "defaultFocus": "Create recovery kit",
+          "clicked": "Not now",
+          "closed": true
+        },
+        "authenticated-narrow-preload": {
+          "http": 200,
+          "bothSaved": true
+        },
+        "narrow-dm-list-before": {
+          "list": {
+            "route": "list",
+            "listMounted": true,
+            "listInert": false,
+            "titleHittable": true,
+            "comparisonFirst": true,
+            "rows": 2,
+            "target": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": false,
+              "selectedSuffix": false,
+              "nameHittable": true
+            },
+            "comparison": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": true,
+              "selectedSuffix": true,
+              "nameHittable": true
+            },
+            "backHittable": false,
+            "articleHittable": false,
+            "exactHistoryText": false,
+            "focus": "document"
+          }
+        },
+        "narrow-sheet-release": {
+          "input": "touch",
+          "requestedHoldMs": 700,
+          "heldAtLeast500Ms": true,
+          "trustedStart": true,
+          "trustedRelease": true,
+          "openedWhileHeld": true,
+          "releaseMovementPx": 24,
+          "releaseClick": false,
+          "backdropClick": false,
+          "sheetOpen": true
+        },
+        "narrow-dm-hold-sheet": {
+          "hold": {
+            "input": "touch",
+            "requestedHoldMs": 700,
+            "heldAtLeast500Ms": true,
+            "trustedStart": true,
+            "trustedRelease": true,
+            "openedWhileHeld": true,
+            "releaseMovementPx": 24
+          },
+          "sheet": {
+            "role": "dialog",
+            "name": "Bottom sheet",
+            "actions": [
+              {
+                "label": "Mark as read",
+                "disabled": true,
+                "visible": true
+              },
+              {
+                "label": "Pin DM",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "Favorite DM",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "View profile",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "Start voice call",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "Add note",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "Change friend nickname",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "Delete my messages",
+                "disabled": false,
+                "visible": true
+              },
+              {
+                "label": "Close DM",
+                "disabled": false,
+                "visible": false
+              },
+              {
+                "label": "Remove friend",
+                "disabled": false,
+                "visible": false
+              },
+              {
+                "label": "Block",
+                "disabled": false,
+                "visible": false
+              },
+              {
+                "label": "Mute DM",
+                "disabled": false,
+                "visible": false
+              },
+              {
+                "label": "Copy user ID",
+                "disabled": false,
+                "visible": false
+              },
+              {
+                "label": "Copy channel ID",
+                "disabled": false,
+                "visible": false
+              }
+            ],
+            "focusOnContainer": true,
+            "desktopMenuPresent": false
+          },
+          "keptOriginalSelection": true,
+          "directoryHttp": 200,
+          "originalHistoryUnchanged": true,
+          "historyHttp": 200,
+          "readState": {
+            "directoryListed": true,
+            "count": 1,
+            "matchesMarker": true,
+            "mentionsClear": true
+          }
+        },
+        "narrow-close-confirmation": {
+          "scenario": "unselected-list-row",
+          "trustedHandleDrag": true,
+          "closeActionHittable": true,
+          "sheetTap": {
+            "touchstart": true,
+            "touchend": true,
+            "click": true
+          },
+          "sheetDismissed": true,
+          "dialog": {
+            "role": "dialog",
+            "name": "Close DM",
+            "matchedPeerDescription": true
+          },
+          "defaultFocus": {
+            "role": "button",
+            "name": "Close DM"
+          },
+          "keepsListRoute": true,
+          "noDeleteStarted": true,
+          "noDirectoryEvents": true
+        },
+        "narrow-close-confirmed": {
+          "confirmTap": {
+            "touchstart": true,
+            "touchend": true,
+            "click": true
+          },
+          "http": 204,
+          "actorDeleteRequests": 1,
+          "callerGatewaySessions": 2,
+          "callerRowsRemoved": 2,
+          "callerListRouteRetained": true,
+          "comparisonHighlightRetained": true,
+          "peerDirectoryAndSelectionRetained": true,
+          "peerHistoryHttp": 200,
+          "peerReceivedDirectoryEvent": false,
+          "focus": {
+            "afterClose": "document",
+            "settled": "document"
+          },
+          "directoryHttp": 200,
+          "originalHistoryUnchanged": true,
+          "historyHttp": 200,
+          "readState": {
+            "directoryListed": false,
+            "count": 1,
+            "matchesMarker": true,
+            "mentionsClear": true
+          }
+        }
+      }
+    }
+  ],
+  "matched": true
+}

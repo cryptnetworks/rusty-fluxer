@@ -1,0 +1,241 @@
+{
+  "host": {
+    "platform": "win32",
+    "architecture": "x64"
+  },
+  "runs": [
+    {
+      "target": "reference",
+      "stockRendererVersion": "2026.1211.2433",
+      "browserProduct": "Chrome/158.0.8127.109",
+      "status": "blocked",
+      "observations": {
+        "SHL-001.pointer": {
+          "route": "/channels/@me",
+          "guildReadyReadPosition": true,
+          "guildMessageRendered": true,
+          "rail": "Direct messages",
+          "railTabIndexInGuild": -1,
+          "railCurrent": true,
+          "railFocused": false
+        },
+        "FRI-002.pointer": {
+          "label": "All",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": false,
+          "panel": true,
+          "search": "Search friends"
+        },
+        "FRI-003.pointer": {
+          "label": "Pending",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": false,
+          "panel": true,
+          "search": "Search pending requests"
+        },
+        "FRI-004.pointer": {
+          "label": "Add friend",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": false,
+          "panel": true,
+          "search": null
+        },
+        "FRI-001.pointer": {
+          "label": "Online",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": false,
+          "panel": true,
+          "search": "Search online friends"
+        },
+        "FRI-005.keyboard": {
+          "label": "All",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": true,
+          "panel": true,
+          "search": "Search friends"
+        },
+        "FRI-006.keyboard": {
+          "label": "Online",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": true,
+          "panel": true,
+          "search": "Search online friends"
+        },
+        "FRI-007.keyboard": {
+          "label": "Add friend",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": true,
+          "panel": true,
+          "search": null
+        },
+        "FRI-008.keyboard": {
+          "label": "Online",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": true,
+          "panel": true,
+          "search": "Search online friends"
+        },
+        "SHL-005.pointer": {
+          "route": "/channels/@me",
+          "modal": true,
+          "focusInside": true,
+          "title": "Select friends",
+          "search": "Search friends",
+          "cancel": "Cancel",
+          "defaultSubmit": "Create group DM"
+        }
+      },
+      "writes": [
+        {
+          "method": "PATCH",
+          "route": "/users/@me/settings",
+          "control": "Cancel",
+          "fields": [
+            "synced_preferences",
+            "synced_preferences_base_hash"
+          ],
+          "status": 200
+        }
+      ],
+      "reason": "chat shell attempted a domain write: [{\"method\":\"PATCH\",\"route\":\"/users/@me/settings\",\"control\":\"Cancel\",\"fields\":[\"synced_preferences\",\"synced_preferences_base_hash\"],\"status\":200}]"
+    },
+    {
+      "target": "candidate",
+      "stockRendererVersion": "2026.1211.2433",
+      "browserProduct": "Chrome/158.0.8127.109",
+      "status": "blocked",
+      "observations": {
+        "SHL-001.pointer": {
+          "route": "/channels/@me",
+          "guildReadyReadPosition": true,
+          "guildMessageRendered": true,
+          "rail": "Direct messages",
+          "railTabIndexInGuild": -1,
+          "railCurrent": true,
+          "railFocused": false
+        },
+        "FRI-002.pointer": {
+          "label": "All",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": false,
+          "panel": true,
+          "search": "Search friends"
+        },
+        "FRI-003.pointer": {
+          "label": "Pending",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": false,
+          "panel": true,
+          "search": "Search pending requests"
+        },
+        "FRI-004.pointer": {
+          "label": "Add friend",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": false,
+          "panel": true,
+          "search": null
+        },
+        "FRI-001.pointer": {
+          "label": "Online",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": false,
+          "panel": true,
+          "search": "Search online friends"
+        },
+        "FRI-005.keyboard": {
+          "label": "All",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": true,
+          "panel": true,
+          "search": "Search friends"
+        },
+        "FRI-006.keyboard": {
+          "label": "Online",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": true,
+          "panel": true,
+          "search": "Search online friends"
+        },
+        "FRI-007.keyboard": {
+          "label": "Add friend",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": true,
+          "panel": true,
+          "search": null
+        },
+        "FRI-008.keyboard": {
+          "label": "Online",
+          "selected": "true",
+          "tabIndex": 0,
+          "role": "tab",
+          "focus": true,
+          "panel": true,
+          "search": "Search online friends"
+        },
+        "SHL-005.pointer": {
+          "route": "/channels/@me",
+          "modal": true,
+          "focusInside": true,
+          "title": "Select friends",
+          "search": "Search friends",
+          "cancel": "Cancel",
+          "defaultSubmit": "Create group DM"
+        }
+      },
+      "writes": [
+        {
+          "method": "PATCH",
+          "route": "/users/@me/settings",
+          "control": "Cancel",
+          "fields": [
+            "synced_preferences",
+            "synced_preferences_base_hash"
+          ],
+          "status": 501
+        },
+        {
+          "method": "PATCH",
+          "route": "/users/@me/settings",
+          "control": "Cancel",
+          "fields": [
+            "synced_preferences",
+            "synced_preferences_base_hash"
+          ],
+          "status": 501
+        }
+      ],
+      "reason": "chat shell attempted a domain write: [{\"method\":\"PATCH\",\"route\":\"/users/@me/settings\",\"control\":\"Cancel\",\"fields\":[\"synced_preferences\",\"synced_preferences_base_hash\"],\"status\":501},{\"method\":\"PATCH\",\"route\":\"/users/@me/settings\",\"control\":\"Cancel\",\"fields\":[\"synced_preferences\",\"synced_preferences_base_hash\"],\"status\":501}]"
+    }
+  ],
+  "matched": false
+}

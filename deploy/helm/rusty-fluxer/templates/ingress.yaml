@@ -1,17 +1,23 @@
-{{- if and .Values.ingress.enabled (not .Values.localAuth.enabled) }}
+{{- include "rusty-fluxer.ingress.validate" . }}
+{{- if and .Values.ingress.enabled (not (or .Values.localAuth.enabled .Values.postgres.enabled)) }}
 {{- $name := include "rusty-fluxer.fullname" . }}
-{{- $host := required "ingress.host is required when ingress is enabled" .Values.ingress.host }}
+{{- $host := .Values.ingress.host }}
+{{- $tlsSecret := .Values.ingress.tlsSecret }}
+{{- if .Values.ingress.dns01.enabled }}
+{{- $tlsSecret = .Values.ingress.dns01.secretName }}
+{{- end }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ $name }}
+  namespace: {{ .Release.Namespace | quote }}
   labels:
     {{- include "rusty-fluxer.labels" . | nindent 4 }}
 spec:
   {{- with .Values.ingress.className }}
   ingressClassName: {{ . | quote }}
   {{- end }}
-  {{- with .Values.ingress.tlsSecret }}
+  {{- with $tlsSecret }}
   tls:
     - hosts:
         - {{ $host | quote }}

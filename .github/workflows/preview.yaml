@@ -3,6 +3,8 @@ name: Rusty Fluxer preview
 
 on:
   pull_request:
+  schedule:
+    - cron: '27 4 * * 2'
   push:
     branches:
       - main
@@ -16,6 +18,54 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
 
 jobs:
+  client-parity:
+    name: Check stock client parity evidence
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Test parity evidence validation
+        run: python3 -B -m unittest discover -s scripts -p 'test_client_parity_gate.py'
+      - name: Check the backlog and acceptance manifest
+        if: github.event_name != 'push'
+        run: python3 -B scripts/check_client_parity.py --candidate "$GITHUB_SHA"
+      - name: Require matching stock evidence before publishing
+        if: github.event_name == 'push'
+        run: python3 -B scripts/check_client_parity.py --candidate "$GITHUB_SHA" --release
+
+  security-source:
+    name: Audit Rust, release source and deployment config
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check advisory, source, secret and Helm policies
+        shell: bash
+        env:
+          SECURITY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          bash rust-port/security/install-ci-tools.sh "$RUNNER_TEMP/rusty-security-bin" source
+          export PATH="$RUNNER_TEMP/rusty-security-bin:$PATH"
+          bash rust-port/security/scan-source.sh "$RUNNER_TEMP/security-source" "$SECURITY_BASE"
+      - name: Save source scan reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rusty-fluxer-source-security
+          path: ${{ runner.temp }}/security-source
+          if-no-files-found: warn
+          retention-days: 14
+
   verify:
     name: Test linux/${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
@@ -51,7 +101,7 @@ jobs:
             --build-arg "SOURCE_DATE_EPOCH=$source_date_epoch"
             --progress plain
           )
-          docker buildx build "${common[@]}" --target test .
+          docker buildx build "${common[@]}" --target test --output type=cacheonly .
           docker buildx build "${common[@]}" --target runtime \
             --build-arg "OCI_REVISION=$GITHUB_SHA" \
             --provenance=false --sbom=false \
@@ -102,16 +152,10 @@ jobs:
           [[ "$(timeout 15s docker wait "$container")" == 0 ]]
 
       - name: Archive the tested runtime
-        if: >-
-          github.event_name == 'push' && github.repository == 'cryptnetworks/rusty-fluxer' &&
-          (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         shell: bash
         run: docker save --output "$RUNNER_TEMP/rusty-fluxer-$IMAGE_ARCH.tar" "rusty-fluxer-preview:$IMAGE_ARCH"
 
       - name: Save the tested runtime artifact
-        if: >-
-          github.event_name == 'push' && github.repository == 'cryptnetworks/rusty-fluxer' &&
-          (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: rusty-fluxer-tested-${{ matrix.arch }}
@@ -120,8 +164,53 @@ jobs:
           overwrite: true
           retention-days: 3
 
-  publish:
+  security-image:
+    name: Scan tested linux/${{ matrix.arch }} and record SBOM
     needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    env:
+      IMAGE_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: rusty-fluxer-tested-${{ matrix.arch }}
+          path: ${{ runner.temp }}/tested
+      - name: Scan exact native-tested archive
+        shell: bash
+        run: |
+          bash rust-port/security/install-ci-tools.sh "$RUNNER_TEMP/rusty-security-bin" image
+          export PATH="$RUNNER_TEMP/rusty-security-bin:$PATH"
+          export TRIVY_DISABLE_TELEMETRY=true TRIVY_SKIP_VERSION_CHECK=true
+          export RUSTY_TRIVY_CACHE="$RUNNER_TEMP/rusty-trivy-db"
+          trivy --cache-dir "$RUSTY_TRIVY_CACHE" image --download-db-only \
+            --db-repository ghcr.io/aquasecurity/trivy-db:2
+          image_status=0
+          proxy_status=0
+          bash rust-port/security/scan-image.sh "$RUNNER_TEMP/tested/rusty-fluxer-$IMAGE_ARCH.tar" \
+            "$IMAGE_ARCH" "$GITHUB_SHA" "$RUNNER_TEMP/security-image" || image_status=$?
+          bash rust-port/security/scan-proxy.sh "$IMAGE_ARCH" "$RUNNER_TEMP/security-image" || proxy_status=$?
+          [[ "$image_status" == 0 && "$proxy_status" == 0 ]]
+      - name: Save image reports, SBOM and gate checksum
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rusty-fluxer-image-security-${{ matrix.arch }}
+          path: ${{ runner.temp }}/security-image
+          if-no-files-found: warn
+          retention-days: 14
+
+  publish:
+    needs: [verify, security-source, security-image, client-parity]
     if: >-
       github.event_name == 'push' && github.repository == 'cryptnetworks/rusty-fluxer' &&
       (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
@@ -144,6 +233,28 @@ jobs:
         with:
           name: rusty-fluxer-tested-arm64
           path: ${{ runner.temp }}/tested-arm64
+
+      - name: Download the amd64 scan gate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: rusty-fluxer-image-security-amd64
+          path: ${{ runner.temp }}/scanned-amd64
+
+      - name: Download the arm64 scan gate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: rusty-fluxer-image-security-arm64
+          path: ${{ runner.temp }}/scanned-arm64
+
+      - name: Verify exact tested and scanned archive hashes
+        shell: bash
+        run: |
+          for arch in amd64 arm64; do
+            archive="$RUNNER_TEMP/tested-$arch/rusty-fluxer-$arch.tar"
+            recorded="$(cat "$RUNNER_TEMP/scanned-$arch/passed-$arch.sha256")"
+            actual="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+            [[ "$recorded" =~ ^[0-9a-f]{64}$ && "$recorded" == "$actual" ]]
+          done
 
       - name: Log in to GHCR
         shell: bash

@@ -19,11 +19,30 @@ localAuth:
   accountsKey: accounts.json
   existingClaim: ""
 
+postgres:
+  enabled: false
+  runtimeSecret: ""
+  runtimeKey: postgres.conf
+  caSecret: ""
+  caKey: ca.crt
+  operatorEnabled: false
+  operatorOrigin: ""
+  migrationJob:
+    enabled: false
+    connectionSecret: ""
+    connectionKey: postgres.conf
+
 ingress:
   enabled: false
   className: ""
   host: ""
   tlsSecret: ""
+  dns01:
+    enabled: false
+    secretName: ""
+    issuerRef:
+      kind: Issuer
+      name: ""
 
 resources:
   requests:
