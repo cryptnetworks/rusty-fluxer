@@ -1,0 +1,7 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+:root {
+	--fluxer-font-stack: var(--font-radio-canada-big), system-ui, sans-serif;
+	--fluxer-mono-stack:
+		ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+}

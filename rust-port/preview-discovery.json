@@ -1,0 +1,34 @@
+{
+  "api_code_version": 1,
+  "version": "rusty-fluxer-preview",
+  "endpoints": {
+    "api": "http://127.0.0.1:8088",
+    "api_client": "http://127.0.0.1:8088",
+    "api_public": "http://127.0.0.1:8088",
+    "gateway": "ws://127.0.0.1:8088/gateway",
+    "media": "http://127.0.0.1:8088/media",
+    "static_cdn": "http://127.0.0.1:8088/static",
+    "marketing": "http://127.0.0.1:8088",
+    "admin": "http://127.0.0.1:8088/admin",
+    "invite": "http://127.0.0.1:8088/invite",
+    "gift": "http://127.0.0.1:8088/gift",
+    "webapp": "http://127.0.0.1:8088"
+  },
+  "captcha": {"provider": "none"},
+  "features": {"self_hosted": true, "emails_enabled": false},
+  "gif": {},
+  "sso": {"enabled": false, "enforced": false},
+  "registration": {"mode": "closed"},
+  "community": {},
+  "services": {},
+  "limits": {},
+  "push": {},
+  "age_policy": {},
+  "app_public": {
+    "branding": {"product_name": "Rusty Fluxer"},
+    "setup": {"configured": false},
+    "legal": {},
+    "registration": {}
+  },
+  "notice": null
+}

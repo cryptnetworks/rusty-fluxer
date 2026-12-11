@@ -1,0 +1,19 @@
+[package]
+name = "fluxer_hardware_encoder"
+version = "0.0.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+napi = {version = "3.17.0", default-features = false, features = ["dyn-symbols", "napi8"]}
+napi-derive = "3.8.0"
+
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
+libloading = "0.9.1"
+
+[build-dependencies]
+napi-build = "2.7.0"

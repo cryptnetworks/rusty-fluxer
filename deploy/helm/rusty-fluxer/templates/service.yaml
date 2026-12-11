@@ -1,0 +1,16 @@
+{{- if not .Values.localAuth.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "rusty-fluxer.fullname" . }}
+  labels:
+    {{- include "rusty-fluxer.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "rusty-fluxer.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 8088
+      targetPort: http
+{{- end }}

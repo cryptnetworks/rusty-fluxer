@@ -1,0 +1,10 @@
+{{- include "fluxer.validate" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "fluxer.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "fluxer.labels" . | nindent 4 }}
+data:
+  {{- include "fluxer.config" . | trim | nindent 2 }}

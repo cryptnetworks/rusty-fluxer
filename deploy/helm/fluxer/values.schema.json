@@ -1,0 +1,500 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"type": "object",
+	"additionalProperties": false,
+	"properties": {
+		"admin": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"adminBasePath": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"api": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"appProxy": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"clusterChecks": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"clusterDomain": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"email": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"env": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"gateway": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"initImage": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"livekit": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"mediaProxy": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"meilisearch": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"nats": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"port": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"publicOrigin": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"push": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"s3": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"scheme": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"seaweedfs": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"secrets": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"staticProxy": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"svc": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"valkey": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"worker": {
+			"description": "A value of the 0.x chart. This chart refuses it and says how to move."
+		},
+		"global": {
+			"type": "object",
+			"description": "Set by parent charts. Not read by this chart."
+		},
+		"domain": {
+			"type": "string",
+			"description": "The domain or IP address people open, lowercase and without https://.",
+			"anyOf": [
+				{
+					"const": ""
+				},
+				{
+					"pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$"
+				},
+				{
+					"pattern": "^[0-9a-fA-F]*:[0-9a-fA-F:.]*$"
+				},
+				{
+					"pattern": "^\\[[0-9a-fA-F]*:[0-9a-fA-F:.]*\\]$"
+				}
+			]
+		},
+		"image": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"repository": {
+					"type": "string",
+					"minLength": 1
+				},
+				"tag": {
+					"type": "string"
+				},
+				"digest": {
+					"type": "string",
+					"anyOf": [
+						{
+							"const": ""
+						},
+						{
+							"pattern": "^sha256:[0-9a-f]{64}$"
+						}
+					]
+				},
+				"pullPolicy": {
+					"type": "string",
+					"enum": ["Always", "IfNotPresent", "Never"]
+				}
+			}
+		},
+		"imagePullSecrets": {
+			"type": "array",
+			"items": {
+				"type": "object"
+			}
+		},
+		"nameOverride": {
+			"type": "string"
+		},
+		"fullnameOverride": {
+			"type": "string"
+		},
+		"config": {
+			"type": "object",
+			"description": "Fluxer settings, with the same keys as fluxer.env.",
+			"propertyNames": {
+				"pattern": "^[A-Z][A-Z0-9_]*$"
+			},
+			"additionalProperties": {
+				"type": ["string", "number", "boolean"]
+			}
+		},
+		"existingSecret": {
+			"type": "string",
+			"description": "A Secret whose keys become settings."
+		},
+		"postgres": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"externalSecret": {
+					"type": "string",
+					"description": "A Secret with the connection URL of your own PostgreSQL. Empty runs PostgreSQL in the pod."
+				},
+				"externalSecretKey": {
+					"type": "string",
+					"minLength": 1
+				}
+			}
+		},
+		"persistence": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"size": {
+					"type": ["string", "integer"],
+					"pattern": "^[0-9]+(\\.[0-9]+)?(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$"
+				},
+				"storageClass": {
+					"type": "string"
+				},
+				"existingClaim": {
+					"type": "string"
+				},
+				"annotations": {
+					"type": "object",
+					"additionalProperties": {
+						"type": ["string", "number", "boolean"]
+					}
+				}
+			}
+		},
+		"maintenance": {
+			"type": "boolean",
+			"description": "Starts the pod without Fluxer, for fluxerd restore."
+		},
+		"edge": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"mode": {
+					"type": "string",
+					"description": "proxy serves plain HTTP on 8080 behind an Ingress or HTTPRoute. bundled serves 80 and 443 on a LoadBalancer with its own certificate. Empty picks bundled for an IP address with ingress.enabled or httpRoute.enabled on, and proxy otherwise.",
+					"enum": ["", "proxy", "bundled"]
+				},
+				"trustedProxies": {
+					"type": "string",
+					"minLength": 1
+				},
+				"expose": {
+					"type": "string",
+					"description": "In bundled mode, loadBalancer puts 80 and 443 on a LoadBalancer Service and hostPort opens them on the node.",
+					"enum": ["loadBalancer", "hostPort"]
+				},
+				"loadBalancer": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"loadBalancerIP": {
+							"type": "string"
+						},
+						"http3": {
+							"type": "boolean"
+						}
+					}
+				}
+			}
+		},
+		"ingress": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"enabled": {
+					"type": "boolean"
+				},
+				"className": {
+					"type": "string"
+				},
+				"annotations": {
+					"type": "object",
+					"additionalProperties": {
+						"type": ["string", "number", "boolean"]
+					}
+				},
+				"tls": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"enabled": {
+							"type": "boolean"
+						},
+						"secretName": {
+							"type": "string"
+						}
+					}
+				}
+			}
+		},
+		"httpRoute": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"enabled": {
+					"type": "boolean"
+				},
+				"annotations": {
+					"type": "object",
+					"additionalProperties": {
+						"type": ["string", "number", "boolean"]
+					}
+				},
+				"parentRefs": {
+					"type": "array",
+					"items": {
+						"type": "object"
+					}
+				},
+				"timeouts": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"request": {
+							"type": "string",
+							"pattern": "^$|^([0-9]{1,5}(h|m|s|ms)){1,4}$"
+						}
+					}
+				}
+			}
+		},
+		"voice": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"mode": {
+					"type": "string",
+					"description": "bundled runs LiveKit in the pod, external uses LiveKit servers added in the admin panel, off turns voice off.",
+					"enum": ["bundled", "external", "off"]
+				},
+				"expose": {
+					"type": "string",
+					"description": "hostPort opens the voice ports on the node, which Pod Security baseline and restricted refuse. Use loadBalancer in such a namespace.",
+					"enum": ["hostPort", "loadBalancer", "nodePort"]
+				},
+				"publicIP": {
+					"type": "string",
+					"anyOf": [
+						{
+							"const": ""
+						},
+						{
+							"format": "ipv4"
+						},
+						{
+							"format": "ipv6"
+						}
+					]
+				},
+				"nodePorts": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"tcp": {
+							"type": "integer",
+							"minimum": 30000,
+							"maximum": 32767
+						},
+						"udp": {
+							"type": "integer",
+							"minimum": 30000,
+							"maximum": 32767
+						}
+					}
+				},
+				"service": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"annotations": {
+							"type": "object",
+							"additionalProperties": {
+								"type": ["string", "number", "boolean"]
+							}
+						},
+						"loadBalancerIP": {
+							"type": "string"
+						}
+					}
+				}
+			}
+		},
+		"backup": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"schedule": {
+					"type": "string",
+					"enum": ["", "daily", "weekly"]
+				},
+				"keep": {
+					"type": "integer",
+					"minimum": 1
+				},
+				"hour": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 23
+				},
+				"persistence": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"enabled": {
+							"type": "boolean"
+						},
+						"size": {
+							"type": ["string", "integer"],
+							"pattern": "^[0-9]+(\\.[0-9]+)?(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$"
+						},
+						"storageClass": {
+							"type": "string"
+						},
+						"existingClaim": {
+							"type": "string"
+						}
+					}
+				}
+			}
+		},
+		"resources": {
+			"type": "object"
+		},
+		"shmSize": {
+			"type": ["string", "integer"],
+			"pattern": "^[0-9]+(\\.[0-9]+)?(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$"
+		},
+		"terminationGracePeriodSeconds": {
+			"type": "integer",
+			"minimum": 30
+		},
+		"runAsUser": {
+			"type": ["integer", "null"],
+			"minimum": 1
+		},
+		"runAsGroup": {
+			"type": ["integer", "null"],
+			"minimum": 1
+		},
+		"fsGroup": {
+			"type": ["integer", "null"],
+			"minimum": 1
+		},
+		"networkPolicy": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"enabled": {
+					"type": "boolean"
+				},
+				"from": {
+					"type": "array",
+					"items": {
+						"type": "object"
+					}
+				}
+			}
+		},
+		"podAnnotations": {
+			"type": "object",
+			"additionalProperties": {
+				"type": ["string", "number", "boolean"]
+			}
+		},
+		"podLabels": {
+			"type": "object",
+			"additionalProperties": {
+				"type": "string"
+			}
+		},
+		"priorityClassName": {
+			"type": "string"
+		},
+		"nodeSelector": {
+			"type": "object",
+			"additionalProperties": {
+				"type": "string"
+			}
+		},
+		"tolerations": {
+			"type": "array",
+			"items": {
+				"type": "object"
+			}
+		},
+		"affinity": {
+			"type": "object"
+		},
+		"extraEnv": {
+			"type": "array",
+			"items": {
+				"type": "object"
+			}
+		},
+		"extraVolumes": {
+			"type": "array",
+			"items": {
+				"type": "object"
+			}
+		},
+		"extraVolumeMounts": {
+			"type": "array",
+			"items": {
+				"type": "object"
+			}
+		},
+		"service": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"annotations": {
+					"type": "object",
+					"additionalProperties": {
+						"type": ["string", "number", "boolean"]
+					}
+				}
+			}
+		},
+		"extraContainers": {
+			"type": "array",
+			"items": {
+				"type": "object"
+			}
+		},
+		"initContainers": {
+			"type": "array",
+			"items": {
+				"type": "object"
+			}
+		}
+	}
+}

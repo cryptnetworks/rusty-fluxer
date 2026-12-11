@@ -1,0 +1,66 @@
+{
+	"name": "Fluxer",
+	"dockerComposeFile": "docker-compose.yml",
+	"service": "workspace",
+	"workspaceFolder": "/workspaces/fluxer",
+	"shutdownAction": "stopCompose",
+	"remoteUser": "vscode",
+	"hostRequirements": {
+		"cpus": 4,
+		"memory": "8gb",
+		"storage": "32gb"
+	},
+	"remoteEnv": {
+		"DOCKER_HOST": "unix:///var/run/docker.sock"
+	},
+	"runServices": ["workspace", "postgres", "valkey", "nats", "livekit", "meilisearch", "mailpit"],
+	"forwardPorts": [3000, 8088, 8080, 8771, 8082, 8773, 3020, 8333],
+	"portsAttributes": {
+		"8088": {
+			"label": "Fluxer dev proxy",
+			"onAutoForward": "notify"
+		},
+		"3000": {
+			"label": "Rspack dev server"
+		},
+		"3020": {
+			"label": "Fluxer admin"
+		},
+		"8333": {
+			"label": "SeaweedFS S3"
+		},
+		"8773": {
+			"label": "Fluxer app proxy"
+		}
+	},
+	"postCreateCommand": "bash /workspaces/fluxer/.devcontainer/fix-docker-socket.sh && bash /workspaces/fluxer/.devcontainer/fix-workspace-permissions.sh && bash /workspaces/fluxer/.devcontainer/direnv-allow.sh && cargo run -p fluxer-dev -- bootstrap",
+	"postStartCommand": "bash /workspaces/fluxer/.devcontainer/fix-docker-socket.sh && bash /workspaces/fluxer/.devcontainer/fix-workspace-permissions.sh && bash /workspaces/fluxer/.devcontainer/direnv-allow.sh && cargo run -p fluxer-dev -- post-start",
+	"customizations": {
+		"vscode": {
+			"settings": {
+				"editor.defaultFormatter": "biomejs.biome",
+				"search.exclude": {
+					"fluxer_gateway/build": true,
+					"fluxer_gateway/bouncer/build": true,
+					"fluxer_gateway/bouncer_proto/build": true
+				},
+				"json.schemaDownload.trustedDomains": {
+					"http://json-schema.org/draft-07/schema#": true,
+					"https://unpkg.com/knip%406/schema.json": true,
+					"https://json.schemastore.org/tsconfig": true
+				}
+			},
+			"extensions": [
+				"biomejs.biome",
+				"rust-lang.rust-analyzer",
+				"tamasfe.even-better-toml",
+				"TypeScriptTeam.native-preview",
+				"unifiedjs.vscode-mdx",
+				"gleam.gleam",
+				"clinyong.vscode-css-modules",
+				"EditorConfig.EditorConfig",
+				"mkhl.direnv"
+			]
+		}
+	}
+}

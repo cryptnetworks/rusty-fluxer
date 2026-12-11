@@ -1,0 +1,5 @@
+**/Cargo.lock
+**/pnpm-lock.yaml
+
+/fluxer_static/
+/packages/fonts/files/

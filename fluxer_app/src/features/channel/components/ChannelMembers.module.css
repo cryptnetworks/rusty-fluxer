@@ -1,0 +1,110 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.groupContainer {
+	display: flex;
+	flex-direction: column;
+}
+
+.groupHeader,
+.virtualGroupRow {
+	color: var(--text-primary-muted);
+	font-weight: 600;
+	font-size: 0.875rem;
+	line-height: 1rem;
+}
+
+.groupHeader {
+	display: flex;
+	min-width: 0;
+	align-items: flex-start;
+	padding-top: 0.75rem;
+	padding-bottom: 0.25rem;
+	padding-inline-start: 0.5rem;
+	padding-inline-end: 0.5rem;
+}
+
+.groupHeaderLabel {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.groupHeaderRoleIcon {
+	flex-shrink: 0;
+	margin-inline-end: 0.25rem;
+}
+
+.groupHeaderSeparator {
+	flex-shrink: 0;
+}
+
+.groupHeaderCount {
+	flex-shrink: 0;
+}
+
+.membersList {
+	display: flex;
+	flex-direction: column;
+	gap: var(--member-list-row-gap);
+}
+
+.virtualListContent {
+	position: relative;
+	min-height: 100%;
+}
+
+.virtualRow {
+	position: absolute;
+	inset-inline-start: 0;
+	inset-inline-end: 0;
+	display: flex;
+	align-items: center;
+	height: var(--member-list-item-height);
+	min-height: var(--member-list-item-height);
+}
+
+.virtualMemberRow {
+	align-items: center;
+	padding-inline-start: 0;
+	padding-inline-end: 0;
+	box-sizing: border-box;
+}
+
+.virtualMemberRow > * {
+	width: 100%;
+}
+
+.virtualGroupRow {
+	display: flex;
+	height: var(--member-list-group-header-height);
+	min-height: var(--member-list-group-header-height);
+	align-items: flex-start;
+	padding-inline-start: 0.5rem;
+	padding-inline-end: 0.5rem;
+	padding-top: 0.75rem;
+	padding-bottom: 0.25rem;
+	box-sizing: border-box;
+}
+
+.groupSpacer {
+	height: var(--member-list-group-spacer-height);
+}
+
+.virtualListAnimating .virtualRow {
+	transition: transform 160ms ease-out;
+	background-color: var(--background-secondary-lighter);
+}
+
+.virtualRowEnter {
+	animation: virtualRowEnter 160ms ease-out;
+}
+
+@keyframes virtualRowEnter {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}

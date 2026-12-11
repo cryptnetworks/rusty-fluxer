@@ -1,0 +1,102 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.typing {
+	margin-inline-end: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--text-primary-muted);
+}
+
+.username {
+	display: inline-block;
+	max-width: 16rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: top;
+	unicode-bidi: plaintext;
+	font-weight: 600;
+}
+
+.composerStatus {
+	display: inline-flex;
+	align-items: center;
+	height: var(--typing-pill-height, 1.125rem);
+	max-width: 100%;
+	min-width: 0;
+	color: var(--text-primary-muted);
+	pointer-events: auto;
+}
+
+.avatarSlot {
+	position: relative;
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	--typing-avatar-overflow-width: 1.375rem;
+}
+
+.avatarSlotLeaving {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	pointer-events: none;
+}
+
+.avatarOverflow {
+	position: relative;
+	z-index: 1;
+	box-sizing: border-box;
+	width: var(--typing-avatar-overflow-width);
+	height: var(--typing-avatar-size);
+	margin-inline-start: calc(var(--typing-avatar-overlap) - var(--typing-avatar-outline));
+	border-radius: 999px;
+	box-shadow: 0 0 0 var(--typing-avatar-outline) var(--avatar-stack-outline-color, var(--background-tertiary));
+	background-color: color-mix(
+		in srgb,
+		var(--text-primary) 18%,
+		var(--avatar-stack-outline-color, var(--background-tertiary))
+	);
+	color: var(--text-primary);
+	font-size: 0.5625rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: var(--typing-avatar-size);
+	text-align: center;
+	white-space: nowrap;
+	unicode-bidi: isolate;
+}
+
+.srOnly {
+	position: absolute;
+	width: 0.0625rem;
+	height: 0.0625rem;
+	padding: 0;
+	margin: -0.0625rem;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.measureClip {
+	position: absolute;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.measure {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	width: max-content;
+	visibility: hidden;
+	white-space: nowrap;
+}
+
+.probe {
+	max-width: none;
+}

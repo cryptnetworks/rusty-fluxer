@@ -1,0 +1,171 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+:root {
+	--sl-font: var(--fluxer-font-stack);
+	--sl-font-mono: var(--fluxer-mono-stack);
+
+	--sl-text-2xs: 0.8125rem;
+	--sl-text-xs: 0.875rem;
+	--sl-text-sm: 0.9375rem;
+	--sl-text-base: 1rem;
+	--sl-text-lg: 1.125rem;
+	--sl-text-xl: 1.1875rem;
+	--sl-text-2xl: 1.5rem;
+	--sl-text-3xl: 1.75rem;
+	--sl-text-4xl: 2.125rem;
+	--sl-text-5xl: 2.125rem;
+	--sl-text-6xl: 2.125rem;
+
+	--sl-text-body: 1rem;
+	--sl-text-body-sm: 0.9375rem;
+	--sl-text-code: 0.84375rem;
+	--sl-text-code-sm: 0.84375rem;
+	--sl-text-h1: clamp(2rem, 4vw, 2.375rem);
+	--sl-text-h2: 1.5rem;
+	--sl-text-h3: 1.125rem;
+	--sl-text-h4: 1rem;
+	--sl-text-h5: 1rem;
+	--sl-text-h6: 1rem;
+
+	--sl-line-height: 1.6;
+	--sl-line-height-headings: 1.2;
+
+	--sl-nav-height: 4rem;
+	--sl-nav-pad-x: 1rem;
+	--sl-nav-pad-y: 0;
+	--sl-nav-gap: 1rem;
+	--sl-menu-button-size: 2.5rem;
+	--sl-sidebar-width: 18rem;
+	--sl-sidebar-pad-x: 1rem;
+	--sl-content-width: 64rem;
+	--sl-content-pad-x: 1rem;
+	--sl-content-gap-y: 1rem;
+	--sl-main-pad: 0 0 4rem 0;
+
+	--flx-measure: 51.25rem;
+	--flx-prose: 40.33em;
+	--flx-toc-width: 14rem;
+	--flx-radius-inline: 0.25rem;
+	--flx-radius-control: 0.5rem;
+	--flx-radius-surface: 0.75rem;
+	--flx-radius-board: 1rem;
+
+	--flx-text-meta: 0.9375rem;
+	--flx-text-small: 0.875rem;
+	--flx-code-size: 0.84375rem;
+
+	--flx-brand: #4641d9;
+	--flx-brand-hover: #3d38c2;
+	--flx-on-brand: #fcfcff;
+}
+
+:root {
+	--flx-bg: #0f111b;
+	--flx-band: #171926;
+	--flx-card: var(--flx-bg);
+	--flx-step: var(--flx-band);
+	--flx-tint: rgb(167 179 255 / 0.1);
+	--flx-line: #2d303d;
+	--flx-line-strong: #858a9c;
+	--flx-control: #858a9c;
+	--flx-text-strong: #f6f7fa;
+	--flx-text: #f6f7fa;
+	--flx-text-muted: #b1b4bd;
+	--flx-link: #a7b3ff;
+	--flx-link-hover: #c9d0ff;
+	--flx-icon: #a7b3ff;
+	--flx-wordmark: #f6f7fa;
+	--flx-focus: var(--flx-link);
+	--flx-caution: oklch(0.76 0.15 75);
+	--flx-danger: hsl(0 80% 68%);
+	--flx-code-bg: var(--flx-band);
+	--flx-code-selection: rgb(70 65 217 / 0.35);
+	--flx-aside-bg: var(--flx-band);
+	--flx-scrollbar-thumb: hsla(230 8% 70% / 0.35);
+	--flx-scrollbar-track: transparent;
+	--flx-scroll-edge: hsla(230 10% 70% / 0.22);
+}
+
+:root[data-theme='light'] {
+	--flx-bg: #fbfcfe;
+	--flx-band: #f3f4f8;
+	--flx-tint: rgb(70 65 217 / 0.08);
+	--flx-line: #dddfe9;
+	--flx-line-strong: #7c8096;
+	--flx-control: #7c8096;
+	--flx-text-strong: #121426;
+	--flx-text: #121426;
+	--flx-text-muted: #535769;
+	--flx-link: #433ecf;
+	--flx-link-hover: #3d38c2;
+	--flx-icon: #4641d9;
+	--flx-wordmark: #4641d9;
+	--flx-caution: oklch(0.62 0.15 70);
+	--flx-danger: hsl(0 70% 44%);
+	--flx-code-selection: rgb(70 65 217 / 0.22);
+	--flx-scrollbar-thumb: hsla(230 10% 40% / 0.35);
+	--flx-scroll-edge: hsla(230 14% 30% / 0.14);
+}
+
+:root {
+	--sl-color-white: var(--flx-text-strong);
+	--sl-color-gray-1: var(--flx-text-strong);
+	--sl-color-gray-2: var(--flx-text);
+	--sl-color-gray-3: var(--flx-text-muted);
+	--sl-color-gray-4: var(--flx-text-muted);
+	--sl-color-gray-5: var(--flx-line);
+	--sl-color-gray-6: var(--flx-step);
+	--sl-color-gray-7: var(--flx-step);
+	--sl-color-black: var(--flx-bg);
+
+	--sl-color-accent-low: var(--flx-tint);
+	--sl-color-accent: var(--flx-link);
+	--sl-color-accent-high: var(--flx-link);
+
+	--sl-color-text: var(--flx-text);
+	--sl-color-text-accent: var(--flx-link);
+	--sl-color-text-invert: var(--flx-bg);
+	--sl-color-bg: var(--flx-bg);
+	--sl-color-bg-nav: var(--flx-bg);
+	--sl-color-bg-sidebar: var(--flx-bg);
+	--sl-color-bg-inline-code: var(--flx-code-bg);
+	--sl-color-bg-accent: var(--flx-link);
+	--sl-color-hairline-light: var(--flx-line);
+	--sl-color-hairline: var(--flx-line);
+	--sl-color-hairline-shade: var(--flx-line);
+	--sl-color-backdrop-overlay: color-mix(in srgb, var(--flx-bg) 70%, transparent);
+
+	--sl-shadow-sm: none;
+	--sl-shadow-md: none;
+	--sl-shadow-lg: none;
+
+	--sl-color-orange-low: var(--flx-bg);
+	--sl-color-orange: var(--flx-caution);
+	--sl-color-orange-high: var(--flx-text-strong);
+	--sl-color-red-low: var(--flx-bg);
+	--sl-color-red: var(--flx-danger);
+	--sl-color-red-high: var(--flx-text-strong);
+	--sl-color-blue-low: var(--flx-bg);
+	--sl-color-blue: var(--flx-link);
+	--sl-color-blue-high: var(--flx-text-strong);
+	--sl-color-purple-low: var(--flx-bg);
+	--sl-color-purple: var(--flx-link);
+	--sl-color-purple-high: var(--flx-text-strong);
+	--sl-color-green-low: var(--flx-bg);
+	--sl-color-green: var(--flx-link);
+	--sl-color-green-high: var(--flx-text-strong);
+}
+
+body {
+	background-color: var(--flx-bg);
+	color: var(--flx-text);
+}
+
+:where(a, button, summary, select, input, [tabindex], [role='tab']):focus-visible {
+	outline: 2px solid var(--flx-focus);
+	outline-offset: 2px;
+}
+
+:where(a):focus-visible {
+	border-radius: var(--flx-radius-inline);
+}

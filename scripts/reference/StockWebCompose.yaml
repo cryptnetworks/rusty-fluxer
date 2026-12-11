@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+services:
+  upstream:
+    image: ${FLUXER_SMOKE_IMAGE:?Set a unique local image tag}
+    build:
+      context: ${FLUXER_SMOKE_SOURCE:?Set the absolute path to the pinned source export}
+      dockerfile: packaging/monolith/Dockerfile
+      target: runtime
+      args:
+        SOURCE_SHA: 59c8ccd2b5ea59df175581c3d1a70713b4d854fc
+        CARGO_BUILD_JOBS: "6"
+    environment:
+      FLUXER_DOMAIN: localhost
+      FLUXER_PUBLIC_SCHEME: http
+      FLUXER_PUBLIC_PORT: "15487"
+      FLUXER_PUBLIC_ORIGIN: http://localhost:15487
+      FLUXER_EDGE_MODE: proxy
+      FLUXER_EDGE_BIND: ":8080"
+      FLUXER_EDGE_PROTOCOLS: h1
+      FLUXER_INSTALL_METHOD: compose
+      FLUXER_LIVEKIT_ENABLED: "false"
+      FLUXER_EMAIL_DELIVERY: off
+      FLUXER_UPDATE_CHECK: "false"
+      FLUXER_UNFURL_ENABLED: "false"
+      FLUXER_BREACHED_PASSWORD_CHECK_ENABLED: "false"
+      FLUXER_APP_PROXY_SAME_ORIGIN_HOSTS: localhost
+      FLUXER_CSP_EXTRA_CONNECT_SRC: ws://localhost:15488
+    volumes:
+      - state:/var/lib/fluxer
+    networks:
+      - isolated
+    stop_grace_period: 130s
+
+  loopback-edge:
+    image: ${FLUXER_SMOKE_IMAGE:?Set a unique local image tag}
+    entrypoint: ["/opt/fluxer/current/bin/node"]
+    command:
+      - -e
+      - |
+        const net = require('node:net');
+        net.createServer(client => {
+          const upstream = net.connect(8080, 'upstream');
+          client.on('error', () => upstream.destroy());
+          upstream.on('error', () => client.destroy());
+          client.on('close', () => upstream.destroy());
+          upstream.on('close', () => client.destroy());
+          client.pipe(upstream);
+          upstream.pipe(client);
+        }).listen(8080, '0.0.0.0');
+    read_only: true
+    depends_on:
+      upstream:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    tmpfs:
+      - /var/lib/fluxer
+    ports:
+      - "127.0.0.1:15487:8080"
+    networks:
+      - published
+      - isolated
+
+volumes:
+  state:
+
+networks:
+  isolated:
+    internal: true
+  published:

@@ -1,0 +1,176 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Guild channels
+description: Lists, creates and reorders the channels in a guild.
+---
+
+import RouteHeader from '@/components/RouteHeader.astro';
+
+A guild channel is a channel or category in a guild. These endpoints list, create and reorder them. To get, change or delete one channel, use the [channel routes](/http-api/channels/).
+
+## Guild channel types
+
+[Create guild channel](#create-guild-channel) accepts these [channel types](/http-api/channels/#channel-types) in `type`. [Threads](/http-api/threads/) are created separately.
+
+| Value | Name | Description |
+| --- | --- | --- |
+| 0 | GUILD_TEXT | Text channel with messages and slowmode |
+| 2 | GUILD_VOICE | Voice channel with messages, voice sessions and streams |
+| 13 | GUILD_STAGE_VOICE<sup>2</sup> | [Stage channel](/voice/#stage-channels) with messages, speakers and an audience |
+| 4 | GUILD_CATEGORY | Category that groups channels and gives them inherited permission overwrites |
+| 5 | GUILD_ANNOUNCEMENT | Text channel whose messages can be [published](/topics/announcement-channels/) to following channels |
+| 15 | GUILD_FORUM<sup>1</sup> | Channel that has [posts](/http-api/forums/) and no messages of its own |
+| 16 | GUILD_MEDIA<sup>1</sup> | [Forum channel](/http-api/forums/) that can [hide media download options](/http-api/forums/#channel-flags) |
+| 998 | GUILD_LINK | Channel whose only content is an external URL |
+
+<sup>1</sup> Accepted only from a bot or a session that declares the [`channel_threads` client capability](/http-api/threads/#client-capability). Any other caller gets 400 `INVALID_FORM_BODY`
+
+<sup>2</sup> Accepted only from a bot or a session that declares the `stage_channels` capability, in a guild where [stage channels](/voice/#stage-channels) are on. Otherwise the request returns 403 `STAGE_CHANNELS_UNAVAILABLE`, or 400 `INVALID_FORM_BODY` for a caller without the capability
+
+## Create permission overwrite object
+
+You send these in `permission_overwrites` when you create a channel. Later reads return the [permission overwrite object](/http-api/channels/#permission-overwrite-object).
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | snowflake | The ID of the role or member the overwrite targets |
+| type | integer | [Permission overwrite type](/http-api/channels/#permission-overwrite-types), `0` for a role and `1` for a member |
+| allow? | decimal string | The [permission](/http-api/permissions/) bits the overwrite grants (default 0) |
+| deny? | decimal string | The [permission](/http-api/permissions/) bits the overwrite removes (default 0) |
+
+## Channel position object
+
+One entry in the body of [Modify guild channel positions](#modify-guild-channel-positions). The API applies entries in order.
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | snowflake | The ID of the channel to move |
+| position?<sup>1</sup> | integer | Index among the destination siblings (minimum 0) |
+| parent_id?<sup>2</sup> | ?snowflake | New parent category, or null to move the channel to the guild root |
+| preceding_sibling_id?<sup>3</sup> | ?snowflake | Sibling directly before this channel, or null to place it first |
+| lock_permissions?<sup>4</sup> | boolean | Whether to copy the destination category's overwrites onto the channel (default false) |
+
+<sup>1</sup> Used only when `preceding_sibling_id` is omitted. A `position` past the last sibling places the channel last. With neither field, a voice or stage channel goes last and any other channel goes before the first voice or stage channel
+
+<sup>2</sup> An omitted field keeps the current parent. A category can't have a parent
+
+<sup>3</sup> Must share the destination parent. A category as sibling places the channel after the category and its children
+
+<sup>4</sup> Applies only when the same entry moves the channel into a category, and replaces the channel's overwrites
+
+### Example
+
+```json
+[
+  {
+    "id": "1501314400000098182",
+    "parent_id": "1501314400000098100",
+    "preceding_sibling_id": null,
+    "lock_permissions": true
+  }
+]
+```
+
+## List guild channels
+
+<RouteHeader method="GET" path="/v1/guilds/{guild_id}/channels" bot />
+
+Returns the [channel objects](/http-api/channels/#channel-object) you can see in the guild, with no pagination. You need to be a member, or a [visitor](/http-api/guilds/#visiting-guilds), who gets only the channels @everyone can view, each with only its @everyone overwrite. A category is included when you can see at least one channel in it. Forum and media channels are included only for a caller with `channel_threads`, and threads are never included.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | array[[channel](/http-api/channels/#channel-object) object] | Visible channels were returned |
+
+The rate limit is 60 requests per 10 seconds, on the `guild:channels:list::guild_id` bucket.
+
+## Create guild channel
+
+<RouteHeader method="POST" path="/v1/guilds/{guild_id}/channels" bot auditReason mfa />
+
+Creates a channel and returns its [channel object](/http-api/channels/#channel-object). You need [MANAGE_CHANNELS](/http-api/permissions/) in the parent category when you send `parent_id`, and in the guild otherwise. To send `permission_overwrites` you also need [MANAGE_ROLES](/http-api/permissions/) there and every bit you allow. Fluxer sends [Channel Create](/gateway/events/#channel-create) to sessions that can view the channel.
+
+### JSON body
+
+A forum channel also accepts every field of the [forum field table](/http-api/forums/#creating-and-modifying-a-forum). A media channel accepts every field of that [table](/http-api/forums/#creating-and-modifying-a-forum) except `default_forum_layout`. Fields that don't apply to the channel type are ignored.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| type | integer | [Guild channel type](#guild-channel-types) |
+| name<sup>1</sup> | string | Channel name (1-100 characters after normalisation) |
+| topic? | ?string | Channel topic (1-1024 characters, or 1-4096 for a forum or media channel) |
+| url?<sup>2</sup> | ?string | Destination URL for a link channel |
+| parent_id?<sup>3</sup> | ?snowflake | Parent category |
+| bitrate?<sup>4</sup> | ?integer | Voice channel bitrate in bits per second (8000-384000, default 64000), or 8000-64000 in a stage channel |
+| user_limit? | ?integer | Voice channel occupancy limit (0-99, default 0 for no limit), or 0-10000 in a stage channel, where 0 is the instance limit |
+| voice_connection_limit? | ?integer | Simultaneous voice connections for one user in a voice channel (1-100, default 5) |
+| rate_limit_per_user? | ?integer | Slowmode interval in seconds (0-21600, default 0) |
+| permission_overwrites?<sup>5</sup> | array[[create permission overwrite](#create-permission-overwrite-object) object] | Complete initial overwrite collection |
+| nsfw?<sup>6</sup> | boolean | `true` marks the channel 18+, and `false` inherits the marking |
+| nsfw_override?<sup>6</sup> | ?boolean | Explicit 18+ marking, or null to inherit from the parent category and then the guild |
+| content_warning_level?<sup>7</sup> | integer | [Content warning level](/http-api/channels/#content-warning-levels) (default 0) |
+| content_warning_text? | ?string | Content warning text (max 200 characters), or null to inherit |
+| default_auto_archive_duration?<sup>8</sup> | ?integer | The default [auto archive duration](/http-api/threads/#auto-archive-durations), or null for none |
+| default_thread_rate_limit_per_user?<sup>8</sup> | ?integer | The slowmode interval in seconds new threads inherit (0-21600), or null for none |
+
+<sup>1</sup> Control characters are stripped and whitespace is collapsed. A text, announcement, forum or media channel name is also lowercased, with hyphens for spaces and ASCII punctuation other than `-`, `.` and `_` removed, unless the guild has [TEXT_CHANNEL_FLEXIBLE_NAMES](/http-api/guilds/#guild-features). A name that is empty after these changes returns the field code `NAME_EMPTY_AFTER_NORMALIZATION`
+
+<sup>2</sup> An `http` or `https` URL of at most 2048 characters with no credentials
+
+<sup>3</sup> Must be a category in the same guild, or the request returns `INVALID_PARENT_CHANNEL` or `PARENT_MUST_BE_CATEGORY`. Sending `parent_id` when creating a category returns `CATEGORIES_CANNOT_HAVE_PARENTS`
+
+<sup>4</sup> The bitrate is capped at 96000 unless the guild has an [audio bitrate feature](/http-api/guilds/#guild-features)
+
+<sup>5</sup> When omitted, a channel in a category copies that category's overwrites. A present field, even an empty array, replaces them
+
+<sup>6</sup> When you send both, `nsfw_override` is used. Omitting both inherits from the parent category and then the guild
+
+<sup>7</sup> `1` turns the warning on. Any other value stores `0`, which inherits the warning from the parent category and the guild
+
+<sup>8</sup> Text, announcement, forum and media channels only, from a bot or a session with the `channel_threads` client capability
+
+The [limit keys](/http-api/instance/#limit-keys) `max_guild_channels` and `max_channels_per_category` cap the channels in a guild and in one category.
+
+In a category, a new voice or stage channel goes last and any other channel goes after the text channels. A stage channel ignores `voice_connection_limit`. Outside a category, the new channel goes last.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [channel](/http-api/channels/#channel-object) object | The channel was created |
+| 400 | [error response](/http-api/#error-response) | `MAX_GUILD_CHANNELS` or `MAX_CATEGORY_CHANNELS` when a limit is hit, or `TWO_FACTOR_REQUIRED` under the guild's [MFA level](/http-api/guilds/#mfa-levels) |
+| 403 | [error response](/http-api/#error-response) | You lack a required permission, returning `MISSING_PERMISSIONS` |
+
+The rate limit is 10 requests per minute, on the `guild:channel:create::guild_id` bucket.
+
+## Modify guild channel positions
+
+<RouteHeader method="PATCH" path="/v1/guilds/{guild_id}/channels" bot mfa />
+
+Moves channels and categories and returns 204. You need [MANAGE_CHANNELS](/http-api/permissions/) in the guild. When an entry sets `lock_permissions` and changes the parent, you also need [MANAGE_ROLES](/http-api/permissions/) in the moved channel and every bit the copy adds or removes. Fluxer sends [Channel Update Bulk](/gateway/events/#channel-update-bulk) for each entry that changes the order, and the move writes no entry to the audit log.
+
+### JSON body
+
+The body is an array of [channel position objects](#channel-position-object). For a caller without `channel_threads`, forum and media channels count as missing, and stage channels count as missing for a caller without `stage_channels`. Inside a category, voice and stage channels must come after the other channels.
+
+The API checks that every channel, parent and sibling in the request exists before it moves anything. Other checks run one entry at a time, and a failing entry leaves the entries before it applied. Positions are renumbered from 1, and channels you didn't name can move.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | The hierarchy was applied |
+| 400<sup>1</sup> | [error response](/http-api/#error-response) | An entry is invalid, the destination category is full, or two-factor authentication is required |
+| 403 | [error response](/http-api/#error-response) | You lack a required permission, returning `MISSING_PERMISSIONS` |
+| 423 | [error response](/http-api/#error-response) | `GENERAL_ERROR` when another reorder in this guild is in progress. Retry after the `Retry-After` header |
+
+<sup>1</sup> Field errors are `INVALID_FORM_BODY` with `CHANNEL_NOT_FOUND`, `INVALID_CHANNEL_ID`, `INVALID_PARENT_CHANNEL`, `PARENT_MUST_BE_CATEGORY`, `CATEGORIES_CANNOT_HAVE_PARENTS`, `PRECEDING_CHANNEL_MUST_SHARE_PARENT`, `CANNOT_POSITION_CHANNEL_RELATIVE_TO_ITSELF` or `VOICE_CHANNELS_CANNOT_BE_ABOVE_TEXT_CHANNELS`. A full category returns `MAX_CATEGORY_CHANNELS`, and missing two-factor authentication returns `TWO_FACTOR_REQUIRED`
+
+A failed `lock_permissions` copy returns 403 `MISSING_PERMISSIONS` and keeps the move. The copy sends no Gateway event. Re-read the channel to see it.
+
+The rate limit is 30 requests per 10 seconds, on the `guild:channel:positions::guild_id` bucket.

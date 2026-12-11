@@ -1,0 +1,188 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Rusty Fluxer preview
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
+permissions: {}
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
+
+jobs:
+  verify:
+    name: Test linux/${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            machine: x86_64
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            machine: aarch64
+    env:
+      IMAGE_ARCH: ${{ matrix.arch }}
+      EXPECTED_MACHINE: ${{ matrix.machine }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Run tests and load the runtime image
+        shell: bash
+        run: |
+          [[ "$(uname -m)" == "$EXPECTED_MACHINE" ]]
+          source_date_epoch="$(git show -s --format=%ct HEAD)"
+          common=(
+            --platform "linux/$IMAGE_ARCH"
+            --file rust-port/Dockerfile
+            --build-arg "SOURCE_DATE_EPOCH=$source_date_epoch"
+            --progress plain
+          )
+          docker buildx build "${common[@]}" --target test .
+          docker buildx build "${common[@]}" --target runtime \
+            --build-arg "OCI_REVISION=$GITHUB_SHA" \
+            --provenance=false --sbom=false \
+            --load --tag "rusty-fluxer-preview:$IMAGE_ARCH" .
+
+      - name: Smoke test the runtime without networking
+        shell: bash
+        run: |
+          image="rusty-fluxer-preview:$IMAGE_ARCH"
+          [[ "$(docker image inspect "$image" --format '{{.Os}}/{{.Architecture}}')" == "linux/$IMAGE_ARCH" ]]
+          [[ "$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" == "$GITHUB_SHA" ]]
+          [[ "$(docker image inspect "$image" --format '{{.Config.User}}')" == "65532:65532" ]]
+          smoke_dir="$(mktemp -d)"
+          container="$(docker run --detach --network none --read-only \
+            --cap-drop ALL --security-opt no-new-privileges "$image")"
+          cleanup() {
+            local status=$?
+            if [[ "$status" != 0 ]]; then
+              docker logs "$container" || true
+            fi
+            docker rm -f "$container" >/dev/null || true
+          }
+          trap cleanup EXIT
+          [[ "$(docker exec "$container" /bin/busybox id -u)" == 65532 ]]
+          for attempt in {1..20}; do
+            if docker exec "$container" /bin/busybox wget -q -T 2 -O - \
+              http://127.0.0.1:8088/.well-known/fluxer > "$smoke_dir/discovery.json"; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec "$container" /bin/busybox wget -q -T 5 -O - \
+            http://127.0.0.1:8088/openapi.json > "$smoke_dir/openapi.json"
+          python3 - "$smoke_dir" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          discovery = json.loads((root / "discovery.json").read_bytes())
+          openapi = json.loads((root / "openapi.json").read_bytes())
+          assert discovery["api_code_version"] == 1
+          assert openapi["openapi"].startswith("3.")
+          assert openapi["servers"][0]["url"] == discovery["endpoints"]["api_client"] + "/v1"
+          assert "/channels/{channel_id}/messages" in openapi["paths"]
+          PY
+          docker kill --signal SIGTERM "$container" >/dev/null
+          [[ "$(timeout 15s docker wait "$container")" == 0 ]]
+
+      - name: Archive the tested runtime
+        if: >-
+          github.event_name == 'push' && github.repository == 'cryptnetworks/rusty-fluxer' &&
+          (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        shell: bash
+        run: docker save --output "$RUNNER_TEMP/rusty-fluxer-$IMAGE_ARCH.tar" "rusty-fluxer-preview:$IMAGE_ARCH"
+
+      - name: Save the tested runtime artifact
+        if: >-
+          github.event_name == 'push' && github.repository == 'cryptnetworks/rusty-fluxer' &&
+          (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rusty-fluxer-tested-${{ matrix.arch }}
+          path: ${{ runner.temp }}/rusty-fluxer-${{ matrix.arch }}.tar
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+  publish:
+    needs: verify
+    if: >-
+      github.event_name == 'push' && github.repository == 'cryptnetworks/rusty-fluxer' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      packages: write
+    timeout-minutes: 15
+    env:
+      REGISTRY_IMAGE: ghcr.io/cryptnetworks/rusty-fluxer
+    steps:
+      - name: Download the tested amd64 runtime
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: rusty-fluxer-tested-amd64
+          path: ${{ runner.temp }}/tested-amd64
+
+      - name: Download the tested arm64 runtime
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: rusty-fluxer-tested-arm64
+          path: ${{ runner.temp }}/tested-arm64
+
+      - name: Log in to GHCR
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Publish the tested native images and manifest
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            tags=("$REGISTRY_IMAGE:main" "$REGISTRY_IMAGE:sha-$GITHUB_SHA")
+          else
+            release_pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-([0-9A-Za-z-]+\.)*[0-9A-Za-z-]+)?$'
+            if [[ ! "$GITHUB_REF_NAME" =~ $release_pattern || "${#GITHUB_REF_NAME}" -gt 128 ]]; then
+              echo 'Release tags must be registry-compatible versions such as v0.1.0 or v0.1.0-preview.1.' >&2
+              exit 1
+            fi
+            tags=("$REGISTRY_IMAGE:$GITHUB_REF_NAME")
+          fi
+          refs=()
+          for arch in amd64 arm64; do
+            image="rusty-fluxer-preview:$arch"
+            staging="$REGISTRY_IMAGE:stage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$arch"
+            docker load --input "$RUNNER_TEMP/tested-$arch/rusty-fluxer-$arch.tar"
+            [[ "$(docker image inspect "$image" --format '{{.Os}}/{{.Architecture}}')" == "linux/$arch" ]]
+            [[ "$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" == "$GITHUB_SHA" ]]
+            docker tag "$image" "$staging"
+            docker push "$staging"
+            digest="$(docker buildx imagetools inspect "$staging" --format '{{json .Manifest}}' | jq -er '.digest')"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            refs+=("$REGISTRY_IMAGE@$digest")
+          done
+          tag_args=()
+          for tag in "${tags[@]}"; do
+            tag_args+=(--tag "$tag")
+          done
+          docker buildx imagetools create "${tag_args[@]}" "${refs[@]}"
+          for tag in "${tags[@]}"; do
+            docker buildx imagetools inspect "$tag" --raw | jq -e \
+              '[.manifests[].platform | "\(.os)/\(.architecture)"] | sort == ["linux/amd64", "linux/arm64"]'
+          done

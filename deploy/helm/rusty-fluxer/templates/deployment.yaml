@@ -1,0 +1,137 @@
+{{- $externalDiscovery := or .Values.discovery.existingConfigMap .Values.discovery.existingSecret -}}
+{{- if and .Values.discovery.existingConfigMap .Values.discovery.existingSecret -}}
+  {{- fail "set only one of discovery.existingConfigMap and discovery.existingSecret" -}}
+{{- end -}}
+{{- if lt (int .Values.replicaCount) 1 -}}
+  {{- fail "replicaCount must be at least 1" -}}
+{{- end -}}
+{{- if .Values.localAuth.enabled -}}
+  {{- if ne (int .Values.replicaCount) 1 -}}
+    {{- fail "localAuth requires replicaCount=1 because redb needs exclusive access" -}}
+  {{- end -}}
+  {{- if .Values.ingress.enabled -}}
+    {{- fail "ingress.enabled must be false when localAuth is enabled" -}}
+  {{- end -}}
+  {{- if not $externalDiscovery -}}
+    {{- fail "localAuth requires discovery.existingConfigMap or discovery.existingSecret with a disposable username-mode export" -}}
+  {{- end -}}
+{{- end -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "rusty-fluxer.fullname" . }}
+  labels:
+    {{- include "rusty-fluxer.labels" . | nindent 4 }}
+spec:
+  replicas: {{ int .Values.replicaCount }}
+  {{- if .Values.localAuth.enabled }}
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "rusty-fluxer.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "rusty-fluxer.selectorLabels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: rusty-fluxer
+          image: {{ include "rusty-fluxer.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: FLUXER_DISCOVERY_FILE
+              value: /etc/rusty-fluxer/discovery.json
+            - name: FLUXER_RUST_LISTEN
+              {{- if .Values.localAuth.enabled }}
+              value: "127.0.0.1:8088"
+            - name: FLUXER_LOCAL_ACCOUNTS_FILE
+              value: /etc/rusty-fluxer-accounts/accounts.json
+            - name: FLUXER_LOCAL_SESSIONS_DB
+              value: /var/lib/rusty-fluxer/sessions.redb
+              {{- else }}
+              value: "0.0.0.0:8088"
+              {{- end }}
+          {{- if not .Values.localAuth.enabled }}
+          ports:
+            - name: http
+              containerPort: 8088
+          {{- end }}
+          startupProbe:
+            {{- include "rusty-fluxer.probe" . | nindent 12 }}
+            failureThreshold: 30
+            periodSeconds: 2
+            timeoutSeconds: 2
+          readinessProbe:
+            {{- include "rusty-fluxer.probe" . | nindent 12 }}
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            {{- include "rusty-fluxer.probe" . | nindent 12 }}
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          {{- if or $externalDiscovery .Values.localAuth.enabled }}
+          volumeMounts:
+            {{- if $externalDiscovery }}
+            - name: discovery
+              mountPath: /etc/rusty-fluxer
+              readOnly: true
+            {{- end }}
+            {{- if .Values.localAuth.enabled }}
+            - name: accounts
+              mountPath: /etc/rusty-fluxer-accounts
+              readOnly: true
+            - name: sessions
+              mountPath: /var/lib/rusty-fluxer
+            {{- end }}
+          {{- end }}
+      {{- if or $externalDiscovery .Values.localAuth.enabled }}
+      volumes:
+        {{- if $externalDiscovery }}
+        - name: discovery
+          {{- if .Values.discovery.existingSecret }}
+          secret:
+            secretName: {{ .Values.discovery.existingSecret | quote }}
+            defaultMode: 288
+          {{- else }}
+          configMap:
+            name: {{ .Values.discovery.existingConfigMap | quote }}
+          {{- end }}
+            items:
+              - key: {{ required "discovery.key is required for a discovery mount" .Values.discovery.key | quote }}
+                path: discovery.json
+        {{- end }}
+        {{- if .Values.localAuth.enabled }}
+        - name: accounts
+          secret:
+            secretName: {{ required "localAuth.accountsSecret is required when localAuth is enabled" .Values.localAuth.accountsSecret | quote }}
+            defaultMode: 288
+            items:
+              - key: {{ required "localAuth.accountsKey is required when localAuth is enabled" .Values.localAuth.accountsKey | quote }}
+                path: accounts.json
+        - name: sessions
+          persistentVolumeClaim:
+            claimName: {{ required "localAuth.existingClaim is required when localAuth is enabled" .Values.localAuth.existingClaim | quote }}
+        {{- end }}
+      {{- end }}

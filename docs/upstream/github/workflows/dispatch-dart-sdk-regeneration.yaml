@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Dispatch Dart SDK Regeneration
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - fluxer_api/src/api/openapi/openapi.json
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dispatch:
+    name: Dispatch regeneration
+    if: github.repository == 'fluxerapp/fluxer'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create token
+        id: create-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: ${{ vars.FLUXER_CI_APP_ID }}
+          private-key: ${{ secrets.FLUXER_CI_APP_KEY }}
+          owner: fluxerapp
+          repositories: dart_sdk
+          permission-contents: write
+
+      - name: Dispatch Dart SDK regeneration
+        env:
+          GH_TOKEN: ${{ steps.create-token.outputs.token }}
+        run: |
+          gh api --method POST repos/fluxerapp/dart_sdk/dispatches \
+            --field event_type=fluxer-openapi-updated

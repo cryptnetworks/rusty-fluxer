@@ -1,0 +1,34 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/cryptnetworks/rusty-fluxer
+  tag: main
+  digest: ""
+  pullPolicy: Always
+
+imagePullSecrets: []
+
+discovery:
+  existingConfigMap: ""
+  existingSecret: ""
+  key: discovery.json
+
+localAuth:
+  enabled: false
+  accountsSecret: ""
+  accountsKey: accounts.json
+  existingClaim: ""
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  tlsSecret: ""
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi

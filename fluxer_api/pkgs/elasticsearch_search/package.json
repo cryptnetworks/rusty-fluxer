@@ -1,0 +1,21 @@
+{
+	"name": "@pkgs/elasticsearch_search",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./*": "./*"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@elastic/elasticsearch": "catalog:",
+		"@fluxer/constants": "workspace:*",
+		"@fluxer/schema": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"typescript": "catalog:ts7"
+	}
+}
