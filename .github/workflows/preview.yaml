@@ -3,6 +3,8 @@ name: Rusty Fluxer preview
 
 on:
   pull_request:
+    branches:
+      - main
   schedule:
     - cron: '27 4 * * 2'
   push:
