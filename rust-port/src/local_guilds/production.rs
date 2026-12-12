@@ -115,7 +115,7 @@ impl LocalGuilds {
         let digest = self.seed_digest;
         let revision = self.pg_revision;
         let owner_id = owner.id;
-        let profile = partial_user(&owner.partial_profile);
+        let profile = partial_user(&owner.public_profile());
         let name = name.to_owned();
         let (id, replacement, next_revision, created) = database.call(move |client| {
             let mut transaction = client.transaction().map_err(io::Error::other)?;
