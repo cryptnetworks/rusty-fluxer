@@ -447,10 +447,12 @@ async function readOnlyDom(page, expression) {
   return result.result?.value;
 }
 
-function rowState(page, row) {
+function rowState(page, row, includeMentions = false) {
   return locate(page, row, 'const accessibleName=e.getAttribute("aria-label") ?? ""; return {' +
     'link:e.getAttribute("role")==="link",focusable:e.tabIndex===0,current:e.getAttribute("aria-current")==="page",' +
     'selectedNameSuffix:accessibleName.split(", ").includes("selected"),unreadNameSuffix:accessibleName.split(", ").includes("unread"),' +
+    (includeMentions ?
+      'mentionNameCount:Number(accessibleName.split(", ").map((part) => part.match(/^([0-9]+) mentions?$/)).find(Boolean)?.[1] ?? 0),' : '') +
     'unreadIndicator:Boolean(e.querySelector(' + JSON.stringify(SELECTOR.unread) + '))};');
 }
 
@@ -1026,6 +1028,10 @@ async function runJourney(config, record, diagnose) {
     record('ready', {callerSessions: 2, distinctPeer: true, seededFriends: true, privateDirectory: true,
       callerDirectoryClosed: config.phase === 'reopen', browserProduct: actor.browserProduct});
 
+    if (actorUnread === true && config.phase === 'open') {
+      record('actor-recovery-reminder', await dismissRecoveryReminder(actor, deadline));
+    }
+
     if (config.phase === 'reopen' || config.phase === 'lifecycle' || sidebarLifecycle || contextClose || contextCancel) {
       record('actor-recovery-reminder', await dismissRecoveryReminder(actor, deadline));
       record('peer-recovery-reminder', await dismissRecoveryReminder(peer, deadline));
@@ -1054,11 +1060,19 @@ async function runJourney(config, record, diagnose) {
     }
 
     await openFriends(actor, deadline);
-    const before = await eventually(deadline, () => rowState(actor.page, actorRow), 'the ordinary conversation was absent from the sidebar');
-    check(before.link && before.focusable && !before.current && !before.selectedNameSuffix, 'desktop list row did not expose its link semantics');
-    if (actorUnread !== undefined) check(before.unreadNameSuffix === actorUnread && before.unreadIndicator === actorUnread,
-      'the desktop DM row did not display the initial unread fixture condition');
+    const before = await eventually(deadline, () => rowState(actor.page, actorRow, actorUnread === true),
+      'the ordinary conversation was absent from the sidebar');
     record('sidebar-before', before);
+    check(before.link && before.focusable && !before.current && !before.selectedNameSuffix, 'desktop list row did not expose its link semantics');
+    if (actorUnread === true) {
+      const ready = actor.sockets.find((socket) => socket.ready?.user?.id === actor.userId)?.ready;
+      const mentionCount = ready?.read_states?.find((state) => state.id === channel)?.mention_count;
+      record('unread-ready-before-pointer', {mentionCount});
+      check(mentionCount === 1 && before.mentionNameCount === 1 && !before.unreadNameSuffix && before.unreadIndicator,
+        'the stock row did not expose its one incoming-DM mention and visual unread indicator');
+    } else if (actorUnread === false) {
+      check(!before.unreadNameSuffix && !before.unreadIndicator, 'the desktop DM row did not display the initial read fixture condition');
+    }
 
     await point(actor.page, {...actorRow, child: SELECTOR.name}, deadline, 'the sidebar direct message name was not clickable');
     let selected = await waitSelected(actor, fixture, actorRow, deadline);
@@ -1066,15 +1080,19 @@ async function runJourney(config, record, diagnose) {
     check(page.response?.matchedMessage, 'the authorized history lacked the persisted fixture message');
     if (actorUnread === true) {
       selected = await eventually(deadline, async () => {
-        const current = await rowState(actor.page, actorRow);
-        return current?.current && !current.unreadIndicator && !current.unreadNameSuffix ? current : false;
-      }, 'opening the previously unread DM did not clear its indicator');
+        const current = await rowState(actor.page, actorRow, true);
+        return current?.current && !current.unreadIndicator && !current.unreadNameSuffix && current.mentionNameCount === 0 ?
+          current : false;
+      }, 'opening the previously unread DM did not clear its indicator and mention');
       const ack = await eventually(deadline, () => actor.requests.find((item) => item.route === '/read-states/ack' &&
         item.method === 'POST' && item.data?.matching), 'the automatic DM acknowledgement did not advance to the fixture message');
       check(ack.auth && ack.status === 200, 'the automatic DM acknowledgement was not authenticated and accepted');
+      record('automatic-ack', {http: ack.status, authenticated: ack.auth, exactTargetAndMarker: ack.data.matching});
+      record('unread-ready-after-pointer', await snapshotReadPosition(config, actor, true, deadline));
     }
     record('sidebar-pointer', {selected, focus: await focus(actor.page), historyHttp: page.status, savedMessageRendered: true,
       unreadTransitionAsserted: actorUnread === true});
+    if (config.phase === 'open' && actorUnread === true) return;
 
     if (!sidebarLifecycle && !contextClose && !contextCancel) {
       for (const [name, checkpoint] of [['Enter', 'sidebar-enter'], ['Space', 'sidebar-space']]) {

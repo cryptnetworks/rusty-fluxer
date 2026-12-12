@@ -109,6 +109,28 @@ pub(crate) fn acknowledge_sent(
     Ok(())
 }
 
+pub(crate) fn increment_direct_mention(
+    client: &mut impl GenericClient,
+    recipient: i64,
+    channel: i64,
+    message: i64,
+) -> io::Result<()> {
+    // Upstream uses the channel ID as the initial cursor and never advances an
+    // existing cursor for an incoming DM. Count only messages beyond it.
+    client
+        .execute(
+            "INSERT INTO rusty_fluxer_read_states AS old
+                (account_id, channel_id, message_id, mention_count)
+             SELECT $1::bigint, $2::bigint, $2, 1 WHERE $2 < $3::bigint
+             ON CONFLICT (account_id, channel_id) DO UPDATE
+             SET mention_count = old.mention_count + 1
+             WHERE old.message_id < $3 AND old.mention_count < $4",
+            &[&recipient, &channel, &message, &i32::MAX],
+        )
+        .map_err(io::Error::other)?;
+    Ok(())
+}
+
 pub(crate) fn apply(
     storage: &PgStorage,
     user: u64,
