@@ -11,6 +11,25 @@ Set `image.digest` to a `sha256:<64 lowercase hex characters>` registry digest f
 
 For automatic Let's Encrypt renewal, use the optional DNS-01 Certificate with an existing cert-manager Issuer or ClusterIssuer. The [DNS-01 runbook](DNS01.md) covers staging, production, rollback and Cloudflare and Route 53 credentials. Linux hosts outside Kubernetes can use the [standalone Compose profile](../../compose/README.md).
 
+## Disposable installer lifecycle smoke
+
+`lifecycle_smoke.py` uses one new, randomly named [kind](https://kind.sigs.k8s.io/) cluster. It never uses the active Kubernetes context. The cluster API binds to IPv4 loopback and the script accepts no external kubeconfig, chart override or exposure settings.
+
+Prerequisites: Python 3, existing Helm, kubectl and kind, a working local `rootless` Docker context on a [rootless-capable Linux host](https://kind.sigs.k8s.io/docs/user/rootless/), and three already-loaded local images. Use the architecture-appropriate kind node image and distinct tags for the previously tested and candidate Rusty Fluxer images. Supply each image's full Docker ID and the two application images' OCI config digests from the exact build receipts. Determine the latter by hashing the config blob referenced by `Config` in the single-image `docker save` archive's `manifest.json`. An engine image ID may instead refer to an image manifest; it is not a substitute for the config digest. Do not reuse mutable tags from unverified builds. The script verifies local IDs and loaded application config digests and does not pull images itself.
+
+```sh
+python3 -B deploy/helm/rusty-fluxer/lifecycle_smoke.py --create-disposable-kind \
+  --node-image "$NODE_TAG" --node-id "$NODE_IMAGE_ID" \
+  --previous-image "$PREVIOUS_TAG" --previous-id "$PREVIOUS_IMAGE_ID" --previous-config-id "$PREVIOUS_CONFIG_ID" \
+  --candidate-image "$CANDIDATE_TAG" --candidate-id "$CANDIDATE_IMAGE_ID" --candidate-config-id "$CANDIDATE_CONFIG_ID"
+```
+
+The smoke installs the default chart with the previous image, upgrades to the candidate image, and rolls back to Helm revision 1. Each step checks for a new ready pod with the expected local image, a private ClusterIP and working discovery and OpenAPI endpoints. It deletes only the cluster it created. This exercises the default, stateless installer path; it does not demonstrate a previous chart version upgrade, database backup/restore, migration rollback, or production ingress. Those require separate release evidence. The offline guard tests below use fake tools and do not establish a real cluster pass.
+
+```sh
+python3 -B -m unittest discover -s deploy/helm/rusty-fluxer -p test_lifecycle_smoke.py
+```
+
 ## Memory
 
 The default chart starts one discovery and OpenAPI container. It installs no storage service, volume, worker or sidecar. The chart requests 64 MiB and limits the container to 256 MiB. The bounded regression requires a peak cgroup charge of at most 64 MiB and a sampled working set of at most 32 MiB while completing every request and recovering without an OOM or restart. The gated run measured 31.03 MiB peak cgroup charge and 11.25 MiB peak working set on native AMD64 at half a CPU, and 56.70 MiB and 25.64 MiB on emulated ARM64 at one CPU. Optional local auth uses the same container and an existing PVC for redb. It needs a separate memory baseline. See the [memory baseline](../../../rust-port/MEMORY.md) for all attempts, measurements and commands.
