@@ -24,6 +24,7 @@ mod read_state;
 mod recovery_kit;
 mod session_client_info;
 mod synced_preferences;
+mod user_connections;
 mod wizard_config;
 
 use axum::{

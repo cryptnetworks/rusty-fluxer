@@ -16,6 +16,7 @@ use crate::{
     pg_storage::Storage,
     session_client_info::{mask_ip, parse_reported_client_os, session_client_info},
     synced_preferences::storage::{self as preferences_storage, Preferences},
+    user_connections,
 };
 use argon2::{
     Argon2,
@@ -457,7 +458,15 @@ fn router_with_store(
         .route("/auth/logout", logout_route.clone())
         .route("/v1/auth/logout", logout_route)
         .route("/auth/sessions", sessions_route.clone())
-        .route("/v1/auth/sessions", sessions_route)
+        .route("/v1/auth/sessions", sessions_route);
+    let http = if matches!(auth.sessions.backend(), Storage::Postgres(_)) {
+        let connections_route = get(list_connections).options(preflight);
+        http.route("/users/@me/connections", connections_route.clone())
+            .route("/v1/users/@me/connections", connections_route)
+    } else {
+        http
+    };
+    let http = http
         .layer(DefaultBodyLimit::max(16 * 1024))
         .with_state(Arc::clone(&auth));
     let mut app = http;
@@ -835,9 +844,16 @@ async fn list_sessions(State(auth): State<Arc<LocalAuth>>, headers: HeaderMap) -
     with_api_headers(&auth, &headers, response)
 }
 
+async fn list_connections(State(auth): State<Arc<LocalAuth>>, headers: HeaderMap) -> Response {
+    let response =
+        authenticated_response(Arc::clone(&auth), &headers, SessionAction::Connections).await;
+    with_api_headers(&auth, &headers, response)
+}
+
 enum SessionAction {
     Profile,
     List,
+    Connections,
     Logout,
     Ordinary(ordinary_client::Read),
 }
@@ -876,6 +892,14 @@ async fn authenticated_response(
                         .into_iter()
                         .map(|row| session_response(&auth, row, &current))
                         .collect();
+                    Ok(auth_json(serde_json::to_vec(&rows)?.into()))
+                }
+                SessionAction::Connections => {
+                    let Storage::Postgres(db) = auth.sessions.backend() else {
+                        return Ok(unavailable());
+                    };
+                    record_session_touch(&auth, &token);
+                    let rows = user_connections::list(db, id)?;
                     Ok(auth_json(serde_json::to_vec(&rows)?.into()))
                 }
                 SessionAction::Logout if auth.sessions.revoke(&token)? => {

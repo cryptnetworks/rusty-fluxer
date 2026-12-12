@@ -598,6 +598,25 @@ The scoped stock guild check clicked the actual name on a different ordinary tex
 
 Run the structural audit against `02b18053` to count evidence for that exact deployed runtime. The release check continues to require all other specific cases and unresolved groups. Repeated fresh-profile sign-ins reached the Rust login limit of 20 attempts in 15 minutes during reruns. The harness records HTTP 429 and any Retry-After header. Wait for the ordinary window before rerunning. [Parity audit and evidence format](../docs/parity/README.md#client-control-reconciliation)
 
+### PostgreSQL Connections listing
+
+The PostgreSQL account API serves `GET /api/v1/users/@me/connections` through the local API relay. The Rust listener also supports the existing unversioned and versioned paths. Migration 016 adds a separate account-owned table. The HTTP response follows the pinned list contract with a bare array ordered by `sort_order`, including the signed-in owner's private rows. It returns domain and Bluesky links and the pinned null fields for OAuth rows without an available provider. The application role has `SELECT` access to this table. It exposes no connection credential fields. [Pinned route](https://github.com/fluxerapp/fluxer/blob/59c8ccd2b5ea59df175581c3d1a70713b4d854fc/fluxer_api/src/api/connection/ConnectionController.ts#L23-L41) · [Pinned response mapping](https://github.com/fluxerapp/fluxer/blob/59c8ccd2b5ea59df175581c3d1a70713b4d854fc/fluxer_api/src/api/connection/ConnectionMappers.ts#L13-L55)
+
+The native Linux AMD64 Rust test image passed its locked Clippy check with warnings denied and 106 tests. Three reference-dependent cases remained ignored. The verified test image manifest was `sha256:5093deab513b2b6ab1279c723e38a4ffd302a7f6e6651f563935b8f887f8e623`. The TLS PostgreSQL 17.12 fixture applied all 17 migrations to an empty volume. After the normal local operator bootstrap and creation of two synthetic ordinary accounts, the HTTP runner verified empty lists, exact populated rows and ordering, private rows scoped to the owner, and `401 UNAUTHORIZED` for missing and revoked sessions. The expected lists and denials passed again after restarting PostgreSQL, the Rust process and the relay on the same named data volume. An independent database assertion verified the runtime role has no table write privileges.
+
+Use the [disposable PostgreSQL procedure](../deploy/postgres/README.md) with a local API relay. Create `list_owner` and `list_peer` through the existing maintenance command. Set `api` to the relay's numeric loopback `/api/v1` URL and keep the two password files in the test directory.
+
+```sh
+docker buildx build --platform linux/amd64 --target test --provenance=false --sbom=false -f rust-port/Dockerfile .
+python3 -B scripts/reference/check_connections.py empty --api "$api" --owner-password-file "$owner_password_file" --peer-password-file "$peer_password_file"
+docker compose exec -T --user postgres postgres psql -X -U bootstrap -d rusty_fluxer -v ON_ERROR_STOP=1 < scripts/reference/connection_list_fixture.sql
+python3 -B scripts/reference/check_connections.py populated --api "$api" --owner-password-file "$owner_password_file" --peer-password-file "$peer_password_file"
+# Stop and restart the disposable PostgreSQL, Rust and relay services without removing their volume.
+python3 -B scripts/reference/check_connections.py populated --api "$api" --owner-password-file "$owner_password_file" --peer-password-file "$peer_password_file"
+```
+
+This is direct HTTP evidence on the Rust deployment paired with a pinned source review. A new stock Connections-pane comparison was unavailable on the build VM because the pinned renderer snapshot and Chrome were absent. Browser cases under `CFG-145` remain unverified. Connection creation and verification, provider lookup and OAuth scopes, the upstream per-route rate limit, and the redb preview remain outside this slice.
+
 ### Durable synced preferences
 
 Rust runtime `838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4` handles the stock snapshot save through the pinned protobuf descriptors, accepts the ordinary per-account base hash, and stores the result with the existing friend request flags. Migration 015 adds the bounded snapshot column. The transaction checks session authority, serializes concurrent snapshot updates and rejects stale replacements before changing either setting. Only the user's sessions receive the updated preference through Gateway. Fresh authenticated GET and READY read the persisted snapshot. The Linux amd64 library suite passed 92 tests with two ignored. The native amd64 container built with index `sha256:59c5b568c417f647cb8cbdd92e8045828f3f3a7b16b0089d01b7ccc1ae0b128e`.
