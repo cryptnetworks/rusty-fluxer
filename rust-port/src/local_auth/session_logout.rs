@@ -98,7 +98,7 @@ async fn run(
             .map_err(|_| io::Error::other("Account credentials are unavailable"))?;
         let hash = account.password_hash.read()
             .map_err(|_| io::Error::other("Account credentials are unavailable"))?;
-        if !PasswordHash::new(&*hash).is_ok_and(|hash| {
+        if !PasswordHash::new(&hash).is_ok_and(|hash| {
             Argon2::default().verify_password(password.as_bytes(), &hash).is_ok()
         }) {
             return Ok(form_error(json!([{"path":"password","code":"INVALID_PASSWORD","message":"Invalid password."}])));
