@@ -51,6 +51,7 @@ def repository_file(root, name, directory, label):
     path = PurePosixPath(name)
     if "\\" in name or ":" in name or path.is_absolute() or ".." in path.parts or not path.is_relative_to(directory):
         raise ValueError(f"{label}: expected a repository path in {directory}")
+    root = root.resolve()
     candidate = (root / path).resolve()
     if not candidate.is_relative_to(root / directory) or not candidate.is_file():
         raise ValueError(f"{label}: missing repository file {name}")

@@ -71,6 +71,14 @@ class ClientParityGateTests(unittest.TestCase):
         self.assertEqual(record["unmatched_cases"], [self.case["id"]])
         self.assertSetEqual(set(record["reconciliation_pending"]), RECONCILIATION)
 
+    def test_runner_and_evidence_work_with_an_aliased_repository_root(self):
+        self.attach()
+        # An existing directory and its parent give a portable alias even
+        # on systems where creating symlinks requires extra privileges.
+        self.root = self.root / "scripts" / ".."
+        record = self.audit()
+        self.assertEqual(record["evidence"], {"matched": 1})
+
     def test_missing_row_cannot_pass_the_audit(self):
         with self.assertRaisesRegex(ValueError, "Missing acceptance tests.*ADM-035"):
             self.write("docs/parity/tests/example.json", {"version": 1, "cases": [self.case]})
