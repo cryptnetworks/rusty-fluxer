@@ -149,6 +149,7 @@ impl ChannelAccess<'_> {
     }
 }
 
+#[derive(Clone)]
 struct Guild {
     wire: Value,
     roles: Vec<Value>,
