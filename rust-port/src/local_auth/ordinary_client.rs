@@ -4,8 +4,8 @@
 
 use super::{
     Account, AccountDirectory, LocalAuth, SessionAction, auth_json, authenticated_response,
-    form_error, gateway_live, invalid_data, ordinary_accounts::OrdinaryAccount, partial_profile,
-    preflight, supported_hash, unavailable, valid_username, with_api_headers,
+    form_error, gateway_live, invalid_data, ordinary_accounts::OrdinaryAccount,
+    preflight, ProfileSnapshot, supported_hash, unavailable, valid_username, with_api_headers,
 };
 use crate::{
     direct_messages::{self, DEFAULT_FRIEND_FLAGS},
@@ -21,8 +21,9 @@ use axum::{
 };
 use serde_json::{Map, Value, json};
 use std::{
+    collections::VecDeque,
     io,
-    sync::{Arc, RwLock, atomic::AtomicBool},
+    sync::{Arc, Mutex, RwLock, atomic::AtomicBool},
 };
 
 pub(super) fn account_directory(
@@ -68,6 +69,9 @@ pub(super) fn provisioned_account(
     );
     profile["email"] = json!(row.email);
     profile["global_name"] = json!(row.global_name);
+    profile["bio"] = json!(row.bio);
+    profile["pronouns"] = json!(row.pronouns);
+    profile["accent_color"] = json!(row.accent_color);
     if owner {
         profile["acls"] = json!(["*"]);
     }
@@ -80,8 +84,8 @@ pub(super) fn provisioned_account(
         id: row.id,
         discriminator: 0,
         password_hash: RwLock::new(row.password_phc.clone()),
-        profile: serde_json::to_vec(&profile)?.into(),
-        partial_profile: partial_profile(&profile),
+        profile: RwLock::new(ProfileSnapshot::new(&profile)?),
+        profile_writes: Mutex::new(VecDeque::new()),
         started_gateway: AtomicBool::new(false),
         gateway_ready: Some(ready),
     })

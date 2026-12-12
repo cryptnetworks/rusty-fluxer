@@ -192,7 +192,7 @@ fn read_guilds(
                 let account = accounts.get(&account_id).ok_or_else(|| {
                     invalid_data("stored guild member has no provisioned account")
                 })?;
-                wire["user"] = partial_user(&account.partial_profile);
+                wire["user"] = partial_user(&account.public_profile());
                 guild.members.push(wire);
             }
             3 => guild.channels.push(wire),

@@ -73,7 +73,8 @@ pub(super) async fn register(
         let time = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|_| operation_failed())?.as_millis().to_string();
         let mut account = OrdinaryAccount {
             id: 0, username: candidate.username, password_phc, email,
-            global_name: candidate.global_name, birth_date, theme: candidate.theme,
+            global_name: candidate.global_name, bio: None, pronouns: None, accent_color: None,
+            birth_date, theme: candidate.theme,
         };
         let owner = proof.is_some();
         let (account, row) = setup.database.call(move |client| {
@@ -103,7 +104,7 @@ pub(super) async fn register(
         })?;
         let account = auth.publish_account(account, collect, owner)?;
         if owner { setup.publish(row)?; }
-        response(json!({"token":token, "user_id":account.id.to_string(), "user":account.partial_profile}))
+        response(json!({"token":token, "user_id":account.id.to_string(), "user":account.public_profile()}))
     }).await
 }
 
