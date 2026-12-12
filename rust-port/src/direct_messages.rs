@@ -645,12 +645,17 @@ pub(crate) fn close(
     })
 }
 
+pub(crate) struct SendAccess {
+    pub(crate) recipient: i64,
+    pub(crate) needs_open: bool,
+}
+
 pub(crate) fn authorize_send(
     tx: &mut Transaction<'_>,
     actor: i64,
     channel: i64,
     session: &[u8; 32],
-) -> Result<bool, MessageError> {
+) -> Result<SendAccess, MessageError> {
     let lookup = |error: DirectError| {
         io::Error::other(format!("Direct message authorization failed: {error:?}"))
     };
@@ -662,7 +667,8 @@ pub(crate) fn authorize_send(
         ));
     }
     let row = tx.query_opt(
-        "SELECT c.first_open AND c.second_open, COALESCE(a.kind=1 AND b.kind=1,false)
+        "SELECT c.first_open AND c.second_open, COALESCE(a.kind=1 AND b.kind=1,false),
+                CASE WHEN c.first_account = $2 THEN c.second_account ELSE c.first_account END
          FROM rusty_fluxer_direct_channels c
          LEFT JOIN rusty_fluxer_relationships a ON a.account_id=c.first_account AND a.peer_id=c.second_account
          LEFT JOIN rusty_fluxer_relationships b ON b.account_id=c.second_account AND b.peer_id=c.first_account
@@ -683,8 +689,10 @@ pub(crate) fn authorize_send(
             "You can't send messages to this user.",
         ));
     }
-    row.try_get(0)
-        .map_err(|error| io::Error::other(error).into())
+    Ok(SendAccess {
+        recipient: row.try_get(2).map_err(io::Error::other)?,
+        needs_open: !row.try_get::<_, bool>(0).map_err(io::Error::other)?,
+    })
 }
 
 pub(crate) fn ensure_open_after_send(
