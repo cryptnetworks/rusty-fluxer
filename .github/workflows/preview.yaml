@@ -32,13 +32,12 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Test parity evidence validation
-        run: python3 -B -m unittest discover -s scripts -p 'test_client_parity_gate.py'
-      - name: Check the backlog and acceptance manifest
-        if: github.event_name != 'push'
-        run: python3 -B scripts/check_client_parity.py --candidate "$GITHUB_SHA"
-      - name: Require matching stock evidence before publishing
-        if: github.event_name == 'push'
-        run: python3 -B scripts/check_client_parity.py --candidate "$GITHUB_SHA" --release
+        run: |
+          python3 -B -m unittest discover -s scripts -p 'test_client_parity_gate.py'
+          python3 -B -m unittest discover -s scripts -p 'test_check_preview_parity.py'
+      - name: Check the exact candidate and require stock evidence before merge or publish
+        shell: bash
+        run: bash scripts/check_preview_parity.sh
 
   security-source:
     name: Audit Rust, release source and deployment config
