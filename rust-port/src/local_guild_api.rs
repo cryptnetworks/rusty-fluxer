@@ -192,12 +192,18 @@ pub(crate) fn router(auth: Arc<LocalAuth>) -> Router {
         }
         for path in [
             "/users/@me/guilds",
-            "/guilds/{guild}",
             "/guilds/{guild}/roles",
             "/guilds/{guild}/members/{member}",
         ] {
             router = router.route(&format!("{prefix}{path}"), get(request).options(preflight));
         }
+        let guild = get(request).options(preflight);
+        let guild = if postgres && can_create {
+            guild.patch(request)
+        } else {
+            guild
+        };
+        router = router.route(&format!("{prefix}/guilds/{{guild}}"), guild);
         let channel = get(request).options(preflight);
         let channel = if auth.dms.is_some() {
             channel.delete(request)
@@ -617,6 +623,23 @@ fn handle(
             ["guilds"] if *method == Method::POST => {
                 return create_guild(auth, guilds, account, body);
             }
+            ["guilds", guild] if *method == Method::PATCH => {
+                let guild = numeric_id(guild, "guild_id")?;
+                let name = guild_rename_request(body)?;
+                let _writes = guilds.writes.lock().map_err(|_| ApiError::Internal)?;
+                let mut catalog = guilds.catalog.write().map_err(|_| ApiError::Internal)?;
+                let (wire, members) = catalog
+                    .rename_production_guild(auth.sessions.backend(), user, guild, name)
+                    .map_err(|error| match error {
+                        CatalogChangeError::Denied => ApiError::Guild(GuildError::MissingPermissions),
+                        CatalogChangeError::Guild(error) => ApiError::Guild(error),
+                        _ => ApiError::Internal,
+                    })?;
+                if let Some(sessions) = &auth.gateway_sessions {
+                    sessions.publish_guild_update(&members, &wire);
+                }
+                return Ok(error_json(StatusCode::OK, wire));
+            }
             ["guilds", guild, "channels"] if *method == Method::POST => {
                 let guild = numeric_id(guild, "guild_id")?;
                 let input = channel_admin::text_request(body)?;
@@ -791,12 +814,24 @@ fn create_guild(
         .map_err(|error| match error {
             CatalogChangeError::Denied => CREATE_DENIED,
             CatalogChangeError::Quota => ApiError::GuildQuota,
+            CatalogChangeError::Guild(error) => ApiError::Guild(error),
             CatalogChangeError::Unavailable => ApiError::Internal,
         })?;
     if let Some(sessions) = &auth.gateway_sessions {
         sessions.publish_guild_create(account.id, &change.event);
     }
     Ok(error_json(StatusCode::OK, change.guild))
+}
+
+fn guild_rename_request(body: &[u8]) -> Result<String, ApiError> {
+    let body: Value = serde_json::from_slice(body).map_err(|_| ApiError::Form(json!([])))?;
+    let fields = body.as_object().ok_or_else(|| {
+        field_error("root", "INVALID_FORMAT", "The provided value is in an invalid format.")
+    })?;
+    if fields.keys().any(|field| field != "name") {
+        return Err(ApiError::Unsupported("Only the community name can be updated."));
+    }
+    assert_guild_name(fields.get("name"))
 }
 
 fn guild_create_request(body: &[u8]) -> Result<(String, bool), ApiError> {
@@ -811,19 +846,7 @@ fn guild_create_request(body: &[u8]) -> Result<(String, bool), ApiError> {
     let Value::Object(body) = body else {
         return Err(invalid_format("root"));
     };
-    let name = body
-        .get("name")
-        .and_then(Value::as_str)
-        .filter(|name| !name.is_empty())
-        .map(normalized)
-        .ok_or_else(|| invalid_format("name"))?;
-    if !(1..=100).contains(&name.encode_utf16().count()) {
-        return Err(field_error(
-            "name",
-            "STRING_LENGTH_INVALID",
-            "String length must be between 1 and 100 characters.",
-        ));
-    }
+    let name = assert_guild_name(body.get("name"))?;
     if let Some(icon) = body.get("icon")
         && !icon.is_null()
         && icon.as_str() != Some("")
@@ -851,6 +874,24 @@ fn guild_create_request(body: &[u8]) -> Result<(String, bool), ApiError> {
         .transpose()?
         .unwrap_or(false);
     Ok((name, empty_features))
+}
+
+fn assert_guild_name(field: Option<&Value>) -> Result<String, ApiError> {
+    let name = field
+        .and_then(Value::as_str)
+        .filter(|name| !name.is_empty())
+        .map(normalized)
+        .ok_or_else(|| {
+            field_error("name", "INVALID_FORMAT", "The provided value is in an invalid format.")
+        })?;
+    if !(1..=100).contains(&name.encode_utf16().count()) {
+        return Err(field_error(
+            "name",
+            "STRING_LENGTH_INVALID",
+            "String length must be between 1 and 100 characters.",
+        ));
+    }
+    Ok(name)
 }
 
 pub(crate) fn refresh_channels(store: &MessageStore<'_>, channels: &mut Value) -> io::Result<()> {
@@ -1158,6 +1199,14 @@ mod tests {
             guild_create_request(long.as_bytes()),
             Err(ApiError::Form(_))
         ));
+    }
+
+    #[test]
+    fn guild_name_update_accepts_only_a_valid_name() {
+        assert_eq!(guild_rename_request(br#"{"name":" New name "}"#).ok().as_deref(), Some("New name"));
+        assert!(matches!(guild_rename_request(br#"{"name":"New name","afk_timeout":300}"#), Err(ApiError::Unsupported(_))));
+        assert!(matches!(guild_rename_request(br#"{"name":" "}"#), Err(ApiError::Form(_))));
+        assert!(matches!(guild_rename_request(br#"{"name":123}"#), Err(ApiError::Form(_))));
     }
 
     #[test]

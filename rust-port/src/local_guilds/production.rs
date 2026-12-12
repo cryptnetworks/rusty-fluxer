@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{
-    CatalogSource, Guild, LocalGuilds, bump_pg_revision, lock_pg_seed, open_pg_seed, partial_user,
+    CatalogSource, Guild, GuildError, LocalGuilds, bump_pg_revision, lock_pg_seed, open_pg_seed, partial_user,
     snowflake, upsert_pg_channel,
 };
 use crate::{
@@ -11,6 +11,7 @@ use crate::{
     pg_storage::{Storage, allocate_snowflake},
 };
 use chrono::{DateTime, SecondsFormat, Utc};
+use perm_core::{Permissions, Scope};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -35,6 +36,7 @@ const DEFAULT_FEATURES: [&str; 5] = [
 pub(crate) enum CatalogChangeError {
     Denied,
     Quota,
+    Guild(GuildError),
     Unavailable,
 }
 
@@ -148,6 +150,54 @@ impl LocalGuilds {
         self.replace_guild(id, replacement);
         self.pg_revision = next_revision;
         Ok(created)
+    }
+
+    pub(crate) fn rename_production_guild(
+        &mut self,
+        storage: Storage<'_>,
+        actor: u64,
+        guild_id: u64,
+        name: String,
+    ) -> Result<(Value, Vec<u64>), CatalogChangeError> {
+        let Storage::Postgres(database) = storage else {
+            return Err(CatalogChangeError::Denied);
+        };
+        if self.source != CatalogSource::Production {
+            return Err(CatalogChangeError::Denied);
+        }
+        let guild = self.member_guild(actor, guild_id).map_err(CatalogChangeError::Guild)?;
+        // Pinned ChannelConstants.Permissions.MANAGE_GUILD.
+        let manage_guild = Permissions::from_bits_retain(1 << 5);
+        if !guild
+            .actor_permissions(actor, Scope::Guild)
+            .map_err(CatalogChangeError::Guild)?
+            .contains(manage_guild)
+        {
+            return Err(CatalogChangeError::Denied);
+        }
+
+        let source = self.source;
+        let digest = self.seed_digest;
+        let revision = self.pg_revision;
+        let id = i64::try_from(guild_id).map_err(io::Error::other)?;
+        let (wire, revision) = database.call(move |client| {
+            let mut tx = client.transaction().map_err(io::Error::other)?;
+            lock_pg_seed(&mut tx, source, &digest, revision)?;
+            let row = tx.query_one(
+                "UPDATE rusty_fluxer_guilds
+                 SET wire = jsonb_set(wire, '{name}', to_jsonb($2::text), true)
+                 WHERE guild_id = $1 RETURNING wire",
+                &[&id, &name],
+            ).map_err(io::Error::other)?;
+            let wire: Value = row.try_get(0).map_err(io::Error::other)?;
+            let next = bump_pg_revision(&mut tx)?;
+            tx.commit().map_err(io::Error::other)?;
+            Ok::<_, io::Error>((wire, next))
+        })?;
+        self.pg_revision = revision;
+        let guild = Arc::make_mut(self.guilds.get_mut(&guild_id).expect("validated guild exists"));
+        guild.wire = wire.clone();
+        Ok((wire, guild.members.keys().copied().collect()))
     }
 }
 
