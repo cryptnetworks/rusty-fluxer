@@ -200,7 +200,7 @@ fn invalid_key() -> Response {
     )
 }
 
-fn sudo_required() -> Response {
+pub(crate) fn sudo_required() -> Response {
     error_json(
         StatusCode::FORBIDDEN,
         json!({"code":"SUDO_MODE_REQUIRED","message":"Sudo mode is required.","has_mfa":false,
@@ -208,7 +208,7 @@ fn sudo_required() -> Response {
     )
 }
 
-fn limited(seconds: u64) -> Response {
+pub(crate) fn limited(seconds: u64) -> Response {
     let mut response = error_json(
         StatusCode::TOO_MANY_REQUESTS,
         json!({"code":"RATE_LIMITED","message":"You're being rate limited.","global":false,"retry_after":seconds}),
@@ -238,7 +238,7 @@ fn body_error(status: StatusCode) -> Response {
     }
 }
 
-fn check_bucket<T: PartialEq>(
+pub(crate) fn check_bucket<T: PartialEq>(
     queue: &Mutex<VecDeque<(Instant, T)>>,
     key: T,
     window: Duration,
@@ -247,7 +247,7 @@ fn check_bucket<T: PartialEq>(
 ) -> io::Result<Option<u64>> {
     let mut queue = queue
         .lock()
-        .map_err(|_| io::Error::other("Recovery limiter is unavailable"))?;
+        .map_err(|_| io::Error::other("Authentication limiter is unavailable"))?;
     let now = Instant::now();
     while queue
         .front()
