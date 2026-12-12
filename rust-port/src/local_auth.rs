@@ -47,6 +47,7 @@ use tokio::sync::Semaphore;
 use url::Url;
 
 mod ordinary_client;
+mod session_logout;
 
 const DUMMY_HASH: &str = "$argon2id$v=19$m=65536,t=3,p=4$fT6tGpAyxFiz+n1RbkRqWQ$v05UT17QGeqhsgRjcVjIWcGw6gUDYeCcAA8FiZ63MtA";
 const LOCAL_LOGIN_WINDOW: Duration = Duration::from_secs(15 * 60);
@@ -83,6 +84,7 @@ pub(crate) struct LocalAuth {
     pub(crate) guild_create_access: bool,
     pub(crate) single_community: bool,
     attempts: Mutex<VecDeque<Instant>>,
+    session_logout_attempts: Mutex<VecDeque<(Instant, u64)>>,
     pub(crate) password_workers: Arc<Semaphore>,
     pub(crate) credential_writes: Mutex<()>,
     pub(crate) browser_setup: Option<Arc<BrowserSetup>>,
@@ -430,6 +432,7 @@ fn router_with_store(
         guild_create_access: discovery["community"]["guild_create_access"].as_bool().unwrap_or(true),
         single_community: discovery["community"]["single_community"].as_bool().unwrap_or(false),
         attempts: Mutex::new(VecDeque::new()),
+        session_logout_attempts: Mutex::new(VecDeque::new()),
         password_workers: Arc::new(Semaphore::new(PASSWORD_WORKERS)),
         credential_writes: Mutex::new(()),
         browser_setup,
@@ -449,6 +452,7 @@ fn router_with_store(
     let me_route = get(current_user).options(preflight);
     let logout_route = post(logout).options(preflight);
     let sessions_route = get(list_sessions).options(preflight);
+    let session_logout_route = post(session_logout::logout_selected).options(preflight);
     let http = Router::new()
         .route("/auth/login", login_route.clone())
         .route("/v1/auth/login", login_route)
@@ -458,6 +462,8 @@ fn router_with_store(
         .route("/v1/auth/logout", logout_route)
         .route("/auth/sessions", sessions_route.clone())
         .route("/v1/auth/sessions", sessions_route)
+        .route("/auth/sessions/logout", session_logout_route.clone())
+        .route("/v1/auth/sessions/logout", session_logout_route)
         .layer(DefaultBodyLimit::max(16 * 1024))
         .with_state(Arc::clone(&auth));
     let mut app = http;
