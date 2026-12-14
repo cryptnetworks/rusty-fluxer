@@ -7,7 +7,7 @@ The reference is [Fluxer 59c8ccd2](https://github.com/fluxerapp/fluxer/blob/59c8
 | ADM-035 | Users /users | USER_LOOKUP | GET users, users/{id}. Username, numeric search, empty results and Peek. Additional selectors, all tabs and mutations open. |
 | ADM-036 | Guilds /guilds | GUILD_LOOKUP | GET guilds, guilds/{id}. Search by ID, name and vanity. Offset beyond zero, complete detail and editing open. |
 | ADM-037 | Applications /applications | APPLICATION_LOOKUP, APPLICATION_LIST_BY_OWNER | No dedicated adapter. Keep access disabled. |
-| ADM-038 | Reports /reports | REPORT_VIEW | GET reports, report-groups, report-reasons. Filtered and grouped reads support category, reporter, reported user, webhook, guild, channel and resolving admin IDs. Guild context remains unavailable. No intake, detail actions or resolution. |
+| ADM-038 | Reports /reports | REPORT_VIEW | GET reports, report-groups, report-reasons. Filtered and grouped reads support category, reporter, reported user, webhook, guild, channel and resolving admin IDs. Guild context remains unavailable. GET reports/{id} supports Peek and Details for stored text-only account snapshots and ordered notes. No intake, richer context or resolution. |
 | ADM-039 | Decisions /decisions | ENFORCEMENT_VIEW | No dedicated adapter. Keep access disabled. |
 | ADM-040 | Explore review /discovery | DISCOVERY_REVIEW | No dedicated adapter. Keep access disabled. |
 | ADM-041 | Pending Registrations /pending-registrations | REGISTRATION_REVIEW | No dedicated adapter. Keep access disabled. |

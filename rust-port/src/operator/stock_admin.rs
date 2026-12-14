@@ -71,6 +71,7 @@ pub fn router(storage: PgStorage, expected_origin: &str, secret_path: &Path) -> 
         .route("/admin/audit-logs/{log_id}", get(audit::get))
         .route("/admin/users/{user_id}", get(lookup_user))
         .route("/admin/reports", get(reports::search))
+        .route("/admin/reports/{report_id}", get(reports::detail::get))
         .route("/admin/report-groups", get(reports::groups))
         .route("/admin/report-reasons", get(reports::reasons))
         .route("/admin/guilds", get(guilds::search))

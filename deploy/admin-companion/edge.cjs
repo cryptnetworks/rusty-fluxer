@@ -187,7 +187,7 @@ async function makeRelay({root, index, authIndex, origin, rustPort}) {
     if ((req.method === 'GET' || req.method === 'HEAD') && ['/api/v1/admin/reports', '/api/v1/admin/report-groups', '/api/v1/admin/report-reasons', '/api/v1/admin/audit-logs'].includes(pathname)
       || ADMIN_API.has(pathname) || /^\/api\/v1\/admin\/guilds\/[0-9]+$/.test(pathname)
       || (req.method === 'GET' || req.method === 'HEAD')
-      && /^\/api\/v1\/admin\/users\/[0-9]+$/.test(pathname)
+      && /^\/api\/v1\/admin\/(?:users|reports)\/[0-9]+$/.test(pathname)
       || (req.method === 'GET' || req.method === 'HEAD') && /^\/api\/v1\/admin\/audit-logs\/[0-9]+$/.test(pathname)
       || pathname === '/api/v1/users/@me'
       && req.headers.authorization?.startsWith('Bearer rf_stock_access_')) {
