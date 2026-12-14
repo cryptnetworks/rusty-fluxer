@@ -4,7 +4,7 @@
 
 mod production;
 
-pub(crate) use production::{CatalogChangeError, PRODUCTION_GUILD_LIMIT};
+pub(crate) use production::{CatalogChangeError, GuildOverviewUpdate, PRODUCTION_GUILD_LIMIT};
 
 use crate::{
     guild_messages::{clock_ms, reserve_snowflake},

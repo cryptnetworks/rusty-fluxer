@@ -46,6 +46,12 @@ impl From<io::Error> for CatalogChangeError {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum GuildOverviewUpdate {
+    Name(String),
+    SystemChannelFlags(i32),
+}
+
 pub(crate) struct CreatedGuild {
     pub(crate) guild: Value,
     pub(crate) event: Value,
@@ -152,12 +158,12 @@ impl LocalGuilds {
         Ok(created)
     }
 
-    pub(crate) fn rename_production_guild(
+    pub(crate) fn update_overview_production_guild(
         &mut self,
         storage: Storage<'_>,
         actor: u64,
         guild_id: u64,
-        name: String,
+        update: GuildOverviewUpdate,
     ) -> Result<(Value, Vec<u64>), CatalogChangeError> {
         let Storage::Postgres(database) = storage else {
             return Err(CatalogChangeError::Denied);
@@ -183,12 +189,20 @@ impl LocalGuilds {
         let (wire, revision) = database.call(move |client| {
             let mut tx = client.transaction().map_err(io::Error::other)?;
             lock_pg_seed(&mut tx, source, &digest, revision)?;
-            let row = tx.query_one(
-                "UPDATE rusty_fluxer_guilds
-                 SET wire = jsonb_set(wire, '{name}', to_jsonb($2::text), true)
-                 WHERE guild_id = $1 RETURNING wire",
-                &[&id, &name],
-            ).map_err(io::Error::other)?;
+            let row = match update {
+                GuildOverviewUpdate::Name(name) => tx.query_one(
+                    "UPDATE rusty_fluxer_guilds
+                     SET wire = jsonb_set(wire, '{name}', to_jsonb($2::text), true)
+                     WHERE guild_id = $1 RETURNING wire",
+                    &[&id, &name],
+                ),
+                GuildOverviewUpdate::SystemChannelFlags(flags) => tx.query_one(
+                    "UPDATE rusty_fluxer_guilds
+                     SET wire = jsonb_set(wire, '{system_channel_flags}', to_jsonb($2::integer), true)
+                     WHERE guild_id = $1 RETURNING wire",
+                    &[&id, &flags],
+                ),
+            }.map_err(io::Error::other)?;
             let wire: Value = row.try_get(0).map_err(io::Error::other)?;
             let next = bump_pg_revision(&mut tx)?;
             tx.commit().map_err(io::Error::other)?;
