@@ -232,6 +232,46 @@ impl SessionStore {
         Ok(owner.is_some())
     }
 
+    /// Return only hashes removed for the still-authenticated caller's account.
+    pub(crate) fn revoke_selected(
+        &self,
+        user_id: u64,
+        caller: [u8; 32],
+        targets: Vec<[u8; 32]>,
+    ) -> io::Result<Option<Vec<[u8; 32]>>> {
+        let database = match self.backend() {
+            Storage::Redb(database) => database,
+            Storage::Postgres(database) => {
+                return postgres_sessions::revoke_selected(database, user_id, caller, targets);
+            }
+        };
+        let transaction = database.begin_write().map_err(io::Error::other)?;
+        let mut removed = Vec::new();
+        {
+            let mut sessions = transaction.open_table(SESSIONS).map_err(io::Error::other)?;
+            if sessions.get(&caller).map_err(io::Error::other)?.map(|row| row.value())
+                != Some(user_id)
+            {
+                return Ok(None);
+            }
+            let mut by_owner = transaction.open_multimap_table(SESSIONS_BY_OWNER)
+                .map_err(io::Error::other)?;
+            let mut metadata = transaction.open_table(SESSION_METADATA).map_err(io::Error::other)?;
+            for hash in targets {
+                if sessions.get(&hash).map_err(io::Error::other)?.map(|row| row.value())
+                    == Some(user_id)
+                {
+                    sessions.remove(&hash).map_err(io::Error::other)?;
+                    by_owner.remove(user_id, &hash).map_err(io::Error::other)?;
+                    metadata.remove(&hash).map_err(io::Error::other)?;
+                    removed.push(hash);
+                }
+            }
+        }
+        transaction.commit().map_err(io::Error::other)?;
+        Ok(Some(removed))
+    }
+
     pub(crate) fn list(&self, user_id: u64) -> io::Result<Vec<StoredSession>> {
         let database = match self.backend() {
             Storage::Redb(database) => database,

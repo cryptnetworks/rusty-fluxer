@@ -127,6 +127,40 @@ pub(super) fn revoke(database: &PgStorage, hash: [u8; 32]) -> io::Result<bool> {
     })
 }
 
+pub(super) fn revoke_selected(
+    database: &PgStorage,
+    user_id: u64,
+    caller: [u8; 32],
+    targets: Vec<[u8; 32]>,
+) -> io::Result<Option<Vec<[u8; 32]>>> {
+    database.call(move |client| {
+        let owner = user_id.to_string();
+        let mut tx = client.transaction().map_err(io::Error::other)?;
+        if tx.query_opt(
+            "SELECT 1 FROM rusty_fluxer_auth_sessions
+             WHERE user_id = $1::text::numeric AND token_hash = $2 FOR UPDATE",
+            &[&owner, &caller.as_slice()],
+        ).map_err(io::Error::other)?.is_none() {
+            return Ok(None);
+        }
+        let targets: Vec<_> = targets.iter().map(|digest| digest.as_slice()).collect();
+        let removed = tx.query(
+            "DELETE FROM rusty_fluxer_auth_sessions
+             WHERE user_id = $1::text::numeric AND token_hash = ANY($2::bytea[])
+             RETURNING token_hash",
+            &[&owner, &targets],
+        ).map_err(io::Error::other)?
+            .into_iter()
+            .map(|row| {
+                let digest: &[u8] = row.try_get(0).map_err(io::Error::other)?;
+                digest.try_into().map_err(io::Error::other)
+            })
+            .collect::<io::Result<Vec<_>>>()?;
+        tx.commit().map_err(io::Error::other)?;
+        Ok(Some(removed))
+    })
+}
+
 pub(super) fn list(database: &PgStorage, user_id: u64) -> io::Result<Vec<StoredSession>> {
     database.call(move |client| {
         client
