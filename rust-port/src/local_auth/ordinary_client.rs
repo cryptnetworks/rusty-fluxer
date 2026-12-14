@@ -186,6 +186,10 @@ pub(super) fn router(auth: Arc<LocalAuth>) -> Router {
             app = app.route(&format!("{prefix}/reports/flows/user"), get(super::report_intake::flow).options(preflight))
                 .route(&format!("{prefix}/reports/flows/user/submissions"), post(super::report_intake::submit).options(preflight));
         }
+        if auth.browser_setup.is_some() && std::env::var_os("FLUXER_STOCK_ADMIN_SECRET_FILE").is_some() && std::env::var("FLUXER_MESSAGE_REPORTS").as_deref() == Ok("1") {
+            app = app.route(&format!("{prefix}/reports/flows/message"), get(super::report_intake::flow).options(preflight))
+                .route(&format!("{prefix}/reports/flows/message/submissions"), post(super::report_intake::submit).options(preflight));
+        }
         let mut settings = get(settings).options(preflight);
         if auth.dms.is_some() {
             settings = settings
