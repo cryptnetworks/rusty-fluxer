@@ -157,7 +157,7 @@ On Dec. 11 the published repository showed 41 open Dependabot alerts. The table 
 | ws | 1 | 8.23.0 is outside the reported range. |
 | minimatch | 2 | The single resolved and bundled matcher, 11.0.12, is outside both tracked ranges. |
 | glob | 3 | The single resolved version, 15.0.3, is outside all three tracked ranges. |
-| css-what | 3 | 6.2.2 and 7.0.0 still match all three by version. Both selected Node packages carry the upstream source fixes via pnpm patches. Unused bundled copies in SVGO's browser distributions remain unpatched. |
+| css-what | 3 | 6.2.2 and 7.0.0 still match all three by version. Both selected Node packages carry the upstream source fixes via pnpm patches. SVGO's published tarballs still include a prebuilt browser bundle. The packaged docs server excludes the unused browser bundle. |
 | github.com/go-jose/go-jose/v3 | 3 | v3 is absent from selected modules, package dependencies, and the Linux AMD64 Native binary. The binary links v4.1.9. |
 
 The two Happy DOM findings matched 20.14.6. The server-side request forgery advisory is fixed in 21.0.0 and the import validation advisory is fixed in 21.0.4. The package-only npm query returned zero matches for 21.0.4. Happy DOM is a Vitest test environment outside the application and Rust container runtime graphs. The root declares it as a development dependency so both existing Vitest 5.1.2 optional peer contexts keep their DOM provider when pnpm resolves from the manifests. The regenerated lock changes only Happy DOM's registry package version and its references. [SSRF advisory](https://github.com/advisories/GHSA-c8p4-j97h-3vg8) · [Import validation advisory](https://github.com/advisories/GHSA-834v-8h66-3h79) · [Maintainer release](https://github.com/capricorn86/happy-dom/releases/tag/v21.0.4)
@@ -274,6 +274,20 @@ docker --host "unix:///run/user/$(id -u)/docker.sock" buildx build --platform li
 docker --host "unix:///run/user/$(id -u)/docker.sock" buildx build --platform linux/amd64 --target app-dist --output "type=local,dest=$scratch/web-source-maps" -f fluxer_app_proxy/Dockerfile .
 python3 -B rust-port/security/preflight.py --archive amd64 "$scratch/rusty-fluxer-amd64.tar" --image-revision 001ea3a47d0612200a658c1c1e250a02a3381157
 ```
+
+### Docs server selector dependency packaging
+
+The docs server now removes SVGO's standalone browser bundle from the production dependency staging directory before copying it into the runtime image. Astro continues to load SVGO's Node entry points, which use the backported CSS What dependency. The server's Node modules and licenses remain intact. The three CSS What advisories still match the workspace by version. Other SVGO distributions are outside this image check. [SVGO package exports](https://github.com/svg/svgo/blob/v4.1.0/package.json) · [SVGO build configuration](https://github.com/svg/svgo/blob/v4.1.0/rollup.config.js)
+
+The rootless Linux AMD64 build ran the docs Dockerfile with its frozen workspace install and `pnpm deploy --prod`. The staging log confirmed removal of the SVGO 4.1.0 browser bundle. An inventory of all 10 shipped layers and 34,453 regular-file entries found neither known stale browser bundle, using file paths and both known SHA-256 controls. It found no earlier-layer copy hidden by a deletion marker. The patched Node parser remained present. A network-disabled container with no published ports served its health route, the documentation index, and a same-origin stylesheet. SVGO's CommonJS entry point and Astro's ESM optimizer both inlined a style in the same ordinary SVG fixture.
+
+| Verified artifact | SHA-256 |
+| --- | --- |
+| OCI manifest | 9fb9b0645a20bed18e2ae01a0142df24cd4f6478a48d4da105f6b5877b9e5674 |
+| Image config | db2071e9e22aeb48eecdba6ddca2b5377befeda2bb1df179080126804cf81526 |
+| Docker archive | 82ae78b02326ddd6a44740c1a5df24fb45c2a730ea83d9e7401604e49883bac2 |
+
+ARM64 and the complete stock-client release gate remain unverified by this check.
 
 ### Integrated localhost artifacts
 
