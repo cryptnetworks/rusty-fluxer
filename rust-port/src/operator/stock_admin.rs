@@ -1,0 +1,438 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The pinned stock admin's private authorization and Users lookup surface.
+
+mod oauth;
+
+use super::{Origin, boundary, secrets::parse_digest, single_header};
+use crate::{invalid_data, json_response, ordinary_accounts::SNAPSHOT_LIMIT, pg_storage::PgStorage};
+use axum::{
+    Router,
+    extract::{DefaultBodyLimit, State},
+    http::{HeaderMap, StatusCode, Uri, header},
+    middleware,
+    response::{IntoResponse, Response},
+    routing::get,
+};
+use postgres::{Client, GenericClient, Row};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    ffi::OsString,
+    fs::File,
+    io::{self, Read},
+    path::Path,
+    sync::Arc,
+};
+use url::{Url, form_urlencoded};
+
+const CLIENT_ID: &str = "1234567890123456789";
+const ACCESS_PREFIX: &str = "rf_stock_access_";
+const ACCESS_SECONDS: i32 = 3600;
+
+#[derive(Clone)]
+struct AdminState {
+    storage: PgStorage,
+    origin: Arc<Origin>,
+    callback: Url,
+    client_secret_hash: [u8; 32],
+}
+
+pub fn router(storage: PgStorage, expected_origin: &str, secret_path: &Path) -> io::Result<Router> {
+    let origin = Arc::new(Origin::parse(expected_origin)?);
+    let callback = Url::parse(&format!("{}/admin/oauth2_callback", origin.text))
+        .map_err(|_| invalid_data("invalid stock admin callback"))?;
+    let invalid_secret = || invalid_data("stock admin secret must be a private, mounted base64url credential");
+    if !secret_path.metadata()?.is_file() {
+        return Err(invalid_secret());
+    }
+    let mut secret = String::new();
+    File::open(secret_path)?.take(131).read_to_string(&mut secret)?;
+    let secret = secret.trim_end_matches(['\r', '\n']);
+    if !(43..=128).contains(&secret.len())
+        || !secret.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+    {
+        return Err(invalid_secret());
+    }
+    let state = AdminState {
+        storage,
+        origin: Arc::clone(&origin),
+        callback,
+        client_secret_hash: Sha256::digest(secret.as_bytes()).into(),
+    };
+    let api = oauth::routes()
+        .route("/users/@me", get(oauth_user))
+        .route("/admin/users/@me", get(current_admin))
+        .route("/admin/users", get(search_users));
+    Ok(Router::new()
+        .nest("/v1", api)
+        .layer(DefaultBodyLimit::max(4096))
+        .layer(middleware::from_fn_with_state(origin, boundary))
+        .with_state(state))
+}
+
+pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
+    let usage = || invalid_data("use --stock-admin-role grant-lookup|grant-authenticate|revoke <username>");
+    let [action, username] = args else {
+        return Err(usage());
+    };
+    let action = action.to_str().ok_or_else(usage)?;
+    let username = username.to_str().map(crate::local_auth::normalized).ok_or_else(usage)?;
+    let mut tx = client.transaction().map_err(|_| database_error())?;
+    let id: i64 = tx
+        .query_opt("SELECT account_id FROM rusty_fluxer_ordinary_accounts WHERE username = $1", &[&username])
+        .map_err(|_| database_error())?
+        .ok_or_else(|| invalid_data("unknown ordinary account for stock admin role"))?
+        .get(0);
+    match action {
+        "grant-lookup" | "grant-authenticate" => {
+            tx.execute(
+                "INSERT INTO rusty_fluxer_stock_admin_roles (account_id, user_lookup) VALUES ($1, $2)
+                 ON CONFLICT (account_id) DO UPDATE SET user_lookup = EXCLUDED.user_lookup",
+                &[&id, &(action == "grant-lookup")],
+            ).map_err(|_| database_error())?;
+        }
+        "revoke" => {
+            tx.execute("DELETE FROM rusty_fluxer_stock_admin_roles WHERE account_id = $1", &[&id])
+                .map_err(|_| database_error())?;
+            tx.execute(
+                "DELETE FROM rusty_fluxer_stock_admin_grants grant_row
+                 USING rusty_fluxer_auth_sessions session_row
+                 WHERE grant_row.session_hash = session_row.token_hash AND session_row.user_id = $1::bigint",
+                &[&id],
+            ).map_err(|_| database_error())?;
+        }
+        _ => return Err(usage()),
+    }
+    tx.commit().map_err(|_| database_error())?;
+    println!("Updated the stock admin role.");
+    Ok(())
+}
+
+async fn oauth_user(State(state): State<AdminState>, headers: HeaderMap) -> Result<Response, Failure> {
+    let digest = access_digest(&headers)?;
+    let user = run(state, move |client| actor(client, &digest)).await?;
+    Ok(response(json!({"id": user.get::<_, i64>(0).to_string()})))
+}
+
+async fn current_admin(State(state): State<AdminState>, headers: HeaderMap) -> Result<Response, Failure> {
+    let digest = access_digest(&headers)?;
+    let row = run(state, move |client| actor(client, &digest)).await?;
+    Ok(response(json!({"user": admin_user(&row), "pending_registration_count": 0})))
+}
+
+async fn search_users(
+    State(state): State<AdminState>,
+    headers: HeaderMap,
+    uri: Uri,
+) -> Result<Response, Failure> {
+    let digest = access_digest(&headers)?;
+    let fields = uri.query().unwrap_or_default().to_owned();
+    let result = run(state, move |client| {
+        let mut tx = client.transaction()?;
+        let requester = actor(&mut tx, &digest)?;
+        if requester.get::<_, Option<bool>>(3) != Some(true) {
+            return Err(Failure::api(StatusCode::FORBIDDEN, "MISSING_ACL", "Missing required ACL"));
+        }
+        let id: i64 = requester.get(0);
+        let search = Search::parse(&fields)?;
+        if tx.query_one(
+            "SELECT count(*) FROM rusty_fluxer_stock_admin_audit WHERE actor_id = $1
+             AND occurred_at > clock_timestamp() - INTERVAL '1 minute'",
+            &[&id],
+        )?.get::<_, i64>(0) >= 200
+        {
+            return Err(Failure::api(StatusCode::TOO_MANY_REQUESTS, "RATE_LIMITED", "Too many requests"));
+        }
+        let numeric_ids = ranked_decimal_ids(&mut tx, &search.q)?;
+        let search_total: i64 = tx.query_one(
+            "SELECT count(*) FROM rusty_fluxer_ordinary_accounts
+             WHERE strpos(username, $1) > 0 OR account_id = ANY($2)",
+            &[&search.q, &numeric_ids],
+        )?.get(0);
+        let direct_id = search.direct_account_id();
+        let matches = tx.query(
+            "WITH search_page AS (
+                 SELECT a.account_id, n.rank
+                 FROM rusty_fluxer_ordinary_accounts a
+                 LEFT JOIN unnest($5::bigint[]) WITH ORDINALITY AS n(account_id, rank)
+                    USING (account_id)
+                 WHERE n.rank IS NOT NULL OR strpos(a.username, $1) > 0
+                 ORDER BY n.rank NULLS LAST, CASE WHEN $1 = '' THEN a.account_id END,
+                          a.username, a.account_id
+                 LIMIT $2 OFFSET $3
+             ), matched_accounts AS (
+                 SELECT account_id, rank, FALSE AS added_by_id FROM search_page
+                 UNION ALL
+                 SELECT account_id, NULL, TRUE FROM rusty_fluxer_ordinary_accounts
+                 WHERE account_id = $4
+                   AND NOT EXISTS (SELECT 1 FROM search_page WHERE account_id = $4)
+             )
+             SELECT a.account_id, a.username, a.global_name, r.user_lookup,
+                    g.user_id IS NOT NULL, m.added_by_id
+             FROM matched_accounts m
+             JOIN rusty_fluxer_ordinary_accounts a USING (account_id)
+             LEFT JOIN rusty_fluxer_stock_admin_roles r USING (account_id)
+             LEFT JOIN rusty_fluxer_gateway_started_users g ON g.user_id = a.account_id
+             ORDER BY m.added_by_id DESC, m.rank NULLS LAST,
+                      CASE WHEN $1 = '' THEN a.account_id END, a.username, a.account_id",
+            &[&search.q, &search.limit, &search.offset, &direct_id, &numeric_ids],
+        )?;
+        let added_by_id = matches.first().is_some_and(|row| row.get::<_, bool>(5));
+        let total = search_total + i64::from(added_by_id);
+        let metadata = json!({
+            "selector": "search", "has_query": (!search.q.is_empty()).to_string(),
+            "limit": search.limit.to_string(), "offset": search.offset.to_string(),
+            "result_count": matches.len().to_string(), "total": total.to_string(),
+        });
+        tx.execute(
+            "INSERT INTO rusty_fluxer_stock_admin_audit (actor_id, action, metadata)
+             VALUES ($1, 'search_users', $2)",
+            &[&id, &metadata],
+        )?;
+        tx.commit()?;
+        Ok(json!({"users": matches.iter().map(admin_user).collect::<Vec<_>>(), "total": total}))
+    }).await?;
+    Ok(response(result))
+}
+
+fn ranked_decimal_ids(client: &mut impl GenericClient, query: &str) -> Result<Vec<i64>, Failure> {
+    if !(5..=19).contains(&query.len())
+        || query.starts_with('0')
+        || !query.bytes().all(|digit| digit.is_ascii_digit())
+    {
+        return Ok(Vec::new());
+    }
+
+    let lower = 10_i64.pow((query.len() - 1) as u32);
+    let upper = lower.checked_mul(10).map_or(i64::MAX, |bound| bound - 1);
+    let rows = client.query(
+        "SELECT account_id FROM rusty_fluxer_ordinary_accounts
+         WHERE account_id BETWEEN $1 AND $2 ORDER BY account_id LIMIT $3",
+        &[&lower, &upper, &(SNAPSHOT_LIMIT + 1)],
+    )?;
+    if rows.len() > SNAPSHOT_LIMIT as usize {
+        return Err(database_error().into());
+    }
+
+    let mut ranked: Vec<(usize, i64)> = rows
+        .into_iter()
+        .filter_map(|row| {
+            let id: i64 = row.get(0);
+            decimal_substitution_cost(query, &id.to_string()).map(|cost| (cost, id))
+        })
+        .collect();
+    ranked.sort_unstable();
+    Ok(ranked.into_iter().map(|(_, id)| id).collect())
+}
+
+// The stock numeric index gives substitutions in the first digit double weight.
+fn decimal_substitution_cost(query: &str, candidate: &str) -> Option<usize> {
+    if query.len() != candidate.len() || query.len() < 5 {
+        return None;
+    }
+    let budget = if query.len() < 9 { 1 } else { 2 };
+    let cost = query.bytes().zip(candidate.bytes()).enumerate()
+        .filter(|(_, (expected, actual))| expected != actual)
+        .map(|(position, _)| if position == 0 { 2 } else { 1 })
+        .sum();
+    (cost <= budget).then_some(cost)
+}
+
+struct Search {
+    q: String,
+    limit: i64,
+    offset: i64,
+}
+
+impl Search {
+    fn parse(input: &str) -> Result<Self, Failure> {
+        let invalid = || Failure::api(StatusCode::BAD_REQUEST, "INVALID_FORM_BODY", "Invalid search parameters");
+        if input.len() > 4096 {
+            return Err(invalid());
+        }
+        let (mut q, mut limit, mut offset) = (None, None, None);
+        for (field, value) in form_urlencoded::parse(input.as_bytes()) {
+            match field.as_ref() {
+                "q" if q.is_none() && (1..=1024).contains(&value.chars().count()) && !value.contains('\0') => {
+                    q = Some(value.trim().to_ascii_lowercase());
+                }
+                "limit" if limit.is_none() => {
+                    limit = Some(value.parse().ok().filter(|n| (1..=200).contains(n)).ok_or_else(invalid)?);
+                }
+                "offset" if offset.is_none() => {
+                    offset = Some(value.parse().ok().filter(|n| (0..=100_000).contains(n)).ok_or_else(invalid)?);
+                }
+                _ => return Err(invalid()),
+            }
+        }
+        Ok(Self { q: q.unwrap_or_default(), limit: limit.unwrap_or(50), offset: offset.unwrap_or(0) })
+    }
+
+    fn direct_account_id(&self) -> Option<i64> {
+        if self.offset != 0 || !self.q.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        // The pinned upstream reserves IDs 0 and 1 for synthetic users.
+        self.q.parse::<i64>().ok().filter(|id| *id > 1)
+    }
+}
+
+fn access_digest(headers: &HeaderMap) -> Result<[u8; 32], Failure> {
+    single_header(headers, header::AUTHORIZATION)
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .and_then(|token| parse_digest(token, ACCESS_PREFIX))
+        .ok_or_else(unauthorized)
+}
+
+fn actor(client: &mut impl GenericClient, digest: &[u8; 32]) -> Result<Row, Failure> {
+    let row = client.query_opt(
+        "SELECT a.account_id, a.username, a.global_name, r.user_lookup, g.user_id IS NOT NULL
+         FROM rusty_fluxer_stock_admin_grants grant_row
+         JOIN rusty_fluxer_auth_sessions session_row ON session_row.token_hash = grant_row.session_hash
+         JOIN rusty_fluxer_ordinary_accounts a ON a.account_id = session_row.user_id
+         LEFT JOIN rusty_fluxer_stock_admin_roles r USING (account_id)
+         LEFT JOIN rusty_fluxer_gateway_started_users g ON g.user_id = a.account_id
+         WHERE grant_row.access_hash = $1 AND grant_row.access_expires_at > clock_timestamp()",
+        &[&&digest[..]],
+    )?.ok_or_else(unauthorized)?;
+    if row.get::<_, Option<bool>>(3).is_none() {
+        return Err(Failure::api(StatusCode::FORBIDDEN, "MISSING_PERMISSIONS", "Missing admin access"));
+    }
+    Ok(row)
+}
+
+fn admin_user(account: &Row) -> Value {
+    let acls = match account.get::<_, Option<bool>>(3) {
+        Some(true) => &["admin:authenticate", "user:lookup"][..],
+        Some(false) => &["admin:authenticate"][..],
+        None => &[],
+    };
+    let flags = if account.get::<_, bool>(4) { "549755813888" } else { "0" };
+    let mut profile = json!({
+        "id": account.get::<_, i64>(0).to_string(),
+        "username": account.get::<_, String>(1),
+        "global_name": account.get::<_, Option<String>>(2),
+        "discriminator": 0, "bot": false, "system": false, "flags": flags,
+        "premium_flags": 0, "email_verified": false, "email_bounced": false,
+        "premium_type": 0, "profile_badges": [], "acls": acls, "traits": [],
+        "badge_ids": [], "has_totp": false, "has_password": true, "claimed": true,
+        "account_tier": "verified", "date_of_birth_required": false, "authenticator_types": [],
+    });
+    for field in [
+        "avatar", "banner", "bio", "pronouns", "accent_color", "email", "date_of_birth",
+        "locale", "premium_since", "premium_until", "premium_grace_ends_at",
+        "premium_lifetime_sequence", "temp_banned_until", "pending_deletion_at",
+        "pending_bulk_message_deletion_at", "deletion_reason_code", "deletion_public_reason",
+        "deletion_audit_log_reason", "deletion_scheduled_by", "deletion_scheduled_at",
+        "enforcement_decision_id", "last_active_at", "last_active_ip", "last_active_ip_reverse",
+        "last_active_location",
+    ] {
+        profile[field] = Value::Null;
+    }
+    profile
+}
+
+async fn run<T: Send + 'static>(
+    state: AdminState,
+    f: impl FnOnce(&mut Client) -> Result<T, Failure> + Send + 'static,
+) -> Result<T, Failure> {
+    tokio::task::spawn_blocking(move || state.storage.call(f))
+        .await
+        .map_err(|_| Failure::from(database_error()))?
+}
+
+fn response(body: Value) -> Response {
+    json_response(body.to_string().into())
+}
+
+#[derive(Debug)]
+struct Failure {
+    status: StatusCode,
+    code: &'static str,
+    message: Option<&'static str>,
+}
+
+impl Failure {
+    fn api(status: StatusCode, code: &'static str, message: &'static str) -> Self {
+        Self { status, code, message: Some(message) }
+    }
+
+    fn oauth(status: StatusCode, code: &'static str) -> Self {
+        Self { status, code, message: None }
+    }
+}
+
+impl From<postgres::Error> for Failure {
+    fn from(_: postgres::Error) -> Self {
+        database_error().into()
+    }
+}
+
+impl From<io::Error> for Failure {
+    fn from(_: io::Error) -> Self {
+        Self::api(StatusCode::SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", "Stock admin is unavailable")
+    }
+}
+
+impl IntoResponse for Failure {
+    fn into_response(self) -> Response {
+        let body = match self.message {
+            Some(message) => json!({"code": self.code, "message": message}),
+            None => json!({"error": self.code}),
+        };
+        let mut result = response(body);
+        *result.status_mut() = self.status;
+        result
+    }
+}
+
+fn database_error() -> io::Error {
+    io::Error::other("stock admin PostgreSQL operation failed")
+}
+
+fn unauthorized() -> Failure {
+    Failure::api(StatusCode::UNAUTHORIZED, "UNAUTHORIZED", "Unauthorized")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn username_lookup_validates_paging_and_literal_query_terms() {
+        let search = Search::parse("q=%20Ada_123%20&limit=25&offset=2").unwrap();
+        assert_eq!((search.q.as_str(), search.limit, search.offset), ("ada_123", 25, 2));
+        assert!(Search::parse("q=ada&q=bob").is_err());
+        assert!(Search::parse("q=ada%00").is_err());
+        assert_eq!(Search::parse("q=TARGET").unwrap().q, "target");
+        assert!(Search::parse("limit=201").is_err());
+        assert!(Search::parse("offset=100001").is_err());
+        assert!(Search::parse("email=example%40example.test").is_err());
+    }
+
+    #[test]
+    fn numeric_lookup_scores_bounded_equal_width_substitutions() {
+        let id = "123456789123456789";
+        assert_eq!(decimal_substitution_cost(id, id), Some(0));
+        assert_eq!(decimal_substitution_cost("123450789123456789", id), Some(1));
+        assert_eq!(decimal_substitution_cost("223456789123456789", id), Some(2));
+        assert_eq!(decimal_substitution_cost("123450789120456789", id), Some(2));
+        assert_eq!(decimal_substitution_cost("223450789123456789", id), None);
+        assert_eq!(decimal_substitution_cost("923450789120456789", id), None);
+        assert_eq!(decimal_substitution_cost("12345678912345678", id), None);
+        assert_eq!(decimal_substitution_cost("12340", "12345"), Some(1));
+        assert_eq!(decimal_substitution_cost("22345", "12345"), None);
+        assert_eq!(decimal_substitution_cost("1234", "1234"), None);
+    }
+
+    #[test]
+    fn direct_id_is_an_ordinary_decimal_account_on_the_first_page() {
+        let exact = Search::parse("q=%20000234%20&limit=25&offset=0").unwrap();
+        assert_eq!(exact.direct_account_id(), Some(234));
+
+        for query in ["q=0", "q=1", "q=2&offset=25", "q=9223372036854775808", "q=%2B2", "q=2a", "limit=25"] {
+            assert_eq!(Search::parse(query).unwrap().direct_account_id(), None);
+        }
+    }
+}

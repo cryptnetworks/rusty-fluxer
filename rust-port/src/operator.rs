@@ -4,6 +4,7 @@
 
 pub(crate) mod bootstrap;
 mod db;
+pub mod stock_admin;
 pub(crate) mod secrets;
 mod view;
 

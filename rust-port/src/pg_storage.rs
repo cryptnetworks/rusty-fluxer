@@ -41,6 +41,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/014_browser_recovery_kit.sql"),
     include_str!("../migrations/015_synced_preferences.sql"),
     include_str!("../migrations/016_user_connections.sql"),
+    include_str!("../migrations/017_stock_admin_users.sql"),
 ];
 
 #[derive(Clone, Copy)]

@@ -36,6 +36,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .await??;
             return Ok(());
         }
+        if command[0] == "--stock-admin-role" {
+            let path = pg_path.ok_or_else(|| {
+                input_error("set FLUXER_POSTGRES_CONFIG_FILE to the scoped operator maintenance connection file")
+            })?;
+            let config = postgres_config(Path::new(&path))?;
+            tokio::task::spawn_blocking(move || {
+                operator::stock_admin::run_cli(&mut config.connect_operator()?, &command[1..])
+            })
+            .await??;
+            return Ok(());
+        }
         if command[0] == "--ordinary-account" {
             let path = pg_path.ok_or_else(|| {
                 input_error("set FLUXER_POSTGRES_CONFIG_FILE to the scoped operator maintenance connection file")
@@ -79,6 +90,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let mut database = None;
     let mut operator_api = None;
+    let stock_admin_secret = env::var_os("FLUXER_STOCK_ADMIN_SECRET_FILE");
+    if stock_admin_secret.is_some() && pg_path.is_none() {
+        return Err(input_error("stock admin requires provisioned PostgreSQL").into());
+    }
     let mut browser_setup = None;
     match (pg_path, accounts_file, redb_path) {
         (Some(postgres), accounts, None) => {
@@ -104,14 +119,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             if let Ok(origin) = env::var("FLUXER_OPERATOR_ORIGIN") {
                 let bind = operator_bind(&origin)?;
-                operator_api = Some((
-                    TcpListener::bind(bind).await?,
-                    operator::router_with_browser_setup(
-                        storage.clone(),
-                        &origin,
-                        browser_setup.clone(),
-                    )?,
-                ));
+                let mut routes = operator::router_with_browser_setup(
+                    storage.clone(),
+                    &origin,
+                    browser_setup.clone(),
+                )?;
+                if let Some(path) = stock_admin_secret {
+                    if browser_setup.is_none() {
+                        return Err(input_error("stock admin requires provisioned accounts").into());
+                    }
+                    routes = routes.merge(operator::stock_admin::router(
+                        storage.clone(), &origin, Path::new(&path),
+                    )?);
+                }
+                operator_api = Some((TcpListener::bind(bind).await?, routes));
+            } else if stock_admin_secret.is_some() {
+                return Err(input_error("stock admin requires the private operator listener").into());
             }
             let auth_document = browser_setup
                 .as_ref()
