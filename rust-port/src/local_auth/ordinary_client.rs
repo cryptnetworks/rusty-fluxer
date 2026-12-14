@@ -86,6 +86,7 @@ pub(super) fn provisioned_account(
         password_hash: RwLock::new(row.password_phc.clone()),
         profile: RwLock::new(ProfileSnapshot::new(&profile)?),
         profile_writes: Mutex::new(VecDeque::new()),
+        report_attempts: Mutex::new(VecDeque::new()),
         started_gateway: AtomicBool::new(false),
         gateway_ready: Some(ready),
     })
@@ -181,6 +182,10 @@ fn empty_ready(settings: &Value) -> Value {
 pub(super) fn router(auth: Arc<LocalAuth>) -> Router {
     let mut app = Router::new();
     for prefix in ["", "/v1"] {
+        if auth.browser_setup.is_some() && std::env::var_os("FLUXER_STOCK_ADMIN_SECRET_FILE").is_some() && std::env::var("FLUXER_PROFILE_REPORTS").as_deref() == Ok("1") {
+            app = app.route(&format!("{prefix}/reports/flows/user"), get(super::report_intake::flow).options(preflight))
+                .route(&format!("{prefix}/reports/flows/user/submissions"), post(super::report_intake::submit).options(preflight));
+        }
         let mut settings = get(settings).options(preflight);
         if auth.dms.is_some() {
             settings = settings

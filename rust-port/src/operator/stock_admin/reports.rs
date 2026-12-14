@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Scoped report reads and decisions. Intake and account sanctions remain unsupported.
+//! Scoped report reads and decisions. Account sanctions remain unsupported.
 pub(super) mod detail;
 pub(super) mod resolution;
 mod grouping;
 mod catalog;
+pub(crate) fn profile_reason(key: &str) -> Option<(&'static str, &'static str)> {
+    catalog::REASONS.iter().find(|r| r.key == key && !r.highest_priority).map(|r| (r.label, r.legacy_category_user))
+}
 use super::{AdminState, Failure, access_digest, actor, check_read_quota, response, run};
 use axum::{extract::State, http::{HeaderMap, StatusCode, Uri}, response::Response};
 use postgres::GenericClient;
