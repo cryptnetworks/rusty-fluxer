@@ -16,6 +16,8 @@ mod local_dm_api;
 mod local_guild_api;
 mod local_guilds;
 mod message_search;
+mod passwords;
+mod password_upgrades;
 pub mod operator;
 pub mod ordinary_accounts;
 pub mod pg_storage;

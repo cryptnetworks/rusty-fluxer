@@ -4,7 +4,7 @@ use crate::pg_storage::PgStorage;
 use postgres::GenericClient;
 use std::io;
 
-use super::secrets::{SESSION_PREFIX, SecretDigest, issued_secret, verify_password};
+use super::secrets::{SESSION_PREFIX, SecretDigest, issued_secret};
 
 pub(super) const SESSION_TTL_SECONDS: i32 = 900;
 pub(super) const LOGIN_RETRY_SECONDS: u32 = 60;
@@ -78,24 +78,29 @@ pub(super) fn sign_in(
     };
     let phc = owner.as_ref().map_or(dummy_phc, |(_, phc)| phc.as_str());
     // Password verification belongs outside the leased PostgreSQL connection worker.
-    let verified = verify_password(phc, password);
+    let verified = crate::passwords::verify_and_rehash(phc, password)?;
     let Some((owner_name, verified_phc)) =
-        owner.filter(|(expected, _)| verified && expected == username)
+        owner.filter(|(expected, _)| verified.is_some() && expected == username)
     else {
         storage.call(|client| audit(client, "sign_in_failed"))?;
         return Ok(SignIn::Denied);
     };
 
+    let replacement=verified.and_then(|verified|verified.replacement);
     let (token, digest) = issued_secret(SESSION_PREFIX)?;
     let issued = storage.call(move |client| {
         let mut tx = client.transaction().map_err(|_| database_error())?;
         // Password recovery uses the same leased connection. Recheck under that
         // lease before minting a cookie so a verified old password cannot race a reset.
-        let unchanged: bool = tx.query_one(
+        let unchanged: bool = if let Some(replacement)=replacement {
+            tx.query_one("SELECT rusty_fluxer_rehash_operator($1,$2,$3)",
+                &[&owner_name,&verified_phc,&replacement])
+                .and_then(|row|row.try_get(0)).map_err(|_|database_error())?
+        } else { tx.query_one(
             "SELECT EXISTS (SELECT FROM rusty_fluxer_operator_owner
              WHERE singleton AND username = $1 AND password_phc = $2)",
             &[&owner_name, &verified_phc],
-        ).and_then(|row| row.try_get(0)).map_err(|_| database_error())?;
+        ).and_then(|row| row.try_get(0)).map_err(|_| database_error())? };
         if !unchanged {
             audit(&mut tx, "sign_in_failed")?;
             tx.commit().map_err(|_| database_error())?;

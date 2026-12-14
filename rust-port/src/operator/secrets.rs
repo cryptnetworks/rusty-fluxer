@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use argon2::{
-    Argon2,
-    password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash},
-};
+pub(crate) use crate::passwords::hash as password_hash;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use ctutils::CtEq;
 use sha2::{Digest, Sha256};
@@ -41,21 +38,6 @@ fn digest(prefix: &str, random: &[u8; 32]) -> SecretDigest {
     hasher.update(prefix.as_bytes());
     hasher.update(random);
     hasher.finalize().into()
-}
-
-pub(crate) fn password_hash(password: &[u8]) -> io::Result<String> {
-    let mut salt = [0_u8; 16];
-    getrandom::fill(&mut salt)
-        .map_err(|_| io::Error::other("could not generate an operator password salt"))?;
-    Argon2::default()
-        .hash_password_with_salt(password, &salt)
-        .map(|hash| hash.to_string())
-        .map_err(|_| io::Error::other("could not hash the operator password"))
-}
-
-pub(super) fn verify_password(phc: &str, password: &[u8]) -> bool {
-    PasswordHash::new(phc)
-        .is_ok_and(|hash| Argon2::default().verify_password(password, &hash).is_ok())
 }
 
 pub(crate) fn valid_password(password: &[u8]) -> bool {

@@ -10,10 +10,6 @@ use crate::{
     operator::secrets::password_hash,
     pg_storage::{PgStorage, Storage},
 };
-use argon2::{
-    Argon2,
-    password_hash::{PasswordVerifier, phc::PasswordHash},
-};
 use axum::{
     Extension, Router,
     body::Bytes,
@@ -146,11 +142,7 @@ fn login_name(input: &str) -> Option<String> {
 }
 
 fn verify_password(phc: &str, password: &str) -> bool {
-    PasswordHash::new(phc).is_ok_and(|hash| {
-        Argon2::default()
-            .verify_password(password.as_bytes(), &hash)
-            .is_ok()
-    })
+    crate::passwords::verify(phc,password.as_bytes())
 }
 
 fn normalize_password(password: &str) -> Option<String> {

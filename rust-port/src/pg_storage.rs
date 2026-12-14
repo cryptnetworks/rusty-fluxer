@@ -43,6 +43,13 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/016_user_connections.sql"),
     include_str!("../migrations/017_stock_admin_users.sql"),
     include_str!("../migrations/018_stock_admin_guilds.sql"),
+    include_str!("../migrations/019_password_rehash.sql"),
+    include_str!("../migrations/020_stock_admin_user_detail.sql"),
+    include_str!("../migrations/021_stock_admin_reports.sql"),
+    include_str!("../migrations/022_time_format.sql"),
+    include_str!("../migrations/023_report_groups_audit.sql"),
+    include_str!("../migrations/024_report_reasons_audit.sql"),
+    include_str!("../migrations/025_canonical_admin_audit.sql"),
 ];
 
 #[derive(Clone, Copy)]

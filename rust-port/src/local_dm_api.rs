@@ -198,6 +198,7 @@ pub(crate) fn settings_value(
 
 struct SettingsPatch {
     friend_flags: Option<u8>,
+    time_format: Option<u8>,
     snapshot: Option<Result<Vec<u8>, SnapshotError>>,
     base_hash: Option<[u8; 32]>,
 }
@@ -209,11 +210,11 @@ impl SettingsPatch {
         if fields.keys().any(|key| {
             !matches!(
                 key.as_str(),
-                "friend_source_flags" | "synced_preferences" | "synced_preferences_base_hash"
+                "friend_source_flags" | "time_format" | "synced_preferences" | "synced_preferences_base_hash"
             )
         }) {
             return Err(unsupported(
-                "This settings update supports friend request privacy and synced preferences.",
+                "This settings update supports friend request privacy, time format and synced preferences.",
             ));
         }
         let friend_flags = fields
@@ -228,6 +229,19 @@ impl SettingsPatch {
                         "INVALID_INPUT_TYPE",
                         "Expected friend request flags from 0 to 7.",
                     ))
+            })
+            .transpose()?;
+        let time_format = fields
+            .get("time_format")
+            .map(|value| match value.as_f64() {
+                Some(0.0) => Ok(0),
+                Some(1.0) => Ok(1),
+                Some(2.0) => Ok(2),
+                _ => Err(DmError::Form(
+                    "time_format",
+                    "INVALID_INPUT_TYPE",
+                    "Expected one of [0, 1, 2].",
+                )),
             })
             .transpose()?;
         let base_hash = fields
@@ -260,6 +274,7 @@ impl SettingsPatch {
         };
         Ok(Self {
             friend_flags,
+            time_format,
             snapshot,
             base_hash,
         })
@@ -507,6 +522,7 @@ fn handle(
                 patch.friend_flags,
                 patch.snapshot,
                 patch.base_hash,
+                patch.time_format,
             )
             .map_err(preferences_error)?;
             synced_preferences::project(&mut wire, &preferences);
@@ -830,6 +846,27 @@ mod settings_tests {
         assert_eq!(replacement.snapshot, Some(Ok(vec![0x90, 0x05, 0x01])));
         let clear = SettingsPatch::parse(br#"{"synced_preferences":null}"#).unwrap();
         assert_eq!(clear.snapshot, Some(Ok(Vec::new())));
+    }
+
+    #[test]
+    fn time_format_matches_pinned_numeric_enum_and_omission() {
+        for (body, expected) in [
+            (r#"{"time_format":0}"#, Some(0)),
+            (r#"{"time_format":1.0}"#, Some(1)),
+            (r#"{"time_format":2}"#, Some(2)),
+            (r#"{"friend_source_flags":0}"#, None),
+        ] {
+            let patch = SettingsPatch::parse(body.as_bytes()).unwrap();
+            assert_eq!(patch.time_format, expected);
+            assert!(patch.snapshot.is_none());
+        }
+        for value in ["null", "true", r#""2""#, "-1", "3", "1.5"] {
+            let body = format!(r#"{{"time_format":{value}}}"#);
+            assert!(matches!(
+                SettingsPatch::parse(body.as_bytes()),
+                Err(DmError::Form("time_format", "INVALID_INPUT_TYPE", _)),
+            ));
+        }
     }
 
     #[test]

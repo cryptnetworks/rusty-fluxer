@@ -845,6 +845,7 @@ mod tests {
 
         let storage_settings = Preferences {
             friend_flags: 0,
+            time_format: 2,
             snapshot: Some(vec![0x90, 0x05, 0x01]),
         };
         project_direct_ready(
@@ -865,7 +866,7 @@ mod tests {
         );
         assert_eq!(
             ready["user_settings"],
-            json!({"friend_source_flags": 0, "status": "online", "synced_preferences": "kAUB"})
+            json!({"friend_source_flags": 0, "time_format": 2, "status": "online", "synced_preferences": "kAUB"})
         );
     }
 }

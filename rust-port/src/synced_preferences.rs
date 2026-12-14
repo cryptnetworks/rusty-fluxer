@@ -91,6 +91,7 @@ pub(crate) fn parse_base_hash(hex: &str) -> Option<[u8; 32]> {
 
 pub(crate) fn project(wire: &mut Value, preferences: &storage::Preferences) {
     wire["friend_source_flags"] = preferences.friend_flags.into();
+    wire["time_format"] = preferences.time_format.into();
     wire["synced_preferences"] = STANDARD
         .encode(preferences.snapshot.as_deref().unwrap_or_default())
         .into();

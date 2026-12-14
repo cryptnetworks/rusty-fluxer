@@ -2,14 +2,16 @@
 
 //! The pinned stock admin's private authorization and Users lookup surface.
 
+mod audit;
 mod guilds;
 mod oauth;
+mod reports;
 
 use super::{Origin, boundary, secrets::parse_digest, single_header};
 use crate::{invalid_data, json_response, ordinary_accounts::SNAPSHOT_LIMIT, pg_storage::PgStorage};
 use axum::{
     Router,
-    extract::{DefaultBodyLimit, State},
+    extract::{DefaultBodyLimit, Path as RoutePath, State},
     http::{HeaderMap, StatusCode, Uri, header},
     middleware,
     response::{IntoResponse, Response},
@@ -65,6 +67,12 @@ pub fn router(storage: PgStorage, expected_origin: &str, secret_path: &Path) -> 
         .route("/users/@me", get(oauth_user))
         .route("/admin/users/@me", get(current_admin))
         .route("/admin/users", get(search_users))
+        .route("/admin/audit-logs", get(audit::list))
+        .route("/admin/audit-logs/{log_id}", get(audit::get))
+        .route("/admin/users/{user_id}", get(lookup_user))
+        .route("/admin/reports", get(reports::search))
+        .route("/admin/report-groups", get(reports::groups))
+        .route("/admin/report-reasons", get(reports::reasons))
         .route("/admin/guilds", get(guilds::search))
         .route("/admin/guilds/{guild_id}", get(guilds::lookup));
     Ok(Router::new()
@@ -75,7 +83,7 @@ pub fn router(storage: PgStorage, expected_origin: &str, secret_path: &Path) -> 
 }
 
 pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
-    let usage = || invalid_data("use --stock-admin-role grant-lookup|grant-guild-lookup|grant-authenticate|revoke <username>");
+    let usage = || invalid_data("use --stock-admin-role grant-lookup|grant-guild-lookup|grant-report-view|grant-audit-view|grant-authenticate|revoke <username>");
     let [action, username] = args else {
         return Err(usage());
     };
@@ -88,12 +96,12 @@ pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
         .ok_or_else(|| invalid_data("unknown ordinary account for stock admin role"))?
         .get(0);
     match action {
-        "grant-lookup" | "grant-guild-lookup" | "grant-authenticate" => {
+        "grant-lookup" | "grant-guild-lookup" | "grant-report-view" | "grant-audit-view" | "grant-authenticate" => {
             tx.execute(
-                "INSERT INTO rusty_fluxer_stock_admin_roles (account_id, user_lookup, guild_lookup) VALUES ($1, $2, $3)
+                "INSERT INTO rusty_fluxer_stock_admin_roles (account_id, user_lookup, guild_lookup, report_view, audit_log_view) VALUES ($1, $2, $3, $4, $5)
                  ON CONFLICT (account_id) DO UPDATE
-                    SET user_lookup = EXCLUDED.user_lookup, guild_lookup = EXCLUDED.guild_lookup",
-                &[&id, &(action == "grant-lookup"), &(action == "grant-guild-lookup")],
+                    SET user_lookup = EXCLUDED.user_lookup, guild_lookup = EXCLUDED.guild_lookup, report_view = EXCLUDED.report_view, audit_log_view = EXCLUDED.audit_log_view",
+                &[&id, &(action == "grant-lookup"), &(action == "grant-guild-lookup"), &(action == "grant-report-view"), &(action == "grant-audit-view")],
             ).map_err(|_| database_error())?;
         }
         "revoke" => {
@@ -134,18 +142,14 @@ async fn search_users(
     let fields = uri.query().unwrap_or_default().to_owned();
     let result = run(state, move |client| {
         let mut tx = client.transaction()?;
-        let requester = actor(&mut tx, &digest)?;
-        if requester.get::<_, Option<bool>>(3) != Some(true) {
-            return Err(Failure::api(StatusCode::FORBIDDEN, "MISSING_ACL", "Missing required ACL"));
-        }
-        let id: i64 = requester.get(0);
+        let id = authorized_user_lookup(&mut tx, &digest)?;
         let search = Search::parse(&fields)?;
         check_read_quota(&mut tx, id)?;
-        let numeric_ids = ranked_decimal_ids(&mut tx, &search.q)?;
+        let ranked_ids = ranked_lookup_ids(&mut tx, &search.q)?;
         let search_total: i64 = tx.query_one(
             "SELECT count(*) FROM rusty_fluxer_ordinary_accounts
              WHERE strpos(username, $1) > 0 OR account_id = ANY($2)",
-            &[&search.q, &numeric_ids],
+            &[&search.q, &ranked_ids],
         )?.get(0);
         let direct_id = search.direct_account_id();
         let matches = tx.query(
@@ -166,16 +170,16 @@ async fn search_users(
                    AND NOT EXISTS (SELECT 1 FROM search_page WHERE account_id = $4)
              )
              SELECT a.account_id, a.username, a.global_name, r.user_lookup,
-                    g.user_id IS NOT NULL, r.guild_lookup, m.added_by_id
+                    g.user_id IS NOT NULL, r.guild_lookup, r.report_view, m.added_by_id, r.audit_log_view
              FROM matched_accounts m
              JOIN rusty_fluxer_ordinary_accounts a USING (account_id)
              LEFT JOIN rusty_fluxer_stock_admin_roles r USING (account_id)
              LEFT JOIN rusty_fluxer_gateway_started_users g ON g.user_id = a.account_id
              ORDER BY m.added_by_id DESC, m.rank NULLS LAST,
                       CASE WHEN $1 = '' THEN a.account_id END, a.username, a.account_id",
-            &[&search.q, &search.limit, &search.offset, &direct_id, &numeric_ids],
+            &[&search.q, &search.limit, &search.offset, &direct_id, &ranked_ids],
         )?;
-        let added_by_id = matches.first().is_some_and(|row| row.get::<_, bool>(6));
+        let added_by_id = matches.first().is_some_and(|row| row.get::<_, bool>(7));
         let total = search_total + i64::from(added_by_id);
         let metadata = json!({
             "selector": "search", "has_query": (!search.q.is_empty()).to_string(),
@@ -191,6 +195,101 @@ async fn search_users(
         Ok(json!({"users": matches.iter().map(admin_user).collect::<Vec<_>>(), "total": total}))
     }).await?;
     Ok(response(result))
+}
+
+fn authorized_user_lookup(client: &mut impl GenericClient, digest: &[u8; 32]) -> Result<i64, Failure> {
+    let requester = actor(client, digest)?;
+    if requester.get::<_, Option<bool>>(3) != Some(true) {
+        return Err(Failure::api(StatusCode::FORBIDDEN, "MISSING_ACL", "Missing required ACL"));
+    }
+    Ok(requester.get(0))
+}
+
+fn requested_user_id(value: &str) -> Result<i64, Failure> {
+    value.bytes().all(|byte| byte.is_ascii_digit())
+        .then(|| value.parse::<i64>().ok())
+        .flatten()
+        .filter(|id| *id > 0)
+        .ok_or_else(|| Failure::api(StatusCode::BAD_REQUEST, "INVALID_FORM_BODY", "Expected an exact user ID"))
+}
+
+async fn lookup_user(
+    State(state): State<AdminState>,
+    headers: HeaderMap,
+    RoutePath(user_id): RoutePath<String>,
+) -> Result<Response, Failure> {
+    let digest = access_digest(&headers)?;
+    let result = run(state, move |client| {
+        let mut tx = client.transaction()?;
+        let actor_id = authorized_user_lookup(&mut tx, &digest)?;
+        let requested_id = requested_user_id(&user_id)?;
+        check_read_quota(&mut tx, actor_id)?;
+        let user = tx.query_opt(
+            "SELECT a.account_id, a.username, a.global_name, r.user_lookup,
+                    g.user_id IS NOT NULL, r.guild_lookup, r.report_view, r.audit_log_view
+             FROM rusty_fluxer_ordinary_accounts a
+             LEFT JOIN rusty_fluxer_stock_admin_roles r USING (account_id)
+             LEFT JOIN rusty_fluxer_gateway_started_users g ON g.user_id = a.account_id
+             WHERE a.account_id = $1",
+            &[&requested_id],
+        )?;
+        // The scoped read records its actor and outcome, never credentials or criteria.
+        let metadata = json!({"selector":"id","found":user.is_some()});
+        tx.execute(
+            "INSERT INTO rusty_fluxer_stock_admin_audit (actor_id, action, metadata)
+             VALUES ($1, 'get_user', $2)",
+            &[&actor_id, &metadata],
+        )?;
+        audit::record_user(&mut tx, actor_id, requested_id, user.is_some())?;
+        let users = user.iter().map(admin_user).collect::<Vec<_>>();
+        tx.commit()?;
+        Ok(json!({"users": users}))
+    }).await?;
+    Ok(response(result))
+}
+
+// The pinned Users index defaults to trailing-query-term relaxation. This bounded
+// username path covers ASCII token queries; numeric substitution ranking stays separate.
+fn ranked_lookup_ids(client: &mut impl GenericClient, query: &str) -> Result<Vec<i64>, Failure> {
+    if query.bytes().all(|byte| byte.is_ascii_digit()) {
+        return ranked_decimal_ids(client, query);
+    }
+    if !query.is_ascii() {
+        return Ok(Vec::new());
+    }
+    let terms: Vec<_> = query.split(|ch: char| !ch.is_ascii_alphanumeric())
+        .filter(|term| !term.is_empty()).collect();
+    if terms.len() < 2 {
+        return Ok(Vec::new());
+    }
+    let rows = client.query(
+        "SELECT account_id, username FROM rusty_fluxer_ordinary_accounts
+         ORDER BY account_id LIMIT $1",
+        &[&(SNAPSHOT_LIMIT + 1)],
+    )?;
+    if rows.len() > SNAPSHOT_LIMIT as usize {
+        return Err(database_error().into());
+    }
+    let mut ranked: Vec<_> = rows.iter().filter_map(|row| {
+        let score = username_match_score(&terms, row.get::<_, &str>(1));
+        (score > 0).then(|| (std::cmp::Reverse(score), row.get::<_, i64>(0)))
+    }).collect();
+    ranked.sort_unstable();
+    Ok(ranked.into_iter().map(|(_, id)| id).collect())
+}
+
+fn username_match_score(query: &[&str], username: &str) -> usize {
+    let words: Vec<_> = username.split(|ch: char| !ch.is_ascii_alphanumeric())
+        .filter(|word| !word.is_empty()).collect();
+    let mut score = 0;
+    for (index, term) in query.iter().copied().enumerate() {
+        let matched = words.iter().copied().any(|word| {
+            if index + 1 == query.len() { word.starts_with(term) } else { word == term }
+        });
+        if !matched { break; }
+        score += 1;
+    }
+    score
 }
 
 fn ranked_decimal_ids(client: &mut impl GenericClient, query: &str) -> Result<Vec<i64>, Failure> {
@@ -284,7 +383,7 @@ fn access_digest(headers: &HeaderMap) -> Result<[u8; 32], Failure> {
 
 fn actor(client: &mut impl GenericClient, digest: &[u8; 32]) -> Result<Row, Failure> {
     let row = client.query_opt(
-        "SELECT a.account_id, a.username, a.global_name, r.user_lookup, g.user_id IS NOT NULL, r.guild_lookup
+        "SELECT a.account_id, a.username, a.global_name, r.user_lookup, g.user_id IS NOT NULL, r.guild_lookup, r.report_view, r.audit_log_view
          FROM rusty_fluxer_stock_admin_grants grant_row
          JOIN rusty_fluxer_auth_sessions session_row ON session_row.token_hash = grant_row.session_hash
          JOIN rusty_fluxer_ordinary_accounts a ON a.account_id = session_row.user_id
@@ -311,18 +410,20 @@ fn check_read_quota(client: &mut impl GenericClient, id: i64) -> Result<(), Fail
     Ok(())
 }
 
-fn role_acls(users: Option<bool>, guilds: Option<bool>) -> Vec<&'static str> {
+fn role_acls(users: Option<bool>, guilds: Option<bool>, reports: Option<bool>, audit: Option<bool>) -> Vec<&'static str> {
     let mut acls = Vec::new();
     if users.is_some() {
         acls.push("admin:authenticate");
         if users == Some(true) { acls.push("user:lookup"); }
         if guilds == Some(true) { acls.push("guild:lookup"); }
+        if reports == Some(true) { acls.push("report:view"); }
+        if audit == Some(true) { acls.push("audit_log:view"); }
     }
     acls
 }
 
 fn admin_user(account: &Row) -> Value {
-    let acls = role_acls(account.get(3), account.get(5));
+    let acls = role_acls(account.get(3), account.get(5), account.get(6), account.get("audit_log_view"));
     let flags = if account.get::<_, bool>(4) { "549755813888" } else { "0" };
     let mut profile = json!({
         "id": account.get::<_, i64>(0).to_string(),
@@ -415,6 +516,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn audit_view_is_explicit_and_does_not_grant_user_lookup() {
+        assert_eq!(role_acls(Some(false),Some(false),Some(false),Some(true)), vec!["admin:authenticate","audit_log:view"]);
+        assert!(role_acls(None,None,None,Some(true)).is_empty());
+        assert_eq!(role_acls(Some(true),Some(false),Some(false),Some(false)), vec!["admin:authenticate","user:lookup"]);
+    }
+
+    #[test]
+    fn exact_user_lookup_accepts_only_positive_decimal_ids() {
+        assert!(requested_user_id("9007199254740993").is_ok_and(|id| id == 9007199254740993));
+        for value in ["", "0", "ordinary-user"] { assert!(requested_user_id(value).is_err()); }
+    }
+
+    #[test]
     fn username_lookup_validates_paging_and_literal_query_terms() {
         let search = Search::parse("q=%20Ada_123%20&limit=25&offset=2").unwrap();
         assert_eq!((search.q.as_str(), search.limit, search.offset), ("ada_123", 25, 2));
@@ -424,6 +538,18 @@ mod tests {
         assert!(Search::parse("limit=201").is_err());
         assert!(Search::parse("offset=100001").is_err());
         assert!(Search::parse("email=example%40example.test").is_err());
+    }
+
+    #[test]
+    fn username_tokens_rank_full_match_before_trailing_term_fallback() {
+        let query = ["local", "admin", "target"];
+        assert_eq!(username_match_score(&query, "local_admin_target"), 3);
+        assert_eq!(username_match_score(&query, "local_admin_owner"), 2);
+        assert_eq!(username_match_score(&query, "local_admin_allowed"), 2);
+        assert_eq!(username_match_score(&query, "local_admin_lower"), 2);
+        assert_eq!(username_match_score(&query, "another_account"), 0);
+        assert_eq!(username_match_score(&["local", "admin", "tar"], "local_admin_target"), 3);
+        assert_eq!(username_match_score(&["local", "ad", "target"], "local_admin_target"), 1);
     }
 
     #[test]

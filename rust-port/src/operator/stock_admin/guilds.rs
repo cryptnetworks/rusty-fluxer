@@ -328,13 +328,13 @@ mod tests {
         assert_eq!(result["owner_username"], Value::Null);
         assert!(result.get("channels").is_none());
         assert_eq!(
-            super::super::role_acls(Some(true), Some(false)),
+            super::super::role_acls(Some(true), Some(false), Some(false), None),
             ["admin:authenticate", "user:lookup"]
         );
         assert_eq!(
-            super::super::role_acls(Some(false), Some(true)),
+            super::super::role_acls(Some(false), Some(true), Some(false), None),
             ["admin:authenticate", "guild:lookup"]
         );
-        assert!(super::super::role_acls(None, None).is_empty());
+        assert!(super::super::role_acls(None, None, None, None).is_empty());
     }
 }

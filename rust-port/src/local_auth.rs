@@ -18,10 +18,6 @@ use crate::{
     synced_preferences::storage::{self as preferences_storage, Preferences},
     user_connections,
 };
-use argon2::{
-    Argon2,
-    password_hash::{PasswordVerifier, phc::PasswordHash},
-};
 use axum::{
     Extension, Router,
     body::Bytes,
@@ -395,6 +391,13 @@ fn router_with_store(
             .any(|account| account.gateway_ready.is_some());
     let sessions = open_sessions()?;
     let storage = sessions.backend();
+    for account in by_id.values() {
+        let source=account.password_hash.read()
+            .map_err(|_|io::Error::other("Account credentials are unavailable"))?.clone();
+        if let Some(upgraded)=crate::password_upgrades::restore(storage,account.id,&source)? {
+            *account.password_hash.write().map_err(|_|io::Error::other("Account credentials are unavailable"))?=upgraded;
+        }
+    }
     let enable_dms = provisioned && matches!(storage, Storage::Postgres(_));
     let attachments = match (attachment_config, storage) {
         (Some(config), Storage::Postgres(database)) if provisioned => Some(
@@ -564,24 +567,7 @@ fn fixture_accounts(
 }
 
 fn supported_hash(hash: &str) -> bool {
-    let prefix = "$argon2id$v=19$";
-    let Some((parameters, _)) = hash
-        .strip_prefix(prefix)
-        .and_then(|hash| hash.split_once('$'))
-    else {
-        return false;
-    };
-    let mut pairs = parameters.split(',');
-    for (name, max) in [("m=", 131_072), ("t=", 10), ("p=", 8)] {
-        let value = pairs
-            .next()
-            .and_then(|pair| pair.strip_prefix(name))
-            .and_then(|value| value.parse::<u32>().ok());
-        if !value.is_some_and(|value| (1..=max).contains(&value)) {
-            return false;
-        }
-    }
-    pairs.next().is_none() && PasswordHash::new(hash).is_ok()
+    crate::passwords::supported(hash)
 }
 
 pub(crate) fn valid_username(value: &str) -> bool {
@@ -775,16 +761,22 @@ async fn perform_login(
         let _permit = permit;
         let phc = account.as_ref()
             .and_then(|account| account.password_hash.read().ok().map(|hash| hash.clone()));
-        let verified = PasswordHash::new(phc.as_deref().unwrap_or(DUMMY_HASH)).is_ok_and(|hash| {
-            Argon2::default()
-                .verify_password(password.as_bytes(), &hash)
-                .is_ok()
-        });
-        if let (true, Some(account)) = (verified, account) {
+        let verified = match (&account,&phc) {
+            (Some(_),Some(phc)) => crate::passwords::verify_and_rehash(phc,password.as_bytes())?,
+            _ => { crate::passwords::verify(DUMMY_HASH,password.as_bytes()); None }
+        };
+        if let (Some(verified), Some(account)) = (verified, account) {
             let _changes = auth.credential_writes.lock()
                 .map_err(|_| io::Error::other("Account credentials are unavailable"))?;
             if phc.as_ref().is_none_or(|previous| account.password_hash.read().map_or(true, |hash| *hash != *previous)) {
                 return Ok(None);
+            }
+            if let Some(replacement)=verified.replacement {
+                if !crate::password_upgrades::replace(auth.sessions.backend(),account.id,
+                    phc.as_deref().ok_or_else(||io::Error::other("Account credentials are unavailable"))?,&replacement)? {
+                    return Ok(None);
+                }
+                *account.password_hash.write().map_err(|_|io::Error::other("Account credentials are unavailable"))?=replacement;
             }
             metadata.last_used_ms = timestamp_ms()?;
             let token = auth.sessions.issue_with_metadata(account.id, Some(&metadata))?;
@@ -1062,7 +1054,7 @@ pub(crate) fn unavailable() -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use argon2::{Algorithm, Params, Version, password_hash::PasswordHasher as _};
+    use argon2::{Algorithm, Argon2, Params, Version, password_hash::PasswordHasher as _};
     use axum::{
         body::{Body, to_bytes},
         http::{Method, Request},
@@ -1327,4 +1319,45 @@ mod tests {
             .is_err()
         );
     }
+    #[tokio::test]
+    async fn verified_legacy_login_rehashes_without_reset_and_survives_reopen() {
+        let mut nonce=[0u8;16];getrandom::fill(&mut nonce).unwrap();
+        let path=std::env::temp_dir().join(format!("rusty-legacy-login-{:032x}.redb",u128::from_ne_bytes(nonce)));
+        let fixture=accounts().to_string();
+        let source_hash=serde_json::from_str::<Value>(&fixture).unwrap()[0]["password_hash"].as_str().unwrap().to_owned();
+        let disc=discovery().to_string();
+        {
+            let app=router(fixture.as_bytes(),disc.as_bytes(),&path,None).unwrap();
+            let denied=request(&app,Method::POST,"/v1/auth/login",None,
+                Body::from(json!({"login":"paritytester","password":"incorrect synthetic password"}).to_string())).await;
+            assert_eq!(denied.status(),StatusCode::BAD_REQUEST);
+        }
+        {
+            let store=SessionStore::open(&path).unwrap();
+            assert!(crate::password_upgrades::restore(store.backend(),9007199254740993,&source_hash).unwrap().is_none());
+        }
+        let token;
+        {
+            let app=router(fixture.as_bytes(),disc.as_bytes(),&path,None).unwrap();
+            let logged=request(&app,Method::POST,"/v1/auth/login",None,
+                Body::from(json!({"login":"paritytester","password":PASSWORD}).to_string())).await;
+            assert_eq!(logged.status(),StatusCode::OK);
+            let body:Value=serde_json::from_slice(&to_bytes(logged.into_body(),10000).await.unwrap()).unwrap();
+            token=body["token"].as_str().unwrap().to_owned();
+        }
+        {
+            let store=SessionStore::open(&path).unwrap();
+            let upgraded=crate::password_upgrades::restore(store.backend(),9007199254740993,&source_hash).unwrap().unwrap();
+            assert!(crate::passwords::verify_and_rehash(&upgraded,PASSWORD.as_bytes()).unwrap().unwrap().replacement.is_none());
+        }
+        {
+            let app=router(fixture.as_bytes(),disc.as_bytes(),&path,None).unwrap();
+            assert_eq!(request(&app,Method::GET,"/v1/users/@me",Some(&token),Body::empty()).await.status(),StatusCode::OK);
+            let logged=request(&app,Method::POST,"/v1/auth/login",None,
+                Body::from(json!({"login":"paritytester","password":PASSWORD}).to_string())).await;
+            assert_eq!(logged.status(),StatusCode::OK);
+        }
+        std::fs::remove_file(path).unwrap();
+    }
+
 }
