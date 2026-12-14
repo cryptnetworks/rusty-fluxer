@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "status": "source-only-native-packaging-unqualified",
+  "stockSource": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+  "renderer": "2026.1211.2433",
+  "imageIndex": "sha256:0b56b6de6950e15b2dfcdbebd2bc6312dbfe0c0fa3ce492b47d710024482ff08",
+  "imageManifestAmd64": "sha256:cdfcb4a4fb51c71daf330042f9b2d7a30a614f02bfbc45a946575fa7147ed181",
+  "imageConfig": "sha256:4c52d7a100e8b9864c4a3beb36397263d89ec839fbad0595042828f011658665",
+  "binarySha256": "60f465ae725f759e4c8f96e226c7680e055dae12a1838651c375ca886e7693c3",
+  "platform": "linux/amd64",
+  "entrypoint": [
+    "/usr/local/bin/fluxer-admin"
+  ],
+  "command": [],
+  "user": "65532:65532",
+  "profile": "native-admin-unqualified",
+  "secretFileEnvironment": {
+    "FLUXER_ADMIN_SECRET_KEY_BASE_FILE": "/run/secrets/cookie_secret",
+    "FLUXER_ADMIN_OAUTH_CLIENT_SECRET_FILE": "/run/secrets/oauth_secret"
+  },
+  "priorQualificationRecordSha256": "d710f434a209c4e6a569df4232e6c11afa842618fb79357883e16211e47395e3",
+  "priorQualificationScope": "native artifact/fixture only; does not test this new generator mode",
+  "stockConfigSource": {
+    "path": "fluxer_admin/src/config/mod.rs",
+    "sha256": "d763f8f884e2a089eed3409d9dae74c2845a3da8f89b4ccaf30bfc813679dc1c",
+    "gitBlob": "ba88025db000e13341cc0a5698c2040901a2c42d"
+  },
+  "nativeArm64Image": null,
+  "newNativeRuntimeTested": false,
+  "wholeImageReleaseSecurity": "blocked; prior embedded-language coverage and other gaps remain",
+  "publicArtifactDownload": null,
+  "fileSecretSource": {
+    "path": "fluxer_common/src/config.rs",
+    "sha256": "dc1b68095d4ec0633cc799ab00c31772f797124ab10fad5eb779e8b5ffb32e09",
+    "gitBlob": "62e1a327997886a795f1cd6f96b13a5c62350bc5"
+  },
+  "priorRuntimeRecipeSha256": "29a1af9e343bad212fb365cc1bc8a0b4309722dcbf205138ec85c6a5c909de9a",
+  "priorRuntimeCommand": [
+    "/usr/local/bin/fluxer-admin"
+  ]
+}
