@@ -189,6 +189,12 @@ fn message_context(
     if rows.is_empty() || rows.len() > 51 {
         return Err(super::super::database_error().into());
     }
+    let mut rows = rows;
+    let target = wire["reported_message_id"]
+        .as_str()
+        .and_then(|v| v.parse::<i64>().ok())
+        .ok_or_else(super::super::database_error)?;
+    order_context(&mut rows, target, |row| row.get(0)).ok_or_else(super::super::database_error)?;
     for e in rows {
         let mid = e.get::<_, i64>(0).to_string();
         let author = e.get::<_, i64>(1).to_string();
@@ -219,6 +225,14 @@ fn message_context(
     out["message_responses"] = Value::Array(live);
     Ok(())
 }
+// Input is ordered by message ID. ReportService.gatherMessageContext reverses
+// only the earlier history, leaving the later history newest first.
+fn order_context<T>(rows: &mut [T], target: i64, id: impl Fn(&T) -> i64) -> Option<()> {
+    let pivot = rows.iter().position(|row| id(row) == target)?;
+    rows[pivot + 1..].reverse();
+    Some(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -234,6 +248,14 @@ mod tests {
                 && v.get("extra").is_none()
                 && v["flow"].get("extra").is_none()
         );
+    }
+    #[test]
+    fn report_window_keeps_earlier_chronology_and_later_history_order() {
+        let mut ids = [1, 2, 3, 4, 5];
+        assert_eq!(order_context(&mut ids, 3, |id| *id), Some(()));
+        assert_eq!(ids, [1, 2, 3, 5, 4]);
+        assert_eq!(order_context(&mut [1, 2], 3, |id| *id), None);
+        assert_eq!(order_context(&mut [3], 3, |id| *id), Some(()));
     }
     #[test]
     fn exact_positive_identifier() {
