@@ -59,6 +59,6 @@ The migration array in rust-port/src/pg_storage.rs defines the version by positi
 each SQL digest. This review chain includes Connections at 016 and stock admin at 017–018,
 followed by 019–025. Verify a matching prefix before upgrading a disposable copy. A profile
 database with 018_user_profile_text.sql in position 016, or community name in 016 or 017,
-cannot upgrade directly. Keep those copies isolated until a reviewed data conversion exists.
+can use the exact prefix selected by the migration runner. The missing migrations append in dependency order. Preserve the original ledger on each copy.
 Restore a verified pre-upgrade backup into a separate database with its matching earlier
 binary for rollback. Never renumber applied SQL, edit the ledger or start an older binary on a newer schema.

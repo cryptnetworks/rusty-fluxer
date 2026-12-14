@@ -214,7 +214,7 @@ jobs:
     needs: [verify, security-source, security-image, client-parity]
     if: >-
       github.event_name == 'push' && github.repository == 'cryptnetworks/rusty-fluxer' &&
-      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+      github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -266,16 +266,13 @@ jobs:
       - name: Publish the tested native images and manifest
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            tags=("$REGISTRY_IMAGE:main" "$REGISTRY_IMAGE:sha-$GITHUB_SHA")
-          else
-            release_pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-([0-9A-Za-z-]+\.)*[0-9A-Za-z-]+)?$'
-            if [[ ! "$GITHUB_REF_NAME" =~ $release_pattern || "${#GITHUB_REF_NAME}" -gt 128 ]]; then
-              echo 'Release tags must be registry-compatible versions such as v0.1.0 or v0.1.0-preview.1.' >&2
-              exit 1
-            fi
-            tags=("$REGISTRY_IMAGE:$GITHUB_REF_NAME")
+          [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF" == "refs/tags/$GITHUB_REF_NAME" ]] || exit 1
+          release_pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-([0-9A-Za-z-]+\.)*[0-9A-Za-z-]+)?$'
+          if [[ ! "$GITHUB_REF_NAME" =~ $release_pattern || "${#GITHUB_REF_NAME}" -gt 128 ]]; then
+            echo 'Release tags must be registry-compatible versions such as v0.1.0 or v0.1.0-preview.1.' >&2
+            exit 1
           fi
+          tags=("$REGISTRY_IMAGE:$GITHUB_REF_NAME")
           refs=()
           for arch in amd64 arm64; do
             image="rusty-fluxer-preview:$arch"
