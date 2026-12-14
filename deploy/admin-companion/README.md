@@ -22,13 +22,14 @@ For a new disposable project start PostgreSQL first, run the migration service, 
     --stock-admin-role grant-lookup example_users
     --stock-admin-role grant-guild-lookup example_communities
     --stock-admin-role grant-report-view example_reports
+    --stock-admin-role grant-report-resolve example_resolver
     --stock-admin-role grant-audit-view example_auditor
 
 Start the application and companions with the same profile and project. Sign in through /admin and consent as the assigned account. Confirm that a restricted account cannot read the selected pane. Use the maintenance command with --stock-admin-role revoke and the account name to remove its access. Keep disabled by omitting the companion and the stock admin secret file setting.
 
 ## Migration and rollback
 
-The integration migrator validates earlier ledger hashes, including the Community and Profile variants. Slot 028 appends report snapshots, staff notes and typed read auditing after the 28 existing entries. Use the matching backend and edge together. Never alter a prior migration or skip the ledger check. Preserve the original database and matching binary, configuration, keys and attachment state before testing an upgrade on a restored copy. Roll back by restoring that pre-upgrade set into a separate destination and verifying login and readback before redirecting traffic. A restart test alone does not qualify an upgrade or restore.
+The integration migrator validates earlier ledger hashes, including the Community and Profile variants. Slot 028 appends report snapshots, staff notes and typed read auditing after the 28 existing entries. Slot 029 adds the independent resolver grant (off for all prior viewers), immutable decisions and read projections. Use the matching backend and edge together. Never alter a prior migration or skip the ledger check. Preserve the original database and matching binary, configuration, keys and attachment state before testing an upgrade on a restored copy. Roll back by restoring that pre-upgrade set into a separate destination and verifying login and readback before redirecting traffic. A restart test alone does not qualify an upgrade or restore.
 
 ## Packaging limits
 
@@ -38,4 +39,10 @@ The edge builder requires a complete checksummed renderer with web/version.json 
 
 Use a dedicated report viewer with the scoped role above. Open Reports, select a report group, then choose Peek and Open full report, or Details. Back to Reports returns to the queue. The current scope requires a stored text-only account snapshot matching the target and no message, channel, guild, DM or hold context. The service reads up to 100 ordered notes and refuses larger sets without truncation. No snapshot is manufactured for existing catalog records. A missing or unsupported record can show a failed Peek or return to the queue.
 
-Only full details include the stored snapshot and staff notes. Reporter contact fields are withheld. Each successful API read records the actor and report ID with type and status. Audit Logs require the separate audit viewer role. The runtime cannot write snapshots or notes. Report intake, richer evidence, moderation, resolution and reporter notification are unavailable. No existing report data is imported by this migration.
+Only full details include the stored snapshot and staff notes. Reporter contact fields are withheld. Each successful API read records the actor and report ID with type and status. Audit Logs require the separate audit viewer role. The runtime cannot write snapshots or notes. Report intake, richer evidence, bulk moderation and reporter notification are unavailable. No existing report data is imported by this migration.
+
+## Single account report resolution
+
+In an isolated review use a synthetic pending account report with the evidence above. As a viewer, submitting the visible Resolve report form must leave the report pending. Sign in separately with the resolver role. Choose Duplicate and enter the ID of another pending report. Resolve once, reload Details, and check the Resolved list. Confirm the original remains pending. As a separate auditor, filter Audit Logs to writes and expand Resolve report. Expect one decision with the acting account, target, original ID and reason for skipped notice. Repeat after restarting the app and database. A second submission must never replace the decision.
+
+The private PATCH accepts one decision. The decision row supplies both the report state and the redacted write audit. It does not edit evidence or apply account sanctions. No violation and Actioned (with an outcome) require a reporter account absent from the local account store. Keep imported records with incomplete account mappings out of this profile. Active reporters requiring delivery, legal reports and duplicates of resolved records without a known outcome are unsupported. The comment switch controls sharing the comment only. A private comment is stored separately from visible fields and is unavailable through the audit viewer. No DM or email is sent. Do not use this limited workflow for live moderation.

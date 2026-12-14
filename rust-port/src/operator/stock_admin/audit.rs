@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! New typed reads only; neither legacy audit table is a public read model.
+//! New typed reads and report decisions; neither legacy audit table is a public read model.
 use super::{AdminState, Failure, access_digest, actor, response, run};
 use axum::{extract::{Path, State}, http::{HeaderMap, StatusCode, Uri}, response::Response};
 use postgres::{GenericClient, Row, Transaction};
@@ -68,12 +68,12 @@ fn authorized(client:&mut impl GenericClient,digest:&[u8;32])->Result<i64,Failur
 const SELECT:&str=r#"SELECT e.log_id,e.actor_id,e.target_type,e.target_id,e.action,e.found,
  e.page_limit,e.page_offset,e.result_count,e.total_count,e.filter_actor,e.filter_kind,e.filter_target,e.filter_access,
  to_char(e.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
- a.username,a.global_name,t.username,t.global_name,e.report_type,e.report_status
- FROM rusty_fluxer_canonical_admin_audit e
+ a.username,a.global_name,t.username,t.global_name,e.report_type,e.report_status,e.resolution,e.duplicate_of,e.outcome,e.notify_reporter,e.access
+ FROM rusty_fluxer_admin_events e
  LEFT JOIN rusty_fluxer_ordinary_accounts a ON a.account_id=e.actor_id
  LEFT JOIN rusty_fluxer_ordinary_accounts t ON e.target_type='user' AND t.account_id=e.target_id"#;
 const PREDICATE:&str="($1::bigint IS NULL OR e.actor_id=$1) AND ($2::text IS NULL OR e.target_type=$2)
- AND ($3::bigint IS NULL OR e.target_id=$3) AND ($4::text IS NULL OR $4='read')";
+ AND ($3::bigint IS NULL OR e.target_id=$3) AND ($4::text IS NULL OR $4=e.access)";
 fn summary(id:i64,name:Option<String>,global:Option<String>)->Value{
     name.map(|username|json!({"id":id.to_string(),"username":username,"discriminator":"0000","global_name":global})).unwrap_or(Value::Null)
 }
@@ -84,6 +84,21 @@ fn metadata(row:&Row)->Result<Value,Failure>{
     let mut out=Map::new();
     match row.get::<_,String>(4).as_str() {
         "get_user"=>put(&mut out,"found",row.get::<_,Option<bool>>(5)),
+        "resolve_report"=>{
+            put(&mut out,"report_id",Some(row.get::<_,i64>(3)));
+            put(&mut out,"report_type",row.get::<_,Option<i16>>("report_type"));
+            put(&mut out,"resolution",row.get::<_,Option<String>>("resolution"));
+            put(&mut out,"notify_reporter",row.get::<_,Option<bool>>("notify_reporter"));
+            put(&mut out,"duplicate_of",row.get::<_,Option<i64>>("duplicate_of"));
+            let outcome=row.get::<_,Option<String>>("outcome");
+            if outcome.is_some() {
+                for key in ["reporter_dm_sent","reporter_email_sent","reporter_dsa_email_sent"] { put(&mut out,key,Some(false)); }
+                put(&mut out,"reporter_notice_skipped",Some("reporter_account_deleted"));
+            } else {
+                put(&mut out,"reporter_notice_skipped",Some("duplicate_outcome_unknown"));
+            }
+            put(&mut out,"outcome",outcome);
+        }
         "get_report"=>{
             put(&mut out,"report_type",row.get::<_,Option<i16>>("report_type"));
             put(&mut out,"status",row.get::<_,Option<i16>>("report_status"));
@@ -116,7 +131,7 @@ fn project(rows:&[Row])->Result<Vec<Value>,Failure>{
             "target_type":kind,"target_id":target.to_string(),
             "target_user":if kind=="user"{related.get(&target.to_string()).cloned().unwrap_or(Value::Null)}else{Value::Null},
             "target_guild":null,"target_channel":null,"related_users":related.clone(),"related_guilds":{},"related_channels":{},
-            "action":row.get::<_,String>(4),"access":"read","audit_log_reason":null,
+            "action":row.get::<_,String>(4),"access":row.get::<_,String>("access"),"audit_log_reason":null,
             "metadata":metadata(row)?,"created_at":row.get::<_,String>(14)
         }))
     }).collect()
@@ -125,7 +140,7 @@ pub(super) async fn list(State(state):State<AdminState>,headers:HeaderMap,uri:Ur
     let digest=access_digest(&headers)?;let raw=uri.query().unwrap_or_default().to_owned();
     let result=run(state,move|client|{
         let mut tx=client.transaction()?;let actor=authorized(&mut tx,&digest)?;let q=Query::parse(&raw)?;
-        let total:i64=tx.query_one(&format!("SELECT count(*) FROM rusty_fluxer_canonical_admin_audit e WHERE {PREDICATE}"),&[&q.actor,&q.kind,&q.target,&q.access])?.get(0);
+        let total:i64=tx.query_one(&format!("SELECT count(*) FROM rusty_fluxer_admin_events e WHERE {PREDICATE}"),&[&q.actor,&q.kind,&q.target,&q.access])?.get(0);
         let rows=tx.query(&format!("{SELECT} WHERE {PREDICATE} ORDER BY e.created_at DESC,e.log_id DESC LIMIT $5 OFFSET $6"),&[&q.actor,&q.kind,&q.target,&q.access,&q.limit,&q.offset])?;
         let logs=project(&rows)?;let log=next(&mut tx)?;
         tx.execute("INSERT INTO rusty_fluxer_canonical_admin_audit(log_id,actor_id,target_type,target_id,action,page_limit,page_offset,result_count,total_count,filter_actor,filter_kind,filter_target,filter_access)

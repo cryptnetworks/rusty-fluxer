@@ -71,7 +71,7 @@ pub fn router(storage: PgStorage, expected_origin: &str, secret_path: &Path) -> 
         .route("/admin/audit-logs/{log_id}", get(audit::get))
         .route("/admin/users/{user_id}", get(lookup_user))
         .route("/admin/reports", get(reports::search))
-        .route("/admin/reports/{report_id}", get(reports::detail::get))
+        .route("/admin/reports/{report_id}", get(reports::detail::get).patch(reports::resolution::resolve))
         .route("/admin/report-groups", get(reports::groups))
         .route("/admin/report-reasons", get(reports::reasons))
         .route("/admin/guilds", get(guilds::search))
@@ -84,7 +84,7 @@ pub fn router(storage: PgStorage, expected_origin: &str, secret_path: &Path) -> 
 }
 
 pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
-    let usage = || invalid_data("use --stock-admin-role grant-lookup|grant-guild-lookup|grant-report-view|grant-audit-view|grant-authenticate|revoke <username>");
+    let usage = || invalid_data("use --stock-admin-role grant-lookup|grant-guild-lookup|grant-report-view|grant-report-resolve|grant-audit-view|grant-authenticate|revoke <username>");
     let [action, username] = args else {
         return Err(usage());
     };
@@ -97,12 +97,12 @@ pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
         .ok_or_else(|| invalid_data("unknown ordinary account for stock admin role"))?
         .get(0);
     match action {
-        "grant-lookup" | "grant-guild-lookup" | "grant-report-view" | "grant-audit-view" | "grant-authenticate" => {
+        "grant-lookup" | "grant-guild-lookup" | "grant-report-view" | "grant-report-resolve" | "grant-audit-view" | "grant-authenticate" => {
             tx.execute(
-                "INSERT INTO rusty_fluxer_stock_admin_roles (account_id, user_lookup, guild_lookup, report_view, audit_log_view) VALUES ($1, $2, $3, $4, $5)
+                "INSERT INTO rusty_fluxer_stock_admin_roles (account_id, user_lookup, guild_lookup, report_view, audit_log_view, report_resolve) VALUES ($1, $2, $3, $4, $5, $6)
                  ON CONFLICT (account_id) DO UPDATE
-                    SET user_lookup = EXCLUDED.user_lookup, guild_lookup = EXCLUDED.guild_lookup, report_view = EXCLUDED.report_view, audit_log_view = EXCLUDED.audit_log_view",
-                &[&id, &(action == "grant-lookup"), &(action == "grant-guild-lookup"), &(action == "grant-report-view"), &(action == "grant-audit-view")],
+                    SET user_lookup = EXCLUDED.user_lookup, guild_lookup = EXCLUDED.guild_lookup, report_view = EXCLUDED.report_view, audit_log_view = EXCLUDED.audit_log_view, report_resolve = EXCLUDED.report_resolve",
+                &[&id, &(action == "grant-lookup"), &(action == "grant-guild-lookup"), &matches!(action, "grant-report-view" | "grant-report-resolve"), &(action == "grant-audit-view"), &(action == "grant-report-resolve")],
             ).map_err(|_| database_error())?;
         }
         "revoke" => {
@@ -171,7 +171,7 @@ async fn search_users(
                    AND NOT EXISTS (SELECT 1 FROM search_page WHERE account_id = $4)
              )
              SELECT a.account_id, a.username, a.global_name, r.user_lookup,
-                    g.user_id IS NOT NULL, r.guild_lookup, r.report_view, m.added_by_id, r.audit_log_view
+                    g.user_id IS NOT NULL, r.guild_lookup, r.report_view, m.added_by_id, r.audit_log_view, r.report_resolve
              FROM matched_accounts m
              JOIN rusty_fluxer_ordinary_accounts a USING (account_id)
              LEFT JOIN rusty_fluxer_stock_admin_roles r USING (account_id)
@@ -227,7 +227,7 @@ async fn lookup_user(
         check_read_quota(&mut tx, actor_id)?;
         let user = tx.query_opt(
             "SELECT a.account_id, a.username, a.global_name, r.user_lookup,
-                    g.user_id IS NOT NULL, r.guild_lookup, r.report_view, r.audit_log_view
+                    g.user_id IS NOT NULL, r.guild_lookup, r.report_view, r.audit_log_view, r.report_resolve
              FROM rusty_fluxer_ordinary_accounts a
              LEFT JOIN rusty_fluxer_stock_admin_roles r USING (account_id)
              LEFT JOIN rusty_fluxer_gateway_started_users g ON g.user_id = a.account_id
@@ -384,7 +384,7 @@ fn access_digest(headers: &HeaderMap) -> Result<[u8; 32], Failure> {
 
 fn actor(client: &mut impl GenericClient, digest: &[u8; 32]) -> Result<Row, Failure> {
     let row = client.query_opt(
-        "SELECT a.account_id, a.username, a.global_name, r.user_lookup, g.user_id IS NOT NULL, r.guild_lookup, r.report_view, r.audit_log_view
+        "SELECT a.account_id, a.username, a.global_name, r.user_lookup, g.user_id IS NOT NULL, r.guild_lookup, r.report_view, r.audit_log_view, r.report_resolve
          FROM rusty_fluxer_stock_admin_grants grant_row
          JOIN rusty_fluxer_auth_sessions session_row ON session_row.token_hash = grant_row.session_hash
          JOIN rusty_fluxer_ordinary_accounts a ON a.account_id = session_row.user_id
@@ -424,7 +424,8 @@ fn role_acls(users: Option<bool>, guilds: Option<bool>, reports: Option<bool>, a
 }
 
 fn admin_user(account: &Row) -> Value {
-    let acls = role_acls(account.get(3), account.get(5), account.get(6), account.get("audit_log_view"));
+    let mut acls = role_acls(account.get(3), account.get(5), account.get(6), account.get("audit_log_view"));
+    if acls.contains(&"report:view") && account.get::<_,Option<bool>>("report_resolve") == Some(true) { acls.push("report:resolve"); }
     let flags = if account.get::<_, bool>(4) { "549755813888" } else { "0" };
     let mut profile = json!({
         "id": account.get::<_, i64>(0).to_string(),

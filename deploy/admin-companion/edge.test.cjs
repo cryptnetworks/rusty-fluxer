@@ -28,7 +28,7 @@ test('Scoped admin reads use the private operator; neighboring routes stay ordin
   assert.equal((await (await fetch('http://127.0.0.1:18390/api/v1/admin/report-groups',{method:'POST'})).json()).port,18088);
   assert.equal((await (await fetch('http://127.0.0.1:18390/api/v1/admin/report-reasons',{method:'POST'})).json()).port,18088);
   assert.equal((await (await fetch('http://127.0.0.1:18390/api/v1/admin/audit-logs',{method:'POST'})).json()).port,18088);
-  assert.equal((await (await fetch('http://127.0.0.1:18390/api/v1/admin/reports/123',{method:'PATCH'})).json()).port,18088);
+  assert.equal((await (await fetch('http://127.0.0.1:18390/api/v1/admin/reports/123',{method:'PATCH'})).json()).port,8089);
   const reportsWrite = await fetch('http://127.0.0.1:18390/api/v1/admin/reports',{method:'POST'});
   assert.equal((await reportsWrite.json()).port,18088);
   const unsupported = await fetch('http://127.0.0.1:18390/api/v1/admin/users/123',{method:'POST'});
