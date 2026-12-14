@@ -464,6 +464,12 @@ impl GatewaySessions {
         }
     }
 
+    pub(crate) fn publish_guild_update(&self, members: &[u64], payload: &Value) {
+        self.publish_to(None, "GUILD_UPDATE", payload, |_, session| {
+            session.guild_access && members.binary_search(&session.user_id).is_ok()
+        });
+    }
+
     pub(crate) fn publish_guild_create(&self, creator: u64, payload: &Value) {
         let wire = payload.to_string();
         let mut state = self.0.lock().expect("Gateway registry poisoned");
