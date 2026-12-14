@@ -42,6 +42,7 @@
 		"@biomejs/biome": "catalog:",
 		"eslint": "catalog:",
 		"eslint-plugin-react-google-translate": "catalog:",
+		"happy-dom": "catalog:",
 		"knip": "catalog:",
 		"typescript": "catalog:",
 		"typescript-eslint": "catalog:",

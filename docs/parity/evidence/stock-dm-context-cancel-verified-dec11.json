@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "case": "DM-018.cancel-close.secondary-pointer",
+  "case_sha256": "daa12e80e385b867e3f354ba16c0d4167705d24d6b978252121bf3024ffe3283",
+  "platform": "web",
+  "modality": "secondary-pointer",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+    "selector": "context-cancelled-close"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-dm-context-cancel-dec11.json",
+    "sha256": "90b8cbafdd689d60292756bd316cb1f280ab7f9c29d519fabfaaaa1bd66d95f8",
+    "checkpoint": "context-cancelled-close"
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Trusted secondary click targeted the selected wide DM link, followed by the actual Close DM menuitem and the named dialog's separate Cancel button.",
+      "focus": "Focus moved to Context menu, then the dialog's default Close DM primary and the clicked Cancel button. The document body was active as the dialog disappeared and after 250 and 750 ms.",
+      "route": "The selected /channels/@me/{fixture-dm} remained active in both callers and the peer.",
+      "visible": "The dialog disappeared. All test profiles retained the original selected chat and saved message. Both caller rows stayed read.",
+      "states": {
+        "loading": "Waited for the actual menu and modal, trusted cancellation, retained selected state and authorized peer history.",
+        "empty": "The dialog was gone. All selected sidebar entries were still present.",
+        "error": "No observed profile started a DELETE or received a directory event for this chat.",
+        "permission": "Both caller profiles and the peer retained their selection and original history. The peer reloaded the original message through authenticated HTTP 200."
+      },
+      "side_effect": "A fresh caller READY still listed the same DM and exact saved read marker with zero mentions."
+    }
+  },
+  "candidate": {
+    "revision": "6c576a29c2690a61e9052e8e6134d729596d9468",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Trusted secondary click targeted the selected wide DM link, followed by the actual Close DM menuitem and the named dialog's separate Cancel button.",
+      "focus": "Focus moved to Context menu, then the dialog's default Close DM primary and the clicked Cancel button. The document body was active as the dialog disappeared and after 250 and 750 ms.",
+      "route": "The selected /channels/@me/{fixture-dm} remained active in both callers and the peer.",
+      "visible": "The dialog disappeared. All test profiles retained the original selected chat and saved message. Both caller rows stayed read.",
+      "states": {
+        "loading": "Waited for the actual menu and modal, trusted cancellation, retained selected state and authorized peer history.",
+        "empty": "The dialog was gone. All selected sidebar entries were still present.",
+        "error": "No observed profile started a DELETE or received a directory event for this chat.",
+        "permission": "Both caller profiles and the peer retained their selection and original history. The peer reloaded the original message through authenticated HTTP 200."
+      },
+      "side_effect": "A fresh caller READY still listed the same DM and exact saved read marker with zero mentions."
+    }
+  }
+}

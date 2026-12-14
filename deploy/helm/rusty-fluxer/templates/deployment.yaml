@@ -1,4 +1,6 @@
 {{- $externalDiscovery := or .Values.discovery.existingConfigMap .Values.discovery.existingSecret -}}
+{{- $private := or .Values.localAuth.enabled .Values.postgres.enabled -}}
+{{- include "rusty-fluxer.postgres.validate" . -}}
 {{- if and .Values.discovery.existingConfigMap .Values.discovery.existingSecret -}}
   {{- fail "set only one of discovery.existingConfigMap and discovery.existingSecret" -}}
 {{- end -}}
@@ -16,6 +18,7 @@
     {{- fail "localAuth requires discovery.existingConfigMap or discovery.existingSecret with a disposable username-mode export" -}}
   {{- end -}}
 {{- end -}}
+{{- if not .Values.postgres.migrationJob.enabled -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -24,7 +27,7 @@ metadata:
     {{- include "rusty-fluxer.labels" . | nindent 4 }}
 spec:
   replicas: {{ int .Values.replicaCount }}
-  {{- if .Values.localAuth.enabled }}
+  {{- if $private }}
   strategy:
     type: Recreate
   {{- end }}
@@ -62,16 +65,27 @@ spec:
             - name: FLUXER_DISCOVERY_FILE
               value: /etc/rusty-fluxer/discovery.json
             - name: FLUXER_RUST_LISTEN
-              {{- if .Values.localAuth.enabled }}
+              {{- if $private }}
               value: "127.0.0.1:8088"
+              {{- else }}
+              value: "0.0.0.0:8088"
+              {{- end }}
+            {{- if .Values.localAuth.enabled }}
             - name: FLUXER_LOCAL_ACCOUNTS_FILE
               value: /etc/rusty-fluxer-accounts/accounts.json
             - name: FLUXER_LOCAL_SESSIONS_DB
               value: /var/lib/rusty-fluxer/sessions.redb
-              {{- else }}
-              value: "0.0.0.0:8088"
-              {{- end }}
-          {{- if not .Values.localAuth.enabled }}
+            {{- end }}
+            {{- if .Values.postgres.enabled }}
+            {{- include "rusty-fluxer.postgres.env" . | nindent 12 }}
+            {{- if .Values.postgres.operatorEnabled }}
+            - name: FLUXER_OPERATOR_LISTEN
+              value: "127.0.0.1:8089"
+            - name: FLUXER_OPERATOR_ORIGIN
+              value: {{ .Values.postgres.operatorOrigin | quote }}
+            {{- end }}
+            {{- end }}
+          {{- if not $private }}
           ports:
             - name: http
               containerPort: 8088
@@ -82,7 +96,7 @@ spec:
             periodSeconds: 2
             timeoutSeconds: 2
           readinessProbe:
-            {{- include "rusty-fluxer.probe" . | nindent 12 }}
+            {{- include "rusty-fluxer.readinessProbe" . | nindent 12 }}
             periodSeconds: 5
             timeoutSeconds: 2
           livenessProbe:
@@ -91,7 +105,7 @@ spec:
             timeoutSeconds: 2
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-          {{- if or $externalDiscovery .Values.localAuth.enabled }}
+          {{- if or $externalDiscovery $private }}
           volumeMounts:
             {{- if $externalDiscovery }}
             - name: discovery
@@ -105,8 +119,13 @@ spec:
             - name: sessions
               mountPath: /var/lib/rusty-fluxer
             {{- end }}
+            {{- if .Values.postgres.enabled }}
+            - name: postgres
+              mountPath: /etc/rusty-fluxer-postgres
+              readOnly: true
+            {{- end }}
           {{- end }}
-      {{- if or $externalDiscovery .Values.localAuth.enabled }}
+      {{- if or $externalDiscovery $private }}
       volumes:
         {{- if $externalDiscovery }}
         - name: discovery
@@ -134,4 +153,9 @@ spec:
           persistentVolumeClaim:
             claimName: {{ required "localAuth.existingClaim is required when localAuth is enabled" .Values.localAuth.existingClaim | quote }}
         {{- end }}
+        {{- if .Values.postgres.enabled }}
+        {{- $postgres := .Values.postgres }}
+        {{- include "rusty-fluxer.postgres.volume" (dict "connectionSecret" $postgres.runtimeSecret "connectionKey" $postgres.runtimeKey "caSecret" $postgres.caSecret "caKey" $postgres.caKey) | nindent 8 }}
+        {{- end }}
       {{- end }}
+{{- end }}

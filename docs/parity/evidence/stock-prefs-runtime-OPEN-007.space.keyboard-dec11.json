@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "case": "OPEN-007.space.keyboard",
+  "case_sha256": "42fb9f82555228ca040aaede52220e6a2f41fd5bcfb7c41d384370d1145db434",
+  "platform": "web",
+  "modality": "keyboard",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+    "selector": "sidebar-space"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-dm-prefs-runtime-dec11.json",
+    "sha256": "298f97a598624a82c68839f9c71858031bfa9266c2ed0f4d04a0f2bd871da6ea",
+    "checkpoint": "sidebar-space",
+    "scope": "Both sides completed these exact open checkpoints before later lifecycle differences."
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Focused the exact wide DM link and sent a real Space key.",
+      "focus": "composer",
+      "route": "/channels/@me/{fixture-dm}",
+      "visible": "Same saved article rendered and the actual conversation link was selected.",
+      "states": {
+        "loading": "Waited for route, visible stored article and selected accessible link.",
+        "empty": "Existing conversation fixture preflight passed.",
+        "error": "The scoped Space activation and selected route completed.",
+        "permission": "Tested a participant with valid existing chat membership."
+      },
+      "side_effect": "Selected the same stored conversation."
+    }
+  },
+  "candidate": {
+    "revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Focused the exact wide DM link and sent a real Space key.",
+      "focus": "composer",
+      "route": "/channels/@me/{fixture-dm}",
+      "visible": "Same saved article rendered and the actual conversation link was selected.",
+      "states": {
+        "loading": "Waited for route, visible stored article and selected accessible link.",
+        "empty": "Existing conversation fixture preflight passed.",
+        "error": "The scoped Space activation and selected route completed.",
+        "permission": "Tested a participant with valid existing chat membership."
+      },
+      "side_effect": "Selected the same stored conversation."
+    }
+  }
+}

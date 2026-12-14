@@ -1,0 +1,53 @@
+{
+  "runs": [
+    {
+      "target": "reference",
+      "stockRendererVersion": "2026.1211.2433",
+      "phase": "direct",
+      "closeControl": "sidebar",
+      "status": "passed",
+      "observations": {
+        "ready": {
+          "callerSessions": 2,
+          "distinctPeer": true,
+          "seededFriends": true,
+          "privateDirectory": true,
+          "callerDirectoryClosed": false,
+          "browserProduct": "Chrome/158.0.8127.109"
+        },
+        "direct-link": {
+          "historyHttp": 200,
+          "savedMessageRendered": true,
+          "selected": true,
+          "focus": "body",
+          "noDirectoryOrMessageWrite": true
+        }
+      }
+    },
+    {
+      "target": "candidate",
+      "stockRendererVersion": "2026.1211.2433",
+      "phase": "direct",
+      "closeControl": "sidebar",
+      "status": "passed",
+      "observations": {
+        "ready": {
+          "callerSessions": 2,
+          "distinctPeer": true,
+          "seededFriends": true,
+          "privateDirectory": true,
+          "callerDirectoryClosed": false,
+          "browserProduct": "Chrome/158.0.8127.109"
+        },
+        "direct-link": {
+          "historyHttp": 200,
+          "savedMessageRendered": true,
+          "selected": true,
+          "focus": "body",
+          "noDirectoryOrMessageWrite": true
+        }
+      }
+    }
+  ],
+  "matched": true
+}

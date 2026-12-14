@@ -27,6 +27,8 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 const PASSWORD: &str = "disposable-live-gateway-password";
 const USER_ID: &str = "9007199254740993";
 const USERNAME: &str = "gatewaytester";
+const OUTSIDER_ID: &str = "9007199254740995";
+const OUTSIDER_NAME: &str = "sessionoutsider";
 const INVALID_TOKEN: &str = "flx_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 const PLAIN: &str = "/gateway?v=1&encoding=json";
 const COMPRESSED: &str = "/gateway?v=1&encoding=json&compress=zstd-stream&stream=1";
@@ -70,7 +72,7 @@ impl TestServer {
         .hash_password_with_salt(PASSWORD.as_bytes(), b"gateway-fixture-test")
         .unwrap()
         .to_string();
-        let accounts = json!([{
+        let mut accounts = json!([{
             "password_hash": phc,
             "gateway_ready": {
                 "user_settings": {}, "notes": {}, "guilds": [], "relationships": [],
@@ -85,6 +87,10 @@ impl TestServer {
                 "has_password": true, "verified": true, "email": null
             },
         }]);
+        let mut outsider = accounts[0].clone();
+        outsider["profile"]["id"] = json!(OUTSIDER_ID);
+        outsider["profile"]["username"] = json!(OUTSIDER_NAME);
+        accounts.as_array_mut().unwrap().push(outsider);
         let discovery = json!({
             "features": {"self_hosted": true, "account_identity": "username", "emails_enabled": false},
             "captcha": {"provider": "none"},
@@ -558,6 +564,43 @@ async fn live_plain_gateway_checks_the_shared_http_session_and_revocation() {
     revoked.identify(&token).await;
     revoked.expect_close(4004).await;
     drop(revoked);
+    server.finish().await;
+}
+
+#[tokio::test]
+async fn live_password_confirmed_logout_revokes_only_the_selected_owned_device() {
+    let server = TestServer::start().await;
+    let caller = server.login().await;
+    let selected = server.login().await;
+    let outsider = server.login_as(OUTSIDER_NAME, PASSWORD, OUTSIDER_ID).await;
+    let mut gateway = Connection::open(&server, PLAIN).await;
+    gateway.hello().await;
+    gateway.identify(&selected).await;
+    gateway.ready(&selected).await;
+
+    let selection = [
+        URL_SAFE_NO_PAD.encode(Sha256::digest(selected.as_bytes())),
+        URL_SAFE_NO_PAD.encode(Sha256::digest(outsider.as_bytes())),
+        URL_SAFE_NO_PAD.encode([1_u8; 32]),
+    ];
+    let path = "/v1/auth/sessions/logout";
+    let no_proof = json!({"session_id_hashes": selection}).to_string();
+    let (status, challenge) = server.http("POST", path, Some(&caller), &no_proof).await;
+    assert_eq!(status, 403);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&challenge).unwrap()["code"],
+        "SUDO_MODE_REQUIRED"
+    );
+    let body = json!({"session_id_hashes": selection, "password": PASSWORD}).to_string();
+    let (status, response) = server.http("POST", path, Some(&caller), &body).await;
+    assert_eq!(status, 204);
+    assert!(response.is_empty());
+    assert_eq!(gateway.output().await, json!({"op": 9, "d": false}));
+    drop(gateway);
+    for (token, status) in [(&selected, 401), (&caller, 200), (&outsider, 200)] {
+        assert_eq!(server.http("GET", "/v1/users/@me", Some(token), "").await.0, status);
+    }
+    assert_eq!(server.http("POST", path, Some(&caller), &body).await.0, 204);
     server.finish().await;
 }
 

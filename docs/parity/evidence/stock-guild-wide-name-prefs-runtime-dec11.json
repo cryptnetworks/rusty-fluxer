@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "case": "OPEN-002.wide-name.pointer",
+  "case_sha256": "9093ea8138f5d89bd1d0893c25788f56df2375de35b1e7ca9fe10ae820f1e594",
+  "platform": "web",
+  "modality": "pointer",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_guild_open_check.cjs",
+    "selector": "guild-channel-pointer"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-guild-pointer-prefs-runtime-dec11.json",
+    "sha256": "62a2046b2a728891d068ed96b6d65e7b883ba2626d44fd9f26152c27b4f7ff55",
+    "checkpoint": "guild-channel-pointer"
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Trusted left click on the actual visible target channel name; roving tabIndex changed from -1 to 0.",
+      "focus": "other",
+      "route": "/channels/<guild>/<target>",
+      "visible": "Initial marker present. Target became the selected current row and the distinct saved message rendered.",
+      "states": {
+        "loading": "Waited for selected route, authenticated uncached history HTTP 200 and visible target article.",
+        "empty": "Two distinct saved markers were present in the fixture.",
+        "error": "The scoped selected-row and history checks completed.",
+        "permission": "An authorized synthetic actor loaded the target's authenticated history."
+      },
+      "side_effect": "Prior channel row deselected and the target became selected."
+    }
+  },
+  "candidate": {
+    "revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Trusted left click on the actual visible target channel name; roving tabIndex changed from -1 to 0.",
+      "focus": "other",
+      "route": "/channels/<guild>/<target>",
+      "visible": "Initial marker present. Target became the selected current row and the distinct saved message rendered.",
+      "states": {
+        "loading": "Waited for selected route, authenticated uncached history HTTP 200 and visible target article.",
+        "empty": "Two distinct saved markers were present in the fixture.",
+        "error": "The scoped selected-row and history checks completed.",
+        "permission": "An authorized synthetic actor loaded the target's authenticated history."
+      },
+      "side_effect": "Prior channel row deselected and the target became selected."
+    }
+  }
+}

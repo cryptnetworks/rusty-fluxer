@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "case": "OPEN-006.single-sidebar.pointer",
+  "case_sha256": "6378964d957e6e03b920436f930f8ea540af18a0e87134fdb13a90da615a460e",
+  "platform": "web",
+  "modality": "pointer",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+    "selector": "sidebar-pointer"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-dm-prefs-runtime-dec11.json",
+    "sha256": "298f97a598624a82c68839f9c71858031bfa9266c2ed0f4d04a0f2bd871da6ea",
+    "checkpoint": "sidebar-pointer",
+    "scope": "Both sides completed these exact open checkpoints before later lifecycle differences."
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Clicked the visible peer name within the native wide DM link; link became current with the selected accessible suffix.",
+      "focus": "body",
+      "route": "/channels/@me/{fixture-dm}",
+      "visible": "Exact saved synthetic message article rendered. Authorized history returned 200.",
+      "states": {
+        "loading": "Waited for the exact conversation article and authorized HTTP 200.",
+        "empty": "Preflight presented the existing unselected row; history contained the fixture.",
+        "error": "The scoped pointer and history assertions completed.",
+        "permission": "Only the established participant accessed this saved conversation in the scoped row test."
+      },
+      "side_effect": "Selected the same stored conversation. Its existing read marker stayed clear."
+    }
+  },
+  "candidate": {
+    "revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Clicked the visible peer name within the native wide DM link; link became current with the selected accessible suffix.",
+      "focus": "body",
+      "route": "/channels/@me/{fixture-dm}",
+      "visible": "Exact saved synthetic message article rendered. Authorized history returned 200.",
+      "states": {
+        "loading": "Waited for the exact conversation article and authorized HTTP 200.",
+        "empty": "Preflight presented the existing unselected row; history contained the fixture.",
+        "error": "The scoped pointer and history assertions completed.",
+        "permission": "Only the established participant accessed this saved conversation in the scoped row test."
+      },
+      "side_effect": "Selected the same stored conversation. Its existing read marker stayed clear."
+    }
+  }
+}

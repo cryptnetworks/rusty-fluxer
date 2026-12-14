@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Append this file to deploy/postgres/compose.yaml for the local stock-renderer check.
+services:
+  rusty-fluxer:
+    ports:
+      - "127.0.0.1:${RUSTY_FLUXER_WEB_PORT:-18215}:8080"
+
+  web:
+    image: localhost/rusty-fluxer-stock-relay:24.24.0-alpine3.25-local
+    pull_policy: never
+    user: "65532:65532"
+    entrypoint: [node, /lab/relay.cjs]
+    environment:
+      BROWSER_LAB_ROOT: /lab/assets
+      BROWSER_LAB_INDEX: /lab/app.html
+      BROWSER_LAB_AUTH_INDEX: /lab/auth.html
+      BROWSER_LAB_ORIGIN: "http://127.0.0.1:${RUSTY_FLUXER_WEB_PORT:-18215}"
+      BROWSER_LAB_BIND: 0.0.0.0
+      BROWSER_LAB_PORT: "8080"
+      BROWSER_LAB_RUST_PORT: "8088"
+    network_mode: service:rusty-fluxer
+    depends_on:
+      rusty-fluxer:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ../../scripts/reference/browser_lab/relay.cjs
+        target: /lab/relay.cjs
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${RUSTY_FLUXER_STOCK_ASSETS:?Set the pinned stock asset directory}"
+        target: /lab/assets
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${RUSTY_FLUXER_STOCK_APP_SHELL:?Set the locally configured stock app shell}"
+        target: /lab/app.html
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${RUSTY_FLUXER_STOCK_AUTH_SHELL:?Set the locally configured stock auth shell}"
+        target: /lab/auth.html
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('node:http').get({host:'127.0.0.1',port:8080,path:'/login',headers:{Host:new URL(process.env.BROWSER_LAB_ORIGIN).host,Accept:'text/html'}},r=>{r.resume();process.exitCode=r.statusCode===200?0:1}).on('error',()=>{process.exitCode=1})"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.50
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 64

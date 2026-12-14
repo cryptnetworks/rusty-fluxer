@@ -1,0 +1,103 @@
+{
+  "host": {
+    "platform": "win32",
+    "architecture": "x64"
+  },
+  "runs": [
+    {
+      "target": "reference",
+      "stockRendererVersion": "2026.1211.2433",
+      "browserProduct": "Chrome/158.0.8127.109",
+      "status": "passed",
+      "observations": {
+        "guild-channel-visual": {
+          "trustedNameClick": true,
+          "selectedRoute": "/channels/<guild>/<target>",
+          "startDeselected": true,
+          "selected": {
+            "button": true,
+            "tabIndex": 0,
+            "nameMatches": true,
+            "current": true,
+            "selectedName": true
+          },
+          "savedMessageVisible": true
+        },
+        "guild-channel-pointer": {
+          "startMessageVisible": true,
+          "targetInitiallyUnselected": true,
+          "targetRowBeforeClick": {
+            "button": true,
+            "tabIndex": -1,
+            "nameMatches": true,
+            "current": false,
+            "selectedName": false
+          },
+          "trustedNameClick": true,
+          "selectedRoute": "/channels/<guild>/<target>",
+          "selected": {
+            "button": true,
+            "tabIndex": 0,
+            "nameMatches": true,
+            "current": true,
+            "selectedName": true
+          },
+          "startDeselected": true,
+          "focus": "other",
+          "historyAfterClick": true,
+          "historyAuthenticated": true,
+          "historyHttp": 200,
+          "savedMessageVisible": true
+        }
+      }
+    },
+    {
+      "target": "candidate",
+      "stockRendererVersion": "2026.1211.2433",
+      "browserProduct": "Chrome/158.0.8127.109",
+      "status": "passed",
+      "observations": {
+        "guild-channel-visual": {
+          "trustedNameClick": true,
+          "selectedRoute": "/channels/<guild>/<target>",
+          "startDeselected": true,
+          "selected": {
+            "button": true,
+            "tabIndex": 0,
+            "nameMatches": true,
+            "current": true,
+            "selectedName": true
+          },
+          "savedMessageVisible": true
+        },
+        "guild-channel-pointer": {
+          "startMessageVisible": true,
+          "targetInitiallyUnselected": true,
+          "targetRowBeforeClick": {
+            "button": true,
+            "tabIndex": -1,
+            "nameMatches": true,
+            "current": false,
+            "selectedName": false
+          },
+          "trustedNameClick": true,
+          "selectedRoute": "/channels/<guild>/<target>",
+          "selected": {
+            "button": true,
+            "tabIndex": 0,
+            "nameMatches": true,
+            "current": true,
+            "selectedName": true
+          },
+          "startDeselected": true,
+          "focus": "other",
+          "historyAfterClick": true,
+          "historyAuthenticated": true,
+          "historyHttp": 200,
+          "savedMessageVisible": true
+        }
+      }
+    }
+  ],
+  "matched": true
+}

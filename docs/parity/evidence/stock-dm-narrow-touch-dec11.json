@@ -1,0 +1,267 @@
+{
+  "runs": [
+    {
+      "target": "reference",
+      "stockRendererVersion": "2026.1211.2433",
+      "phase": "narrow-touch",
+      "closeControl": "sidebar",
+      "status": "passed",
+      "observations": {
+        "narrow-touch-viewport": {
+          "width": 390,
+          "height": 844,
+          "pixelRatio": 2,
+          "touchPoints": 1,
+          "coarsePointer": true,
+          "browserProduct": "Chrome/158.0.8127.109"
+        },
+        "actor-recovery-reminder": {
+          "statusHttp": 200,
+          "dialogRole": "dialog",
+          "dialogName": "Save a recovery kit",
+          "defaultFocus": "Create recovery kit",
+          "clicked": "Not now",
+          "closed": true
+        },
+        "authenticated-narrow-preload": {
+          "http": 200,
+          "bothSaved": true
+        },
+        "narrow-dm-list-before": {
+          "list": {
+            "route": "list",
+            "listMounted": true,
+            "listInert": false,
+            "titleHittable": true,
+            "comparisonFirst": true,
+            "rows": 2,
+            "target": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": false,
+              "selectedSuffix": false,
+              "nameHittable": true
+            },
+            "comparison": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": true,
+              "selectedSuffix": true,
+              "nameHittable": true
+            },
+            "backHittable": false,
+            "articleHittable": false,
+            "exactHistoryText": false,
+            "focus": "document"
+          }
+        },
+        "narrow-dm-tap": {
+          "tap": {
+            "touchstart": true,
+            "touchend": true,
+            "click": true
+          },
+          "selected": {
+            "route": "target-chat",
+            "listMounted": true,
+            "listInert": true,
+            "titleHittable": false,
+            "comparisonFirst": true,
+            "rows": 2,
+            "target": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": true,
+              "selectedSuffix": true,
+              "nameHittable": false
+            },
+            "comparison": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": false,
+              "selectedSuffix": false,
+              "nameHittable": false
+            },
+            "backHittable": true,
+            "articleHittable": true,
+            "exactHistoryText": true,
+            "focus": "document"
+          }
+        },
+        "narrow-dm-back": {
+          "tap": {
+            "touchstart": true,
+            "touchend": true,
+            "click": true
+          },
+          "returned": {
+            "route": "list",
+            "listMounted": true,
+            "listInert": false,
+            "titleHittable": true,
+            "comparisonFirst": true,
+            "rows": 2,
+            "target": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": false,
+              "selectedSuffix": false,
+              "nameHittable": true
+            },
+            "comparison": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": true,
+              "selectedSuffix": true,
+              "nameHittable": true
+            },
+            "backHittable": false,
+            "articleHittable": false,
+            "exactHistoryText": false,
+            "focus": "document"
+          },
+          "defaultHighlightRestored": true,
+          "noDirectoryWrite": true
+        }
+      }
+    },
+    {
+      "target": "candidate",
+      "stockRendererVersion": "2026.1211.2433",
+      "phase": "narrow-touch",
+      "closeControl": "sidebar",
+      "status": "passed",
+      "observations": {
+        "narrow-touch-viewport": {
+          "width": 390,
+          "height": 844,
+          "pixelRatio": 2,
+          "touchPoints": 1,
+          "coarsePointer": true,
+          "browserProduct": "Chrome/158.0.8127.109"
+        },
+        "actor-recovery-reminder": {
+          "statusHttp": 200,
+          "dialogRole": "dialog",
+          "dialogName": "Save a recovery kit",
+          "defaultFocus": "Create recovery kit",
+          "clicked": "Not now",
+          "closed": true
+        },
+        "authenticated-narrow-preload": {
+          "http": 200,
+          "bothSaved": true
+        },
+        "narrow-dm-list-before": {
+          "list": {
+            "route": "list",
+            "listMounted": true,
+            "listInert": false,
+            "titleHittable": true,
+            "comparisonFirst": true,
+            "rows": 2,
+            "target": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": false,
+              "selectedSuffix": false,
+              "nameHittable": true
+            },
+            "comparison": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": true,
+              "selectedSuffix": true,
+              "nameHittable": true
+            },
+            "backHittable": false,
+            "articleHittable": false,
+            "exactHistoryText": false,
+            "focus": "document"
+          }
+        },
+        "narrow-dm-tap": {
+          "tap": {
+            "touchstart": true,
+            "touchend": true,
+            "click": true
+          },
+          "selected": {
+            "route": "target-chat",
+            "listMounted": true,
+            "listInert": true,
+            "titleHittable": false,
+            "comparisonFirst": true,
+            "rows": 2,
+            "target": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": true,
+              "selectedSuffix": true,
+              "nameHittable": false
+            },
+            "comparison": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": false,
+              "selectedSuffix": false,
+              "nameHittable": false
+            },
+            "backHittable": true,
+            "articleHittable": true,
+            "exactHistoryText": true,
+            "focus": "document"
+          }
+        },
+        "narrow-dm-back": {
+          "tap": {
+            "touchstart": true,
+            "touchend": true,
+            "click": true
+          },
+          "returned": {
+            "route": "list",
+            "listMounted": true,
+            "listInert": false,
+            "titleHittable": true,
+            "comparisonFirst": true,
+            "rows": 2,
+            "target": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": false,
+              "selectedSuffix": false,
+              "nameHittable": true
+            },
+            "comparison": {
+              "role": "button",
+              "tabIndex": 0,
+              "named": true,
+              "current": true,
+              "selectedSuffix": true,
+              "nameHittable": true
+            },
+            "backHittable": false,
+            "articleHittable": false,
+            "exactHistoryText": false,
+            "focus": "document"
+          },
+          "defaultHighlightRestored": true,
+          "noDirectoryWrite": true
+        }
+      }
+    }
+  ],
+  "matched": true
+}

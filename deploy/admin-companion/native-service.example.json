@@ -1,0 +1,63 @@
+{
+  "services": {
+    "stock-admin": {
+      "pull_policy": "never",
+      "user": "65532:65532",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "network_mode": "service:rusty-fluxer",
+      "pids_limit": 64,
+      "cpus": 0.5,
+      "mem_limit": "192m",
+      "memswap_limit": "192m",
+      "restart": "unless-stopped",
+      "image": "sha256:0b56b6de6950e15b2dfcdbebd2bc6312dbfe0c0fa3ce492b47d710024482ff08",
+      "entrypoint": [
+        "/usr/local/bin/fluxer-admin"
+      ],
+      "secrets": [
+        {
+          "source": "oauth_secret",
+          "target": "oauth_secret"
+        },
+        {
+          "source": "cookie_secret",
+          "target": "cookie_secret"
+        }
+      ],
+      "environment": {
+        "FLUXER_ADMIN_HOST": "127.0.0.1",
+        "FLUXER_ADMIN_PORT": "3020",
+        "FLUXER_ADMIN_BASE_PATH": "/admin",
+        "FLUXER_PUBLIC_ORIGIN": "http://127.0.0.1:18390",
+        "FLUXER_API_ENDPOINT": "http://127.0.0.1:18390/api/v1",
+        "FLUXER_API_PUBLIC_ENDPOINT": "http://127.0.0.1:18390/api/v1",
+        "FLUXER_STATIC_CDN_ENDPOINT": "http://127.0.0.1:18390",
+        "FLUXER_SELF_HOSTED": "true",
+        "FLUXER_ADMIN_SESSION_TTL_HOURS": "1",
+        "RUST_LOG": "error",
+        "TOKIO_WORKER_THREADS": "2",
+        "FLUXER_ADMIN_SECRET_KEY_BASE_FILE": "/run/secrets/cookie_secret",
+        "FLUXER_ADMIN_OAUTH_CLIENT_SECRET_FILE": "/run/secrets/oauth_secret"
+      },
+      "healthcheck": {
+        "disable": true
+      },
+      "depends_on": {
+        "admin-edge": {
+          "condition": "service_started"
+        }
+      },
+      "command": [],
+      "platform": "linux/amd64",
+      "profiles": [
+        "native-admin-unqualified"
+      ]
+    }
+  }
+}

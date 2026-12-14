@@ -24,7 +24,9 @@ COPY . .
 
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter fluxer_docs run build
-RUN pnpm deploy --legacy --filter=fluxer_docs --prod --config.allow-unused-patches=true /out
+# Astro uses SVGO's Node entry points, which resolve the patched selector dependency.
+RUN pnpm deploy --legacy --filter=fluxer_docs --prod --config.allow-unused-patches=true /out \
+    && find /out/node_modules -type f -path '*/node_modules/svgo/dist/svgo.browser.js' -print -delete
 
 FROM node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
 

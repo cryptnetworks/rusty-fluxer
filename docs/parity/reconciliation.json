@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "groups": {
+    "live-chat": {
+      "state": "pending",
+      "anchors": ["OPEN-006", "OPEN-016", "SHL-001", "SHL-003", "SHL-004", "SHL-005", "SHL-009", "SHL-010",
+        "SHL-011", "SHL-012", "SHL-013", "SHL-014", "SHL-016", "SHL-017", "SHL-022", "SHL-025", "SHL-026", "SHL-027",
+        "FRI-001", "FRI-002", "FRI-003", "FRI-004"],
+      "scope": "Reconcile the sanitized signed-in rail, Friends, DM picker, Inbox, Explore, chooser, avatar and toolbar observations with stock controls and runtime cases."
+    },
+    "live-settings": {
+      "state": "pending",
+      "anchors": ["NAV-010", "NAV-011", "A11Y-009", "CFG-030", "CFG-075", "CFG-145", "CFG-155", "CFG-190",
+        "CFG-255", "CFG-395", "CFG-410", "CFG-465", "CFG-500", "CFG-530", "CFG-580", "CFG-700"],
+      "scope": "Reconcile every observed settings pane, outcome and device/version-dependent control against the pinned client."
+    },
+    "live-admin": {
+      "state": "pending",
+      "anchors": ["ADM-033", "ADM-034", "ADM-035", "ADM-036", "ADM-037", "ADM-038", "ADM-039", "ADM-040", "ADM-041",
+        "ADM-042", "ADM-043", "ADM-044", "ADM-045", "ADM-046", "ADM-047", "ADM-048", "ADM-049", "ADM-050", "ADM-051",
+        "ADM-052", "ADM-053", "ADM-054", "ADM-055", "ADM-056", "ADM-057", "ADM-058", "ADM-059", "ADM-060", "ADM-061",
+        "ADM-062", "ADM-063", "ADM-064", "ADM-065", "ADM-066", "ADM-067", "ADM-230", "ADM-231"],
+      "scope": "Reconcile the signed-in live administrator routes, role-dependent actions, two Explore tabs and pinned sidebar differences."
+    },
+    "pinned-web": {"state": "pending", "anchors": ["NAV-001", "WEB-001", "OPEN-001"], "scope": "Review all core web source leads against stock pointers, overlays, routes, launchers and responsive states."},
+    "pinned-admin": {"state": "pending", "anchors": ["ADM-001", "ADM-033"], "scope": "Walk the exact pinned admin routes and drill-downs, including privileged actions and narrow roles."},
+    "first-run-auth": {"state": "pending", "anchors": ["SET-001", "AUTH-001"], "scope": "Reconcile new-instance setup, complete account modes, reset/recovery, sessions and support branches."},
+    "messaging-permissions": {"state": "pending", "anchors": ["DM-001", "GUILD-001", "PERM-001", "MSG-001"], "scope": "Reconcile guilds, private and public text, personal notes, group DMs, chat actions and permission transitions."},
+    "media-notifications": {"state": "pending", "anchors": ["FILE-001", "NOTIF-001"], "scope": "Reconcile attachment and embed renderers, file/cache lifecycle, unread and OS notification surfaces."},
+    "voice-video": {"state": "pending", "anchors": ["VOICE-001", "SHARE-001"], "scope": "Reconcile voice and sharing paths with isolated real media endpoints, browser permissions and native controls."},
+    "accessibility-input": {"state": "pending", "anchors": ["A11Y-001", "A11Y-004"], "scope": "Confirm keyboard, pointer, touch and screen reader input/output in each applicable stock platform and role."},
+    "electron": {"state": "pending", "anchors": ["DESK-001", "DESK-003"], "scope": "Reconcile the pinned stock Electron application menus, isolated sign-in, tray, OS hooks, updater and voice differences by platform."},
+    "flutter-mobile": {"state": "pending", "anchors": ["MOB-001"], "scope": "Review Flutter sources and unmodified phone/tablet builds on Android and iOS. Check deep links, notifications, lifecycle and available device permissions."},
+    "oxygen": {"state": "pending", "anchors": ["MOB-001"], "scope": "Reconcile the separately pinned stock Oxygen client and its settings, platform integrations and shortcuts."}
+  }
+}

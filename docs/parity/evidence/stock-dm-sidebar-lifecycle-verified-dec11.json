@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "case": "DM-003.sidebar-reopen-lifecycle.pointer",
+  "case_sha256": "337638bbd57fd84abc92cf8fcce73ce6f92d3bad882c7e90717dd5fe3f46d666",
+  "platform": "web",
+  "modality": "pointer",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+    "selector": "sidebar-reopen-lifecycle"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-dm-sidebar-lifecycle-dec11.json",
+    "sha256": "e12f14b02cdec224059959dc244ad7554b502bafd711f4bb5661c7b2d51db103",
+    "checkpoint": "sidebar-reopen-lifecycle",
+    "scope": "Exact paired stock Chrome run with newly registered accounts. Repeated normalized observations from a separate synthetic conversation."
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Trusted left clicks activated the visible selected DM's named sidebar X and the accepted friend's separate Send message button in one actor profile.",
+      "focus": "Both buttons held native focus at click. The X and Send message had tabIndex -1 and 0 respectively. The document body regained focus on close and throughout the observed reopen.",
+      "route": "/channels/@me/{existing-dm} to Friends, then back to /channels/@me/{existing-dm}",
+      "visible": "The original saved article returned with selected accessible state and no unread indicator.",
+      "states": {
+        "loading": "Waited for authorized DELETE 204, POST and history GET 200, directory dispatches, selection and the persisted message.",
+        "empty": "Both caller directories omitted the same chat between clicks, while fresh READY retained the saved marker.",
+        "error": "Dismissed the actual stock recovery reminder through Not now before the journey. Both clicks and all required requests completed.",
+        "permission": "Both caller sessions lost and regained the directory entry. The peer kept its selected conversation and received neither caller-only event."
+      },
+      "side_effect": "Restored the original conversation ID and history. The saved read marker and zero mentions persisted in fresh READY before, during, and after the journey."
+    }
+  },
+  "candidate": {
+    "revision": "6c576a29c2690a61e9052e8e6134d729596d9468",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Trusted left clicks activated the visible selected DM's named sidebar X and the accepted friend's separate Send message button in one actor profile.",
+      "focus": "Both buttons held native focus at click. The X and Send message had tabIndex -1 and 0 respectively. The document body regained focus on close and throughout the observed reopen.",
+      "route": "/channels/@me/{existing-dm} to Friends, then back to /channels/@me/{existing-dm}",
+      "visible": "The original saved article returned with selected accessible state and no unread indicator.",
+      "states": {
+        "loading": "Waited for authorized DELETE 204, POST and history GET 200, directory dispatches, selection and the persisted message.",
+        "empty": "Both caller directories omitted the same chat between clicks, while fresh READY retained the saved marker.",
+        "error": "Dismissed the actual stock recovery reminder through Not now before the journey. Both clicks and all required requests completed.",
+        "permission": "Both caller sessions lost and regained the directory entry. The peer kept its selected conversation and received neither caller-only event."
+      },
+      "side_effect": "Restored the original conversation ID and history. The saved read marker and zero mentions persisted in fresh READY before, during, and after the journey."
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "case": "OPEN-009.narrow-dm-sheet-dismiss.touch",
+  "case_sha256": "60f5dd9e8f7abab6652b0fceff736e69178cf12c24216863957c8f0a1e133554",
+  "platform": "web",
+  "modality": "touch",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+    "selector": "narrow-dm-dismiss-sheet"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-narrow-dm-sheet-dec11.json",
+    "sha256": "51835af8fce9b523dd4fa356ea53958ff18e13caf0a9c0f3e29c63f3c7a73b9c",
+    "checkpoint": "narrow-dm-dismiss-sheet",
+    "scope": "Two independently matched browser runs using the two-DM fixture. The 24 CSS-pixel movement follows the stationary hold and prevents accidental backdrop activation on release."
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109, 390 × 844 CSS pixels, device pixel ratio two, one emulated touch point, en-US, disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Trusted stationary touch reached the exact visible non-current one-to-one peer name and opened the real Bottom sheet before release. A separate trusted backdrop tap dismissed it.",
+      "focus": "Focus entered the sheet container. The document body held focus when the sheet was gone and at the 250 and 750 ms samples.",
+      "route": "The actor stayed on /channels/@me with the original newer comparison row current.",
+      "visible": "The same 14 ordered actions rendered with eight visible at the initial height. Mark as read was disabled. The list remained on the same selection during and after the sheet.",
+      "states": {
+        "loading": "Observed the actual modal while the touch stayed held past 500 ms, then waited for its unmount after the separate backdrop tap.",
+        "empty": "Neither conversation opened and the list was restored with no remaining sheet.",
+        "error": "The held touch released without a control click, and the dismissal produced no watched fixture write or directory update.",
+        "permission": "Authenticated directory and original history returned 200 during and after the dialog. The existing read marker and both directory entries remained."
+      },
+      "side_effect": "Preserved the two original DMs and actor read state. This gesture did not activate an action inside the sheet."
+    }
+  },
+  "candidate": {
+    "revision": "6c576a29c2690a61e9052e8e6134d729596d9468",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109, 390 × 844 CSS pixels, device pixel ratio two, one emulated touch point, en-US, disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Trusted stationary touch reached the exact visible non-current one-to-one peer name and opened the real Bottom sheet before release. A separate trusted backdrop tap dismissed it.",
+      "focus": "Focus entered the sheet container. The document body held focus when the sheet was gone and at the 250 and 750 ms samples.",
+      "route": "The actor stayed on /channels/@me with the original newer comparison row current.",
+      "visible": "The same 14 ordered actions rendered with eight visible at the initial height. Mark as read was disabled. The list remained on the same selection during and after the sheet.",
+      "states": {
+        "loading": "Observed the actual modal while the touch stayed held past 500 ms, then waited for its unmount after the separate backdrop tap.",
+        "empty": "Neither conversation opened and the list was restored with no remaining sheet.",
+        "error": "The held touch released without a control click, and the dismissal produced no watched fixture write or directory update.",
+        "permission": "Authenticated directory and original history returned 200 during and after the dialog. The existing read marker and both directory entries remained."
+      },
+      "side_effect": "Preserved the two original DMs and actor read state. This gesture did not activate an action inside the sheet."
+    }
+  }
+}

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+FROM docker.io/library/node:24-alpine3.25@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS node
+
+FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+RUN apk add --no-cache libatomic=15.2.0-r9 libgcc=15.2.0-r9 libstdc++=15.2.0-r9
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/LICENSE /usr/share/licenses/nodejs/LICENSE
+RUN node -e 'const v=process.versions; if(v.node!=="24.24.0" || v.openssl!=="3.5.10" || v.undici!=="7.30.4"){process.exit(1)}'
+USER 65532:65532
+ENTRYPOINT ["/usr/local/bin/node"]

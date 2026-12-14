@@ -1,0 +1,768 @@
+{
+  "host": {
+    "platform": "win32",
+    "architecture": "x64"
+  },
+  "runs": [
+    {
+      "target": "reference",
+      "stockRendererVersion": "2026.1211.2433",
+      "browserProduct": "Chrome/158.0.8127.109",
+      "status": "partial",
+      "backgroundGuardPassed": true,
+      "failures": {
+        "CFG-145.pointer": "scoped-list-unverified",
+        "CFG-700.pointer": "scoped-list-unverified"
+      },
+      "observations": {
+        "CFG-001.pointer": {
+          "trustedPointer": true,
+          "control": "User settings, privacy review needed",
+          "dialog": "User settings",
+          "initialTab": "privacy_safety",
+          "focus": "settings-search",
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-009.pointer": {
+          "trustedPointer": true,
+          "control": "Close",
+          "modalClosed": true,
+          "originalChatRetained": true,
+          "originalMessageVisible": true,
+          "focus": "body",
+          "domainWrites": 0
+        },
+        "CFG-030.pointer": {
+          "trustedPointer": true,
+          "previousTab": "privacy_safety",
+          "selected": true,
+          "label": "Account",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#account",
+            "#security",
+            "#danger_zone"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-075.pointer": {
+          "trustedPointer": true,
+          "previousTab": "account_security",
+          "selected": true,
+          "label": "Privacy",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#profile-privacy",
+            "#sensitive-content"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-155.pointer": {
+          "trustedPointer": true,
+          "previousTab": "privacy_safety",
+          "selected": true,
+          "label": "Appearance",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#theme",
+            "#messages",
+            "#interface"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-465.pointer": {
+          "trustedPointer": true,
+          "previousTab": "appearance",
+          "selected": true,
+          "label": "Accessibility",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#visual",
+            "#screen-reader",
+            "#tts",
+            "#keyboard",
+            "#animation",
+            "#motion"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-395.pointer": {
+          "trustedPointer": true,
+          "previousTab": "accessibility",
+          "selected": true,
+          "label": "Chat",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#display",
+            "#input"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-190.pointer": {
+          "trustedPointer": true,
+          "previousTab": "chat_settings",
+          "selected": true,
+          "label": "Themes",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#base-theme",
+            "#your-themes"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-255.pointer": {
+          "trustedPointer": true,
+          "previousTab": "themes",
+          "selected": true,
+          "label": "Notifications",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#notifications",
+            "#mention-preference",
+            "#sounds",
+            "#text-to-speech"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-410.pointer": {
+          "trustedPointer": true,
+          "previousTab": "notifications",
+          "selected": true,
+          "label": "Voice & video",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#audio",
+            "#video",
+            "#in-call-behavior"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-500.pointer": {
+          "trustedPointer": true,
+          "previousTab": "voice_video",
+          "selected": true,
+          "label": "Language",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#language-settings",
+            "#regional-format",
+            "#time-format",
+            "#date-format"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-530.pointer": {
+          "trustedPointer": true,
+          "previousTab": "language",
+          "selected": true,
+          "label": "Keybinds",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": null,
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "[data-flx=\"user.keybinds-tab.container\"]",
+            "[data-flx=\"user.keybinds-tab.input.set-search-query\"]"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-580.pointer": {
+          "trustedPointer": true,
+          "previousTab": "keybinds",
+          "selected": true,
+          "label": "Advanced",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "[data-flx=\"user.advanced-settings-tab.section-title--2\"]",
+            "[data-flx=\"user.advanced-settings-tab.item-list\"]"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-145.pointer": {
+          "trustedPointer": true,
+          "previousTab": "advanced_settings",
+          "selected": true,
+          "label": "Connections",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": null,
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": "domain-only",
+          "domainOnlyEmptyCopy": true,
+          "listState": "empty",
+          "content": [
+            "#connections"
+          ],
+          "focus": "body",
+          "listRead": {
+            "statuses": [],
+            "authenticated": false,
+            "missing": true
+          },
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-700.pointer": {
+          "trustedPointer": true,
+          "previousTab": "linked_accounts",
+          "selected": true,
+          "label": "Applications",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": null,
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": "empty",
+          "content": [
+            "#applications-list"
+          ],
+          "focus": "outside-settings",
+          "listRead": {
+            "statuses": [],
+            "authenticated": false,
+            "missing": true
+          },
+          "originalChatRetained": true,
+          "domainWrites": 0
+        }
+      },
+      "preferenceSync": [
+        {
+          "method": "PATCH",
+          "route": "/users/@me/settings",
+          "fields": [
+            "synced_preferences",
+            "synced_preferences_base_hash"
+          ],
+          "status": 200
+        }
+      ]
+    },
+    {
+      "target": "candidate",
+      "stockRendererVersion": "2026.1211.2433",
+      "browserProduct": "Chrome/158.0.8127.109",
+      "status": "partial",
+      "backgroundGuardPassed": true,
+      "failures": {
+        "CFG-145.pointer": "scoped-list-unverified",
+        "CFG-700.pointer": "scoped-list-unverified"
+      },
+      "observations": {
+        "CFG-001.pointer": {
+          "trustedPointer": true,
+          "control": "User settings, privacy review needed",
+          "dialog": "User settings",
+          "initialTab": "privacy_safety",
+          "focus": "settings-search",
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-009.pointer": {
+          "trustedPointer": true,
+          "control": "Close",
+          "modalClosed": true,
+          "originalChatRetained": true,
+          "originalMessageVisible": true,
+          "focus": "body",
+          "domainWrites": 0
+        },
+        "CFG-030.pointer": {
+          "trustedPointer": true,
+          "previousTab": "privacy_safety",
+          "selected": true,
+          "label": "Account",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#account",
+            "#security",
+            "#danger_zone"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-075.pointer": {
+          "trustedPointer": true,
+          "previousTab": "account_security",
+          "selected": true,
+          "label": "Privacy",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#profile-privacy",
+            "#sensitive-content"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-155.pointer": {
+          "trustedPointer": true,
+          "previousTab": "privacy_safety",
+          "selected": true,
+          "label": "Appearance",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#theme",
+            "#messages",
+            "#interface"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-465.pointer": {
+          "trustedPointer": true,
+          "previousTab": "appearance",
+          "selected": true,
+          "label": "Accessibility",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#visual",
+            "#screen-reader",
+            "#tts",
+            "#keyboard",
+            "#animation",
+            "#motion"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-395.pointer": {
+          "trustedPointer": true,
+          "previousTab": "accessibility",
+          "selected": true,
+          "label": "Chat",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#display",
+            "#input"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-190.pointer": {
+          "trustedPointer": true,
+          "previousTab": "chat_settings",
+          "selected": true,
+          "label": "Themes",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#base-theme",
+            "#your-themes"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-255.pointer": {
+          "trustedPointer": true,
+          "previousTab": "themes",
+          "selected": true,
+          "label": "Notifications",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#notifications",
+            "#mention-preference",
+            "#sounds",
+            "#text-to-speech"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-410.pointer": {
+          "trustedPointer": true,
+          "previousTab": "notifications",
+          "selected": true,
+          "label": "Voice & video",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#audio",
+            "#video",
+            "#in-call-behavior"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-500.pointer": {
+          "trustedPointer": true,
+          "previousTab": "voice_video",
+          "selected": true,
+          "label": "Language",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "#language-settings",
+            "#regional-format",
+            "#time-format",
+            "#date-format"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-530.pointer": {
+          "trustedPointer": true,
+          "previousTab": "language",
+          "selected": true,
+          "label": "Keybinds",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": null,
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "[data-flx=\"user.keybinds-tab.container\"]",
+            "[data-flx=\"user.keybinds-tab.input.set-search-query\"]"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-580.pointer": {
+          "trustedPointer": true,
+          "previousTab": "keybinds",
+          "selected": true,
+          "label": "Advanced",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": "true",
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": null,
+          "content": [
+            "[data-flx=\"user.advanced-settings-tab.section-title--2\"]",
+            "[data-flx=\"user.advanced-settings-tab.item-list\"]"
+          ],
+          "focus": "body",
+          "listRead": null,
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-145.pointer": {
+          "trustedPointer": true,
+          "previousTab": "advanced_settings",
+          "selected": true,
+          "label": "Connections",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": null,
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": "domain-only",
+          "domainOnlyEmptyCopy": true,
+          "listState": "empty",
+          "content": [
+            "#connections"
+          ],
+          "focus": "body",
+          "listRead": {
+            "statuses": [],
+            "authenticated": false,
+            "missing": true
+          },
+          "originalChatRetained": true,
+          "domainWrites": 0
+        },
+        "CFG-700.pointer": {
+          "trustedPointer": true,
+          "previousTab": "linked_accounts",
+          "selected": true,
+          "label": "Applications",
+          "role": "treeitem",
+          "grouped": true,
+          "region": true,
+          "linked": true,
+          "expanded": null,
+          "focusable": true,
+          "rovingStops": 1,
+          "connectionsMode": null,
+          "domainOnlyEmptyCopy": null,
+          "listState": "empty",
+          "content": [
+            "#applications-list"
+          ],
+          "focus": "outside-settings",
+          "listRead": {
+            "statuses": [],
+            "authenticated": false,
+            "missing": true
+          },
+          "originalChatRetained": true,
+          "domainWrites": 0
+        }
+      },
+      "preferenceSync": [
+        {
+          "method": "PATCH",
+          "route": "/users/@me/settings",
+          "fields": [
+            "synced_preferences",
+            "synced_preferences_base_hash"
+          ],
+          "status": 200
+        }
+      ]
+    }
+  ],
+  "cases": {
+    "CFG-001.pointer": "matched-observation",
+    "CFG-030.pointer": "matched-observation",
+    "CFG-075.pointer": "matched-observation",
+    "CFG-155.pointer": "matched-observation",
+    "CFG-465.pointer": "matched-observation",
+    "CFG-395.pointer": "matched-observation",
+    "CFG-190.pointer": "matched-observation",
+    "CFG-255.pointer": "matched-observation",
+    "CFG-410.pointer": "matched-observation",
+    "CFG-500.pointer": "matched-observation",
+    "CFG-530.pointer": "matched-observation",
+    "CFG-580.pointer": "matched-observation",
+    "CFG-145.pointer": "scoped-list-unverified",
+    "CFG-700.pointer": "scoped-list-unverified",
+    "CFG-009.pointer": "matched-observation"
+  },
+  "matched": false
+}

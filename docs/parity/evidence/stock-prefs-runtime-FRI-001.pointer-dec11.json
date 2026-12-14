@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "case": "FRI-001.pointer",
+  "case_sha256": "8e191394752d2c470e9ce76ea5931de71b6813dfaebb6ae93dce2d8c65a35707",
+  "platform": "web",
+  "modality": "pointer",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+    "selector": "FRI-001.pointer"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-chat-shell-prefs-runtime-dec11.json",
+    "sha256": "d413d3c1162df786e777f2b6ec6c7c241d741cf2f096c324815c9fa8e2f83c05",
+    "checkpoint": "FRI-001.pointer",
+    "scope": "The complete paired shell run also matched the two successful background preference saves."
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Online tab button with id dm-friends-tab-online.",
+      "focus": "Pointer focus cleared from the selected tab.",
+      "route": "/channels/@me",
+      "visible": "Online selected with matching tabpanel and the sole initial tab stop. Search online friends is visible.",
+      "states": {
+        "loading": "Waited for active tabpanel association and expected real focus.",
+        "empty": "Ordinary empty-friends fixture used.",
+        "error": "This control completed on both targets.",
+        "permission": "Enabled ordinary member branch; other capability and denial branches remain open."
+      },
+      "side_effect": "No channel, relationship, message, saved-message or read-state write. Separate stock preference requests both returned 200."
+    }
+  },
+  "candidate": {
+    "revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Online tab button with id dm-friends-tab-online.",
+      "focus": "Pointer focus cleared from the selected tab.",
+      "route": "/channels/@me",
+      "visible": "Online selected with matching tabpanel and the sole initial tab stop. Search online friends is visible.",
+      "states": {
+        "loading": "Waited for active tabpanel association and expected real focus.",
+        "empty": "Ordinary empty-friends fixture used.",
+        "error": "This control completed on both targets.",
+        "permission": "Enabled ordinary member branch; other capability and denial branches remain open."
+      },
+      "side_effect": "No channel, relationship, message, saved-message or read-state write. Separate stock preference requests both returned 200."
+    }
+  }
+}

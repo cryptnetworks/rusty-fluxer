@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "case": "OPEN-008.visible-peer-back.touch",
+  "case_sha256": "b86d2efc925cff088a84a1d0daae465e7627def9024299c97adc6d3fdae5370d",
+  "platform": "web",
+  "modality": "touch",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+    "selector": "narrow-dm-back"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-dm-narrow-touch-dec11.json",
+    "sha256": "5d06aa813a3f4a230901e2f90763a90fb1fea799dea4d0579bbe2cf4878ff047",
+    "checkpoint": "narrow-dm-back",
+    "scope": "Narrow desktop Chrome with emulated touch. The second DM distinguishes the default list highlight from the tapped conversation."
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109, 390 × 844 CSS pixels, device pixel ratio two, one emulated touch point, en-US, disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Trusted single-finger touch events reached the actual visible peer name in the older, separate button row and then the stock Back button.",
+      "focus": "Document-body focus was sampled on the Messages list, in the opened chat and after Back.",
+      "route": "/channels/@me to /channels/@me/{older-target-dm} and back to /channels/@me.",
+      "visible": "The original exact saved article appeared in the newly selected chat. The mounted list became inert and unhittable. Back hid the article and restored the interactive list.",
+      "states": {
+        "loading": "The actual browser preloaded both exact stored messages with authenticated HTTP 200 before opening the target.",
+        "empty": "The list routes presented the two fixture rows without a visible conversation article.",
+        "error": "Both controlled touch sequences reached the real targets and restored the expected narrow panes.",
+        "permission": "The ordinary authorized actor preloaded and opened its existing conversation."
+      },
+      "side_effect": "The older target became current while its chat was open. Back restored current-page state on the newer first row and neither DM directory changed."
+    }
+  },
+  "candidate": {
+    "revision": "6c576a29c2690a61e9052e8e6134d729596d9468",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109, 390 × 844 CSS pixels, device pixel ratio two, one emulated touch point, en-US, disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Trusted single-finger touch events reached the actual visible peer name in the older, separate button row and then the stock Back button.",
+      "focus": "Document-body focus was sampled on the Messages list, in the opened chat and after Back.",
+      "route": "/channels/@me to /channels/@me/{older-target-dm} and back to /channels/@me.",
+      "visible": "The original exact saved article appeared in the newly selected chat. The mounted list became inert and unhittable. Back hid the article and restored the interactive list.",
+      "states": {
+        "loading": "The actual browser preloaded both exact stored messages with authenticated HTTP 200 before opening the target.",
+        "empty": "The list routes presented the two fixture rows without a visible conversation article.",
+        "error": "Both controlled touch sequences reached the real targets and restored the expected narrow panes.",
+        "permission": "The ordinary authorized actor preloaded and opened its existing conversation."
+      },
+      "side_effect": "The older target became current while its chat was open. Back restored current-page state on the newer first row and neither DM directory changed."
+    }
+  }
+}

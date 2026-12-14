@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+{{- $host := lower (env "RUSTY_FLUXER_HOST") }}
+{{- if or (gt (len $host) 253) (not (regexMatch `^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$` $host)) }}
+{{- fail "RUSTY_FLUXER_HOST must be a fully qualified DNS hostname" }}
+{{- end }}
+{{- $synthetic := eq (env "RUSTY_FLUXER_SYNTHETIC_TLS") "true" }}
+http:
+  routers:
+    rusty-fluxer:
+      rule: 'Host(`{{ $host }}`)'
+      entryPoints: [websecure]
+      service: rusty-fluxer
+      {{- if $synthetic }}
+      tls: {}
+      {{- else }}
+      tls:
+        certResolver: le
+      {{- end }}
+  services:
+    rusty-fluxer:
+      loadBalancer:
+        servers:
+          - url: http://rusty-fluxer:8088
+tls:
+  {{- if $synthetic }}
+  certificates:
+    - certFile: /etc/traefik/synthetic.crt
+      keyFile: /etc/traefik/synthetic.key
+  {{- end }}
+  options:
+    default:
+      minVersion: VersionTLS12
+      sniStrict: true

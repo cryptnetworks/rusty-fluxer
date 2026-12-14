@@ -1,0 +1,11 @@
+diff --git a/dist/did-doc.js b/dist/did-doc.js
+index a8c8764..bcdfe13 100644
+--- a/dist/did-doc.js
++++ b/dist/did-doc.js
+@@ -135,5 +135,5 @@ const service = z.object({
+     id: z.string(),
+     type: z.string(),
+-    serviceEndpoint: z.union([z.string(), z.record(z.unknown())]),
++    serviceEndpoint: z.union([z.string(), z.record(z.string(), z.unknown())]),
+ });
+ /**

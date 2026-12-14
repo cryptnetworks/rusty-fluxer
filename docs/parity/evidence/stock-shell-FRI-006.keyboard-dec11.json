@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "case": "FRI-006.keyboard",
+  "case_sha256": "b0642ab3c5f37d56c8d3ffda185f876aced8866daa8b423a2ed8b14a34f96f99",
+  "platform": "web",
+  "modality": "keyboard",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+    "selector": "FRI-006.keyboard"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-chat-shell-dec11.json",
+    "sha256": "9794aa03895aa4f695c8250dae708e8c3a9a6048560bc02e09756fefbfd86a02",
+    "checkpoint": "FRI-006.keyboard",
+    "scope": "Paired visible controls matched in the empty ordinary fixture. The later background preference outcome differed under CFG-012."
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Focused role=tab All in Friends sections.",
+      "focus": "Focus on the selected tab.",
+      "route": "/channels/@me",
+      "visible": "Online selected with matching tabpanel and the sole initial tab stop. Search online friends is visible.",
+      "states": {
+        "loading": "Waited for active tabpanel association and expected real focus.",
+        "empty": "Ordinary empty-friends fixture used.",
+        "error": "This control completed on both targets.",
+        "permission": "Enabled ordinary member branch; other capability and denial branches remain open."
+      },
+      "side_effect": "No channel, relationship, message, saved-message or read-state write occurred. A later preference request is recorded separately."
+    }
+  },
+  "candidate": {
+    "revision": "02b1805365137c5e5e731cc8ff5d85ef195260d4",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Focused role=tab All in Friends sections.",
+      "focus": "Focus on the selected tab.",
+      "route": "/channels/@me",
+      "visible": "Online selected with matching tabpanel and the sole initial tab stop. Search online friends is visible.",
+      "states": {
+        "loading": "Waited for active tabpanel association and expected real focus.",
+        "empty": "Ordinary empty-friends fixture used.",
+        "error": "This control completed on both targets.",
+        "permission": "Enabled ordinary member branch; other capability and denial branches remain open."
+      },
+      "side_effect": "No channel, relationship, message, saved-message or read-state write occurred. A later preference request is recorded separately."
+    }
+  }
+}

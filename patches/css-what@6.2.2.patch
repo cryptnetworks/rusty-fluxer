@@ -1,0 +1,314 @@
+diff --git a/lib/commonjs/parse.js b/lib/commonjs/parse.js
+index 708de67..506511b 100644
+--- a/lib/commonjs/parse.js
++++ b/lib/commonjs/parse.js
+@@ -2,7 +2,7 @@
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.parse = exports.isTraversal = void 0;
+ var types_1 = require("./types");
+-var reName = /^[^\\#]?(?:\\(?:[\da-f]{1,6}\s?|.)|[\w\-\u00b0-\uFFFF])+/;
++var reName = /^[^\\#{}@]?(?:\\(?:[\da-f]{1,6}\s?|.)|[\w\-\u00b0-\uFFFF])+/;
+ var reEscape = /\\([\da-f]{1,6}\s?|(\s)|.)/gi;
+ var actionTypes = new Map([
+     [126 /* Tilde */, types_1.AttributeAction.Element],
+@@ -88,6 +88,7 @@ function parse(selector) {
+ }
+ exports.parse = parse;
+ function parseSelector(subselects, selector, selectorIndex) {
++    var _a;
+     var tokens = [];
+     function getName(offset) {
+         var match = selector.slice(selectorIndex + offset).match(reName);
+@@ -177,6 +178,8 @@ function parseSelector(subselects, selector, selectorIndex) {
+     if (selector.length === selectorIndex) {
+         return selectorIndex;
+     }
++    // Enclosing selectors of the nested pseudos (eg. `:is(…)`) being parsed.
++    var stack = [];
+     loop: while (selectorIndex < selector.length) {
+         var firstChar = selector.charCodeAt(selectorIndex);
+         switch (firstChar) {
+@@ -341,12 +344,10 @@ function parseSelector(subselects, selector, selectorIndex) {
+                             throw new Error("Pseudo-selector ".concat(name_2, " cannot be quoted"));
+                         }
+                         data = [];
+-                        selectorIndex = parseSelector(data, selector, selectorIndex + 1);
+-                        if (selector.charCodeAt(selectorIndex) !==
+-                            41 /* RightParenthesis */) {
++                        stripWhitespace(1);
++                        if (selectorIndex === selector.length) {
+                             throw new Error("Missing closing parenthesis in :".concat(name_2, " (").concat(selector, ")"));
+                         }
+-                        selectorIndex += 1;
+                     }
+                     else {
+                         data = readValueWithParenthesis();
+@@ -361,6 +362,12 @@ function parseSelector(subselects, selector, selectorIndex) {
+                     }
+                 }
+                 tokens.push({ type: types_1.SelectorType.Pseudo, name: name_2, data: data });
++                if (Array.isArray(data)) {
++                    // Parse the nested selectors in this loop, instead of recursing.
++                    stack.push({ subselects: subselects, tokens: tokens, name: name_2 });
++                    subselects = data;
++                    tokens = [];
++                }
+                 break;
+             }
+             case 44 /* Comma */: {
+@@ -399,6 +406,16 @@ function parseSelector(subselects, selector, selectorIndex) {
+                 else if (reName.test(selector.slice(selectorIndex))) {
+                     name_3 = getName(0);
+                 }
++                else if (stack.length > 0 &&
++                    firstChar === 41 /* RightParenthesis */) {
++                    // The nested selectors end here, continue with the outer one.
++                    finalizeSubselector();
++                    (_a = stack[stack.length - 1], subselects = _a.subselects, tokens = _a.tokens);
++                    stack.pop();
++                    selectorIndex += 1;
++                    // eslint-disable-next-line unicorn/no-break-in-nested-loop
++                    break;
++                }
+                 else {
+                     break loop;
+                 }
+@@ -421,5 +438,8 @@ function parseSelector(subselects, selector, selectorIndex) {
+         }
+     }
+     finalizeSubselector();
++    if (stack.length > 0) {
++        throw new Error("Missing closing parenthesis in :".concat(stack[stack.length - 1].name, " (").concat(selector, ")"));
++    }
+     return selectorIndex;
+ }
+diff --git a/lib/commonjs/stringify.js b/lib/commonjs/stringify.js
+index 158b180..a6aaf55 100644
+--- a/lib/commonjs/stringify.js
++++ b/lib/commonjs/stringify.js
+@@ -28,6 +28,21 @@ var charsToEscapeInName = new Set(__spreadArray(__spreadArray([], pseudoValChars
+     "]",
+     " ",
+     ".",
++    "%",
++    "'",
++    "#",
++    ">",
++    "<",
++    "/",
++    ",",
++    ";",
++    "=",
++    "&",
++    "?",
++    "@",
++    "`",
++    "{",
++    "}",
+ ], false).map(function (c) { return c.charCodeAt(0); }));
+ /**
+  * Turns `selector` back into a string.
+@@ -35,9 +50,35 @@ var charsToEscapeInName = new Set(__spreadArray(__spreadArray([], pseudoValChars
+  * @param selector Selector to stringify.
+  */
+ function stringify(selector) {
+-    return selector
+-        .map(function (token) { return token.map(stringifyToken).join(""); })
+-        .join(", ");
++    var result = "";
++    // Nested selectors (eg. in `:is(…)`) are added to this stack.
++    var stack = [{ selector: selector, group: 0, index: 0 }];
++    while (stack.length > 0) {
++        var frame = stack[stack.length - 1];
++        var tokens = frame.selector[frame.group];
++        if (frame.group === frame.selector.length) {
++            stack.pop();
++            if (stack.length > 0) {
++                result += ")";
++            }
++        }
++        else if (frame.index === tokens.length) {
++            frame.index = 0;
++            if (++frame.group < frame.selector.length) {
++                result += ", ";
++            }
++        }
++        else {
++            var token = tokens[frame.index];
++            result += stringifyToken(token, frame.index, tokens);
++            if (token.type === types_1.SelectorType.Pseudo &&
++                Array.isArray(token.data)) {
++                stack.push({ selector: token.data, group: 0, index: 0 });
++            }
++            frame.index++;
++        }
++    }
++    return result;
+ }
+ exports.stringify = stringify;
+ function stringifyToken(token, index, arr) {
+@@ -71,9 +112,9 @@ function stringifyToken(token, index, arr) {
+         case types_1.SelectorType.Pseudo:
+             return ":".concat(escapeName(token.name, charsToEscapeInName)).concat(token.data === null
+                 ? ""
+-                : "(".concat(typeof token.data === "string"
+-                    ? escapeName(token.data, charsToEscapeInPseudoValue)
+-                    : stringify(token.data), ")"));
++                : typeof token.data === "string"
++                    ? "(".concat(escapeName(token.data, charsToEscapeInPseudoValue), ")")
++                    : "(");
+         case types_1.SelectorType.Attribute: {
+             if (token.name === "id" &&
+                 token.action === types_1.AttributeAction.Equals &&
+diff --git a/lib/es/parse.js b/lib/es/parse.js
+index fe6ea9a..0bfbaaa 100644
+--- a/lib/es/parse.js
++++ b/lib/es/parse.js
+@@ -1,5 +1,5 @@
+ import { SelectorType, AttributeAction, } from "./types";
+-const reName = /^[^\\#]?(?:\\(?:[\da-f]{1,6}\s?|.)|[\w\-\u00b0-\uFFFF])+/;
++const reName = /^[^\\#{}@]?(?:\\(?:[\da-f]{1,6}\s?|.)|[\w\-\u00b0-\uFFFF])+/;
+ const reEscape = /\\([\da-f]{1,6}\s?|(\s)|.)/gi;
+ const actionTypes = new Map([
+     [126 /* Tilde */, AttributeAction.Element],
+@@ -172,6 +172,8 @@ function parseSelector(subselects, selector, selectorIndex) {
+     if (selector.length === selectorIndex) {
+         return selectorIndex;
+     }
++    // Enclosing selectors of the nested pseudos (eg. `:is(…)`) being parsed.
++    const stack = [];
+     loop: while (selectorIndex < selector.length) {
+         const firstChar = selector.charCodeAt(selectorIndex);
+         switch (firstChar) {
+@@ -336,12 +338,10 @@ function parseSelector(subselects, selector, selectorIndex) {
+                             throw new Error(`Pseudo-selector ${name} cannot be quoted`);
+                         }
+                         data = [];
+-                        selectorIndex = parseSelector(data, selector, selectorIndex + 1);
+-                        if (selector.charCodeAt(selectorIndex) !==
+-                            41 /* RightParenthesis */) {
++                        stripWhitespace(1);
++                        if (selectorIndex === selector.length) {
+                             throw new Error(`Missing closing parenthesis in :${name} (${selector})`);
+                         }
+-                        selectorIndex += 1;
+                     }
+                     else {
+                         data = readValueWithParenthesis();
+@@ -356,6 +356,12 @@ function parseSelector(subselects, selector, selectorIndex) {
+                     }
+                 }
+                 tokens.push({ type: SelectorType.Pseudo, name, data });
++                if (Array.isArray(data)) {
++                    // Parse the nested selectors in this loop, instead of recursing.
++                    stack.push({ subselects, tokens, name });
++                    subselects = data;
++                    tokens = [];
++                }
+                 break;
+             }
+             case 44 /* Comma */: {
+@@ -394,6 +400,16 @@ function parseSelector(subselects, selector, selectorIndex) {
+                 else if (reName.test(selector.slice(selectorIndex))) {
+                     name = getName(0);
+                 }
++                else if (stack.length > 0 &&
++                    firstChar === 41 /* RightParenthesis */) {
++                    // The nested selectors end here, continue with the outer one.
++                    finalizeSubselector();
++                    ({ subselects, tokens } = stack[stack.length - 1]);
++                    stack.pop();
++                    selectorIndex += 1;
++                    // eslint-disable-next-line unicorn/no-break-in-nested-loop
++                    break;
++                }
+                 else {
+                     break loop;
+                 }
+@@ -416,5 +432,8 @@ function parseSelector(subselects, selector, selectorIndex) {
+         }
+     }
+     finalizeSubselector();
++    if (stack.length > 0) {
++        throw new Error(`Missing closing parenthesis in :${stack[stack.length - 1].name} (${selector})`);
++    }
+     return selectorIndex;
+ }
+diff --git a/lib/es/stringify.js b/lib/es/stringify.js
+index 5f3b8ef..c74f957 100644
+--- a/lib/es/stringify.js
++++ b/lib/es/stringify.js
+@@ -17,6 +17,21 @@ const charsToEscapeInName = new Set([
+     "]",
+     " ",
+     ".",
++    "%",
++    "'",
++    "#",
++    ">",
++    "<",
++    "/",
++    ",",
++    ";",
++    "=",
++    "&",
++    "?",
++    "@",
++    "`",
++    "{",
++    "}",
+ ].map((c) => c.charCodeAt(0)));
+ /**
+  * Turns `selector` back into a string.
+@@ -24,9 +39,35 @@ const charsToEscapeInName = new Set([
+  * @param selector Selector to stringify.
+  */
+ export function stringify(selector) {
+-    return selector
+-        .map((token) => token.map(stringifyToken).join(""))
+-        .join(", ");
++    let result = "";
++    // Nested selectors (eg. in `:is(…)`) are added to this stack.
++    const stack = [{ selector, group: 0, index: 0 }];
++    while (stack.length > 0) {
++        const frame = stack[stack.length - 1];
++        const tokens = frame.selector[frame.group];
++        if (frame.group === frame.selector.length) {
++            stack.pop();
++            if (stack.length > 0) {
++                result += ")";
++            }
++        }
++        else if (frame.index === tokens.length) {
++            frame.index = 0;
++            if (++frame.group < frame.selector.length) {
++                result += ", ";
++            }
++        }
++        else {
++            const token = tokens[frame.index];
++            result += stringifyToken(token, frame.index, tokens);
++            if (token.type === SelectorType.Pseudo &&
++                Array.isArray(token.data)) {
++                stack.push({ selector: token.data, group: 0, index: 0 });
++            }
++            frame.index++;
++        }
++    }
++    return result;
+ }
+ function stringifyToken(token, index, arr) {
+     switch (token.type) {
+@@ -59,9 +100,9 @@ function stringifyToken(token, index, arr) {
+         case SelectorType.Pseudo:
+             return `:${escapeName(token.name, charsToEscapeInName)}${token.data === null
+                 ? ""
+-                : `(${typeof token.data === "string"
+-                    ? escapeName(token.data, charsToEscapeInPseudoValue)
+-                    : stringify(token.data)})`}`;
++                : typeof token.data === "string"
++                    ? `(${escapeName(token.data, charsToEscapeInPseudoValue)})`
++                    : "("}`;
+         case SelectorType.Attribute: {
+             if (token.name === "id" &&
+                 token.action === AttributeAction.Equals &&

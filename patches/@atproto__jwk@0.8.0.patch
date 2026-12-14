@@ -1,0 +1,13 @@
+diff --git a/dist/jwt.js b/dist/jwt.js
+index 7e2f2c6..dbad6d5 100644
+--- a/dist/jwt.js
++++ b/dist/jwt.js
+@@ -84,6 +84,6 @@ export const htuSchema = z.string().superRefine((value, ctx) => {
+     catch (err) {
+         ctx.addIssue({
+-            code: z.ZodIssueCode.invalid_string,
+-            validation: 'url',
++            code: 'invalid_format',
++            format: 'url',
+         });
+     }

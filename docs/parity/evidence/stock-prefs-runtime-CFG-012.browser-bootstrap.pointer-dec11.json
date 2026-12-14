@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "case": "CFG-012.browser-bootstrap.pointer",
+  "case_sha256": "819543d8fc9e268a872ffdf069f4548ec0389c504697b5d78daaae0d5d508751",
+  "platform": "web",
+  "modality": "pointer",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_chat_shell_check.cjs",
+    "selector": "chat-shell-comparison"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-chat-shell-prefs-runtime-dec11.json",
+    "sha256": "d413d3c1162df786e777f2b6ec6c7c241d741cf2f096c324815c9fa8e2f83c05",
+    "checkpoint": "SHL-006.pointer",
+    "scope": "This case covers browser save status. The contract and restart proof uses the separate preferences verifier."
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Real Direct messages rail, Friends tabs and Create DM dialog with Cancel.",
+      "focus": "The stock modal received focus and Cancel retained Friends without focusing the picker trigger.",
+      "route": "/channels/@me",
+      "visible": "Friends remains visible and the picker closes without creating a conversation.",
+      "states": {
+        "loading": "Observed both completed background PATCH responses.",
+        "empty": "Fresh initial preference snapshot on each synthetic account.",
+        "error": "Both preference saves returned HTTP 200 on each service after the previous 501 regression.",
+        "permission": "The ordinary account's authorized settings endpoint was used."
+      },
+      "side_effect": "Each backend accepted two exact synced preference PATCHes while the stock journey made no social or chat mutation."
+    }
+  },
+  "candidate": {
+    "revision": "838dfa663b8a7fe6efa7913ea97cce2cb23e6fa4",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Real Direct messages rail, Friends tabs and Create DM dialog with Cancel.",
+      "focus": "The stock modal received focus and Cancel retained Friends without focusing the picker trigger.",
+      "route": "/channels/@me",
+      "visible": "Friends remains visible and the picker closes without creating a conversation.",
+      "states": {
+        "loading": "Observed both completed background PATCH responses.",
+        "empty": "Fresh initial preference snapshot on each synthetic account.",
+        "error": "Both preference saves returned HTTP 200 on each service after the previous 501 regression.",
+        "permission": "The ordinary account's authorized settings endpoint was used."
+      },
+      "side_effect": "Each backend accepted two exact synced preference PATCHes while the stock journey made no social or chat mutation."
+    }
+  }
+}

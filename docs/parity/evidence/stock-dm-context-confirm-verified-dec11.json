@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "case": "DM-018.confirmed-close.secondary-pointer",
+  "case_sha256": "47cbe77336150dd94394e24d61a638ba943b9abe79d9c129e316b12b63fd2add",
+  "platform": "web",
+  "modality": "secondary-pointer",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+    "selector": "context-confirmed-close"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-dm-context-confirm-dec11.json",
+    "sha256": "d03a7c56ba2fb0fd8c7eae02ec57da2c47c0dad788e00fd8b91960c836e822a9",
+    "checkpoint": "context-confirmed-close"
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "A trusted secondary-pointer click opened Context menu on the selected DM. Trusted clicks then activated its Close DM menuitem and the separately named Close DM dialog primary.",
+      "focus": "Context menu took focus. The Close DM dialog's actual primary owned default focus. The actor returned to document body focus after submitting.",
+      "route": "/channels/@me/{selected-dm} remained until confirmed, then opened /channels/@me.",
+      "visible": "The original selected message stayed visible with the menu and confirmation open. The actor's sidebar entry disappeared after confirmation, and the peer still had and could reload the original selected message.",
+      "states": {
+        "loading": "Waited for the named menu and dialog, authenticated DELETE 204, removal in both caller sessions and authenticated HTTP 200 on the peer reload.",
+        "empty": "Both caller directories omitted the conversation after confirmation.",
+        "error": "Neither opening the menu nor opening the confirmation started a DELETE. The real stock recovery reminder was dismissed first.",
+        "permission": "Only the caller's two sessions received removal. The peer retained the same selected conversation and saved history without receiving the caller-only event."
+      },
+      "side_effect": "Removed the caller's directory entry. The peer fetched the same saved message again through the actual stock history request."
+    }
+  },
+  "candidate": {
+    "revision": "6c576a29c2690a61e9052e8e6134d729596d9468",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "A trusted secondary-pointer click opened Context menu on the selected DM. Trusted clicks then activated its Close DM menuitem and the separately named Close DM dialog primary.",
+      "focus": "Context menu took focus. The Close DM dialog's actual primary owned default focus. The actor returned to document body focus after submitting.",
+      "route": "/channels/@me/{selected-dm} remained until confirmed, then opened /channels/@me.",
+      "visible": "The original selected message stayed visible with the menu and confirmation open. The actor's sidebar entry disappeared after confirmation, and the peer still had and could reload the original selected message.",
+      "states": {
+        "loading": "Waited for the named menu and dialog, authenticated DELETE 204, removal in both caller sessions and authenticated HTTP 200 on the peer reload.",
+        "empty": "Both caller directories omitted the conversation after confirmation.",
+        "error": "Neither opening the menu nor opening the confirmation started a DELETE. The real stock recovery reminder was dismissed first.",
+        "permission": "Only the caller's two sessions received removal. The peer retained the same selected conversation and saved history without receiving the caller-only event."
+      },
+      "side_effect": "Removed the caller's directory entry. The peer fetched the same saved message again through the actual stock history request."
+    }
+  }
+}

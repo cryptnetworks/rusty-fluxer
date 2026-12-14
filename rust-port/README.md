@@ -2,6 +2,8 @@
 
 This checkout is based on the pinned Fluxer source. The Rust service serves exported discovery and the pinned public OpenAPI document. It supports opt-in local password sessions and a loopback WebSocket Gateway for imported guildless accounts. The Rust client library parses discovery documents and resolves the API and Gateway endpoints. See the [compatibility matrix](PARITY.md) for runtime and client coverage.
 
+For a clean PostgreSQL deployment with the pinned renderer, use the localhost Compose bundle and finish setup in the browser. [Browser setup](../deploy/postgres/LOCALHOST.md#complete-first-run-setup-in-the-browser) · [LAN upgrade rehearsal](../deploy/postgres/BROWSER-SETUP-UPGRADE.md)
+
 ## Run on loopback
 
 From the repository root, use the Rust version in `rust-toolchain.toml`, a system linker, and a C compiler for Fluxer's existing zstd stream crate. Export the discovery document from a disposable reference instance using its direct API URL. Include an edge prefix such as `/api` in `reference` if needed.

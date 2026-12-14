@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "case": "DM-003.caller-home.pointer",
+  "case_sha256": "d50ba74a55e0d1f49412f7dae6e849c2e0e2d782d64d1441ace263718c59f3d5",
+  "platform": "web",
+  "modality": "pointer",
+  "runner": {
+    "path": "scripts/reference/browser_lab/stock_open_chat_check.cjs",
+    "selector": "caller-close"
+  },
+  "capture": {
+    "path": "docs/parity/evidence/stock-dm-sidebar-dec11.json",
+    "sha256": "28a0f2019ec6e63c8a2a0b057d0e026f678dc479058657a9ccdf9f491d7b19fc",
+    "checkpoint": "caller-close",
+    "scope": "Both sides completed this checkpoint before the later All Friends tab blocker."
+  },
+  "reference": {
+    "revision": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Clicked the separate labeled Close direct message X inside the selected row.",
+      "focus": "other",
+      "route": "/channels/@me",
+      "visible": "Caller row vanished in both actor sessions. The peer still rendered the selected chat with its saved message.",
+      "states": {
+        "loading": "Waited for 204, two actor Gateway events, row removal and route transition.",
+        "empty": "Both caller directory rows disappeared.",
+        "error": "Scoped close and caller-only delivery completed; actual Friends pane remains open in another case.",
+        "permission": "No close event reached the independent peer; its selected chat and saved message remained."
+      },
+      "side_effect": "Caller-only private-directory close with a 204. No peer directory or history loss."
+    }
+  },
+  "candidate": {
+    "revision": "02b1805365137c5e5e731cc8ff5d85ef195260d4",
+    "client_source": "59c8ccd2b5ea59df175581c3d1a70713b4d854fc",
+    "client_build": "2026.1211.2433",
+    "client_sha256": "9cd6df037807b7a51ef919d95441dba0fbfd4cab1ab3ae2bf2e8c06c3f90a14d",
+    "environment": "Isolated Windows 11 26200 Chrome 158.0.8127.109; wide en-US desktop viewport; disposable same-origin Linux amd64 services",
+    "unchanged_stock": true,
+    "synthetic_isolated_fixture": true,
+    "passed": true,
+    "assertions": {
+      "control": "Clicked the separate labeled Close direct message X inside the selected row.",
+      "focus": "other",
+      "route": "/channels/@me",
+      "visible": "Caller row vanished in both actor sessions. The peer still rendered the selected chat with its saved message.",
+      "states": {
+        "loading": "Waited for 204, two actor Gateway events, row removal and route transition.",
+        "empty": "Both caller directory rows disappeared.",
+        "error": "Scoped close and caller-only delivery completed; actual Friends pane remains open in another case.",
+        "permission": "No close event reached the independent peer; its selected chat and saved message remained."
+      },
+      "side_effect": "Caller-only private-directory close with a 204. No peer directory or history loss."
+    }
+  }
+}

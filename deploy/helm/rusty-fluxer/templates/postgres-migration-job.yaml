@@ -1,0 +1,56 @@
+{{- if .Values.postgres.migrationJob.enabled -}}
+{{- include "rusty-fluxer.postgres.validate" . -}}
+{{- $postgres := .Values.postgres -}}
+{{- $migration := $postgres.migrationJob -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ printf "%s-migrate" (include "rusty-fluxer.fullname" . | trunc 55 | trimSuffix "-") }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "rusty-fluxer.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres-migration
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 120
+  template:
+    metadata:
+      labels:
+        {{- include "rusty-fluxer.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: postgres-migration
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: migrate
+          image: {{ include "rusty-fluxer.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["--migrate"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            {{- include "rusty-fluxer.postgres.env" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: postgres
+              mountPath: /etc/rusty-fluxer-postgres
+              readOnly: true
+      volumes:
+        {{- include "rusty-fluxer.postgres.volume" (dict "connectionSecret" $migration.connectionSecret "connectionKey" $migration.connectionKey "caSecret" $postgres.caSecret "caKey" $postgres.caKey) | nindent 8 }}
+{{- end }}
