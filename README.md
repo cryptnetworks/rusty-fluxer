@@ -4,6 +4,8 @@ Rusty Fluxer is an incomplete Rust port of [Fluxer](https://github.com/fluxerapp
 
 The container defaults to serving instance discovery and the pinned public OpenAPI document. An explicit loopback-only mode adds password sessions, the current-user profile, session listing and logout, and a native WebSocket Gateway for disposable guildless accounts. The Gateway supports JSON and zstd streaming, heartbeat, single-process resume, and bounded replay of own-presence events.
 
+Start with the [operator and developer documentation](docs/operator/README.md) to choose a profile and find the settings, runbooks, and compatibility notes.
+
 See the [preview release and deployment guide](rust-port/RELEASE.md), [local development runbook](rust-port/README.md), or [verified parity and gaps](rust-port/PARITY.md).
 
 ## Original project and licensing

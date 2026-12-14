@@ -14,7 +14,11 @@ push a fix directly to `main` or rewrite shared history.
 3. Run the applicable checks in [the security guide](SECURITY.md). Keep
    build credentials, private settings, and test data out of the diff and
    public reports. Use a disposable environment for integration tests.
-4. Review the staged diff, check its whitespace, and verify the GitHub
+4. For a user-facing behavior or operating change, update the relevant
+   [operator or client guide](../docs/operator/README.md) in the same PR.
+   Document the exact profile, observed outcome, prerequisites, limitations
+   and rollback as applicable. If no guide changes, say why in the PR.
+5. Review the staged diff, check its whitespace, and verify the GitHub
    author identity before pushing. State what was not tested.
 
 ## Pull request record
