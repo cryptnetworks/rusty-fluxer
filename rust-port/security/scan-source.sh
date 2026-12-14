@@ -11,19 +11,38 @@ mkdir -p "$report"
 scratch="$(mktemp -d)"
 trap 'rm -rf -- "$scratch"' EXIT
 
-for tool in cargo-audit gitleaks hadolint actionlint yq; do
+for tool in cargo shellcheck cargo-audit gitleaks hadolint actionlint yq; do
   "$tool" --version
 done
 helm version --short
 python3 -B -m unittest discover -s rust-port/security -p 'test_*.py'
 
-# Read the project locally and fetch only the public advisory database.
-git clone --no-tags --depth 1 https://github.com/RustSec/advisory-db.git "$scratch/advisory-db"
-git -C "$scratch/advisory-db" log -1 --format='{"timestamp":"%cI","revision":"%H"}' > "$report/rustsec-db.json"
-python3 -B "$policy" rustsec-db "$report/rustsec-db.json"
+# Use a fresh public sparse index. --no-fetch also disables uncached yank checks.
+export CARGO_HOME="$scratch/cargo"
+mkdir "$CARGO_HOME"
 audit_exit=0
 cargo-audit audit --file "$root/rust-port/Cargo.lock" --db "$scratch/advisory-db" \
-  --no-fetch --json > "$report/rustsec.json" || audit_exit=$?
+  --json > "$report/rustsec.json" 2>"$scratch/audit-errors" || audit_exit=$?
+if test -s "$scratch/audit-errors"; then
+  echo 'Cargo audit produced diagnostics. Registry or advisory coverage is incomplete.' >&2
+  exit 1
+fi
+git -C "$scratch/advisory-db" log -1 --format='{"timestamp":"%cI","revision":"%H"}' > "$report/rustsec-db.json"
+python3 -B "$policy" rustsec-db "$report/rustsec-db.json"
+# JSON mode can silently skip registry checks if Cargo is unavailable.
+python3 -B - "$CARGO_HOME" "$root/rust-port/Cargo.lock" <<'PYTHON'
+import pathlib
+import sys
+import tomllib
+
+cache = pathlib.Path(sys.argv[1]) / "registry/index"
+cached = {p.name for p in cache.glob("index.crates.io-*/.cache/**/*") if p.is_file() and p.stat().st_size}
+with open(sys.argv[2], "rb") as lock:
+    required = {p["name"] for p in tomllib.load(lock)["package"] if p.get("source", "").startswith("registry+")}
+if not required or required - cached:
+    sys.exit("Incomplete public Cargo registry coverage")
+print(f"Fresh registry metadata for {len(required)} locked crate names.")
+PYTHON
 python3 -B "$policy" rustsec "$report/rustsec.json"
 test "$audit_exit" = 0
 

@@ -22,7 +22,7 @@ The [release workflow](../.github/workflows/preview.yaml) uses read-only PR and 
 
 ### One-command local preflight
 
-From a trusted Rusty Fluxer checkout on Linux AMD64, run the preflight before pushing your changes. Python 3.10+, Bash, Git, curl, GNU tar and coreutils are required. On the Windows test host the existing Ubuntu 24.04 WSL distribution can run the same command. The preflight installs the existing checksum-pinned scanners into a disposable directory and downloads the public advisory data it needs. It requires no Jenkins, Actions runner, Docker service, cluster or credentials.
+From a trusted Rusty Fluxer checkout on Linux AMD64, run the preflight before pushing your changes. Python 3.11+ (tomllib), Bash, Git, curl, GNU tar with xz support and coreutils are required. On the Windows test host the existing Ubuntu 24.04 WSL distribution can run the same command. The preflight installs the existing checksum-pinned scanners into a disposable directory and downloads the public advisory data it needs. It requires no Jenkins, Actions runner, Docker service, cluster or credentials.
 
 ```sh
 python3 -B rust-port/security/preflight.py
@@ -33,6 +33,8 @@ wsl.exe -d Ubuntu-24.04 --cd (Get-Location).Path --exec python3 -B rust-port/sec
 ```
 
 The default Git range is `HEAD`'s first parent through `HEAD`, excluding the parent. For a multi-commit change, add `--base <trusted-local-ancestor>` to cover every commit you intend to send. The preflight resolves the base to a local commit and checks ancestry without fetching refs. An invalid explicit base stops the run. If the default parent is unavailable, the preflight still attempts the release-source checks, records the missing range and exits nonzero. The tracked release scan reads selected paths from the working tree. The range scan reads committed changes across the repo. Commit the changes you want covered for both checks. Untracked or ignored files and uncommitted changes outside the tracked release scope have no coverage in this report.
+
+The source gate installs pinned Cargo 1.100.1 and ShellCheck 0.11.0 in the disposable tool directory. Cargo Audit fetches the public sparse index for registry dependencies and checks for yanked packages. Missing index entries or scanner diagnostics stop the gate. Actionlint runs with ShellCheck locally and in CI.
 
 The source gate checks RustSec advisory freshness and the Cargo lockfile, Gitleaks redaction and secret scans, the active preview workflow, both CI-scoped Dockerfiles, and strict Helm lint and seven policy renders. A scanner failure exits nonzero. Later checks in the existing ordered gate may remain unverified after an earlier failure. The summary distinguishes artifacts produced from completed gate results. It excludes separate policies for inherited npm or Go lockfiles and the runtime validation of Compose services.
 

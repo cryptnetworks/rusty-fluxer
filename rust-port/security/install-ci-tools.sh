@@ -34,6 +34,12 @@ install_yq() {
 
 case "$mode" in
   source)
+    tar_tool cargo cargo-1.100.1-x86_64-unknown-linux-gnu/cargo/bin/cargo \
+      https://static.rust-lang.org/dist/2026-11-27/cargo-1.100.1-x86_64-unknown-linux-gnu.tar.xz \
+      f0a81f7ea2e3238e85fadb3b9f5bc03111ed368697a04dd350567f6ed836d638
+    tar_tool shellcheck shellcheck-v0.11.0/shellcheck \
+      https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.gz \
+      b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
     tar_tool cargo-audit cargo-audit-x86_64-unknown-linux-musl-v0.23.0/cargo-audit \
       https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/cargo-audit-x86_64-unknown-linux-musl-v0.23.0.tgz \
       4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811
