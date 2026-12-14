@@ -30,7 +30,7 @@ impl Query {
             match k.as_ref() {
                 "admin_user_id"=>q.actor=Some(id(&v)?),
                 "target_id"=>q.target=Some(id(&v)?),
-                "target_type" if matches!(v.as_ref(),"user"|"audit_log")=>q.kind=Some(v.into_owned()),
+                "target_type" if matches!(v.as_ref(),"user"|"audit_log"|"report")=>q.kind=Some(v.into_owned()),
                 "access" if matches!(v.as_ref(),"read"|"write")=>q.access=Some(v.into_owned()),
                 "sort_by" if v=="createdAt"=>{},
                 "sort_order" if v=="desc"=>{},
@@ -43,7 +43,7 @@ impl Query {
         Ok(q)
     }
 }
-fn next(tx:&mut Transaction<'_>)->Result<i64,Failure> {
+pub(super) fn next(tx:&mut Transaction<'_>)->Result<i64,Failure> {
     let value=crate::pg_storage::allocate_snowflake(tx,0)?;
     i64::try_from(value).map_err(|_| super::database_error().into())
 }
@@ -68,7 +68,7 @@ fn authorized(client:&mut impl GenericClient,digest:&[u8;32])->Result<i64,Failur
 const SELECT:&str=r#"SELECT e.log_id,e.actor_id,e.target_type,e.target_id,e.action,e.found,
  e.page_limit,e.page_offset,e.result_count,e.total_count,e.filter_actor,e.filter_kind,e.filter_target,e.filter_access,
  to_char(e.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
- a.username,a.global_name,t.username,t.global_name
+ a.username,a.global_name,t.username,t.global_name,e.report_type,e.report_status
  FROM rusty_fluxer_canonical_admin_audit e
  LEFT JOIN rusty_fluxer_ordinary_accounts a ON a.account_id=e.actor_id
  LEFT JOIN rusty_fluxer_ordinary_accounts t ON e.target_type='user' AND t.account_id=e.target_id"#;
@@ -84,6 +84,10 @@ fn metadata(row:&Row)->Result<Value,Failure>{
     let mut out=Map::new();
     match row.get::<_,String>(4).as_str() {
         "get_user"=>put(&mut out,"found",row.get::<_,Option<bool>>(5)),
+        "get_report"=>{
+            put(&mut out,"report_type",row.get::<_,Option<i16>>("report_type"));
+            put(&mut out,"status",row.get::<_,Option<i16>>("report_status"));
+        },
         "get_audit_log"=>{},
         "list_audit_logs"=>{
             put(&mut out,"limit",row.get::<_,Option<i32>>(6));put(&mut out,"offset",row.get::<_,Option<i32>>(7));

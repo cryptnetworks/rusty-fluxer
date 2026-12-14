@@ -28,8 +28,14 @@ Start the application and companions with the same profile and project. Sign in 
 
 ## Migration and rollback
 
-This branch follows Connections 016 and assigns 017 through 025 to admin lookup, password upgrades, user details, report reads, time format and typed audit history. Never apply over a different ledger with the same numbers. In particular the separate Community name branch needs reconciliation. Preserve the original database and matching binary, configuration, keys and attachment state before testing an upgrade on a restored copy. Roll back by restoring that pre-upgrade set into a separate destination and verifying login and readback before redirecting traffic. A restart test alone does not qualify an upgrade or restore.
+The integration migrator validates earlier ledger hashes, including the Community and Profile variants. Slot 028 appends report snapshots, staff notes and typed read auditing after the 28 existing entries. Use the matching backend and edge together. Never alter a prior migration or skip the ledger check. Preserve the original database and matching binary, configuration, keys and attachment state before testing an upgrade on a restored copy. Roll back by restoring that pre-upgrade set into a separate destination and verifying login and readback before redirecting traffic. A restart test alone does not qualify an upgrade or restore.
 
 ## Packaging limits
 
 The edge builder requires a complete checksummed renderer with web/version.json and configured index and authentication shells, plus the exact signed Alpine packages listed in node-apks.SHA256SUMS. Retain upstream licenses and verify provenance independently. No public image, release scan, renderer supply chain, ARM64, external TLS, or Kubernetes qualification is provided. Keep the native profile gated.
+
+## Account report review
+
+Use a dedicated report viewer with the scoped role above. Open Reports, select a report group, then choose Peek and Open full report, or Details. Back to Reports returns to the queue. The current scope requires a stored text-only account snapshot matching the target and no message, channel, guild, DM or hold context. The service reads up to 100 ordered notes and refuses larger sets without truncation. No snapshot is manufactured for existing catalog records. A missing or unsupported record can show a failed Peek or return to the queue.
+
+Only full details include the stored snapshot and staff notes. Reporter contact fields are withheld. Each successful API read records the actor and report ID with type and status. Audit Logs require the separate audit viewer role. The runtime cannot write snapshots or notes. Report intake, richer evidence, moderation, resolution and reporter notification are unavailable. No existing report data is imported by this migration.

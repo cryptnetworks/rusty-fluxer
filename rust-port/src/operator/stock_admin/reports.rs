@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Scoped durable report reads. Intake and moderation remain unsupported.
+pub(super) mod detail;
 mod grouping;
 mod catalog;
 use super::{AdminState, Failure, access_digest, actor, check_read_quota, response, run};
