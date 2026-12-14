@@ -87,7 +87,7 @@ enum Refusal {
     Outdated,
     Unsupported,
 }
-fn answers(v: &Value) -> Result<Value, Refusal> {
+fn answers(v: &Value) -> Result<(&'static str, Value), Refusal> {
     use Refusal::*;
     let revision = v["revision_hash"]
         .as_str()
@@ -159,7 +159,7 @@ fn answers(v: &Value) -> Result<Value, Refusal> {
                 (id, opt["id"].as_str()),
                 ("user_start", Some("profile"))
                     | ("root_user", Some("spam"))
-                    | ("spam_profile", Some("spam_profile"))
+                    | ("spam_profile", Some("spam_profile" | "fake_account"))
             ) {
                 return Err(Unsupported);
             }
@@ -171,17 +171,20 @@ fn answers(v: &Value) -> Result<Value, Refusal> {
         expected = outcome["screen_id"].as_str();
         reason = outcome["reason"].as_str();
     }
-    if reason != Some("spam") {
+    let Some(reason @ ("spam" | "fake_account")) = reason else {
         return Err(if revision != CATALOG["revision_hash"] {
             Outdated
         } else {
             Step(steps.len() - 1)
         });
-    }
+    };
     if revision != CATALOG["revision_hash"] {
         return Err(Unsupported);
     }
-    Ok(json!({"revision_hash":revision,"surface":"in_app","locale":"en-US","steps":result}))
+    Ok((
+        reason,
+        json!({"revision_hash":revision,"surface":"in_app","locale":"en-US","steps":result}),
+    ))
 }
 
 pub(super) async fn submit(
@@ -257,7 +260,7 @@ fn file(auth: &LocalAuth, token: &str, body: &[u8]) -> io::Result<Response> {
     else {
         return Ok(invalid());
     };
-    let flow = match answers(&v) {
+    let (reason, flow) = match answers(&v) {
         Ok(x) => x,
         Err(Refusal::Step(i)) => {
             return Ok(error_json(
@@ -283,13 +286,14 @@ fn file(auth: &LocalAuth, token: &str, body: &[u8]) -> io::Result<Response> {
             "You cannot report yourself.",
         ));
     }
-    db.call(move |c| store(c, reporter, target, flow))
+    db.call(move |c| store(c, reporter, target, reason, flow))
 }
 
 fn store(
     c: &mut postgres::Client,
     reporter: i64,
     target: i64,
+    reason: &'static str,
     flow: Value,
 ) -> io::Result<Response> {
     let mut tx = c.transaction().map_err(io::Error::other)?;
@@ -328,10 +332,10 @@ fn store(
     let name: &str = row.get(0);
     let subject: &str = row.get(2);
     let when: &str = row.get(6);
-    let Some((label, category)) = profile_reason("spam") else {
+    let Some((label, category)) = profile_reason(reason) else {
         return Ok(unavailable());
     };
-    let wire = json!({"report_id":id.to_string(),"reported_at":when,"status":0,"report_type":1,"category":category,"reason":"spam","reason_label":label,"reason_highest_priority":false,"flow":flow,
+    let wire = json!({"report_id":id.to_string(),"reported_at":when,"status":0,"report_type":1,"category":category,"reason":reason,"reason_label":label,"reason_highest_priority":false,"flow":flow,
  "reporter_id":reporter,"reporter_username":name,"reporter_tag":name,"reporter_global_name":row.get::<_,Option<String>>(1),"reporter_discriminator":"0000",
  "reported_user_id":target_key,"reported_user_username":subject,"reported_user_tag":subject,"reported_user_global_name":row.get::<_,Option<String>>(3),"reported_user_discriminator":"0000","reported_user_bot":false,
  "message_context":[],"message_responses":[],"reporter_good_faith_confirmed":null});
@@ -355,7 +359,8 @@ mod tests {
     #[test]
     fn pinned_profile_path_uses_server_copy() {
         let mut v = report();
-        let x = answers(&v).unwrap();
+        let (reason, x) = answers(&v).unwrap();
+        assert_eq!(reason, "spam");
         assert_eq!(
             x["steps"][1]["items"],
             json!([{"id":"name","label":"Names"}])
@@ -366,7 +371,24 @@ mod tests {
         );
         assert_eq!(profile_reason("spam"), Some(("Spam", "spam_account")));
         v["steps"][1]["item_ids"] = json!(["profile_text", "name"]);
-        assert_eq!(answers(&v).unwrap()["steps"][1]["items"][0]["id"], "name");
+        assert_eq!(answers(&v).unwrap().1["steps"][1]["items"][0]["id"], "name");
+    }
+    #[test]
+    fn deceptive_account_uses_the_pinned_terminal_choice() {
+        let mut v = report();
+        v["steps"][3]["option_id"] = json!("fake_account");
+        let (reason, flow) = answers(&v).unwrap();
+        assert_eq!(reason, "fake_account");
+        assert_eq!(
+            profile_reason(reason),
+            Some(("Fake or deceptive account", "spam_account"))
+        );
+        assert_eq!(
+            flow["steps"][3]["option_label"],
+            "A fake or deceptive account"
+        );
+        v["steps"][3]["option_id"] = json!("platform_abuse");
+        assert_eq!(answers(&v), Err(Refusal::Unsupported));
     }
     #[test]
     fn require_real_choices_and_complete_walk() {
