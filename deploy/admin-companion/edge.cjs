@@ -186,6 +186,7 @@ async function makeRelay({root, index, authIndex, origin, rustPort}) {
     if (!METHODS.has(req.method)) return empty(res, 405);
     if ((req.method === 'GET' || req.method === 'HEAD') && ['/api/v1/admin/reports', '/api/v1/admin/report-groups', '/api/v1/admin/report-reasons', '/api/v1/admin/audit-logs'].includes(pathname)
       || ADMIN_API.has(pathname) || /^\/api\/v1\/admin\/guilds\/[0-9]+$/.test(pathname)
+      || req.method === 'PATCH' && /^\/api\/v1\/admin\/reports\/[0-9]+$/.test(pathname)
       || (req.method === 'GET' || req.method === 'HEAD')
       && /^\/api\/v1\/admin\/(?:users|reports)\/[0-9]+$/.test(pathname)
       || (req.method === 'GET' || req.method === 'HEAD') && /^\/api\/v1\/admin\/audit-logs\/[0-9]+$/.test(pathname)

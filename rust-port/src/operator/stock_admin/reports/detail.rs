@@ -8,7 +8,7 @@ use axum::{
 };
 use serde_json::{Value, json};
 
-fn report_id(raw: &str) -> Result<i64, Failure> {
+pub(super) fn report_id(raw: &str) -> Result<i64, Failure> {
     raw.parse::<i64>()
         .ok()
         .filter(|id| *id > 0 && raw.bytes().all(|b| b.is_ascii_digit()))
@@ -100,7 +100,7 @@ fn account(wire: &Value) -> Value {
     out
 }
 
-const SELECT_DETAIL: &str = r#"SELECT r.wire, r.status,
+pub(super) const SELECT_DETAIL: &str = r#"SELECT r.wire, r.status,
  jsonb_build_object('captured_at',to_char(s.captured_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
  'user',jsonb_build_object('id',s.user_id::text,'username',s.username,'discriminator',s.discriminator,
  'global_name',s.global_name,'bio',s.bio,'pronouns',s.pronouns,'custom_status',NULL,'avatar',NULL,'banner',NULL),
@@ -109,7 +109,7 @@ const SELECT_DETAIL: &str = r#"SELECT r.wire, r.status,
  'body',n.body,'created_at',to_char(n.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
  ORDER BY n.note_id),'[]'::jsonb) FROM (SELECT note_id,author_id,body,created_at FROM rusty_fluxer_report_notes
  WHERE report_id=r.report_id ORDER BY note_id LIMIT 101) n)
- FROM rusty_fluxer_stock_admin_reports r JOIN rusty_fluxer_report_user_snapshots s USING(report_id)
+ FROM rusty_fluxer_effective_reports r JOIN rusty_fluxer_report_user_snapshots s USING(report_id)
  WHERE r.report_id=$1 AND r.report_type=1 AND r.wire->>'reported_user_id'=s.user_id::text
  AND r.wire->>'reported_message_id' IS NULL AND r.wire->>'reported_guild_id' IS NULL
  AND r.wire->>'mutual_dm_channel_id' IS NULL AND r.wire->>'legal_hold_until' IS NULL

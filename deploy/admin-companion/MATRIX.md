@@ -7,7 +7,7 @@ The reference is [Fluxer 59c8ccd2](https://github.com/fluxerapp/fluxer/blob/59c8
 | ADM-035 | Users /users | USER_LOOKUP | GET users, users/{id}. Username, numeric search, empty results and Peek. Additional selectors, all tabs and mutations open. |
 | ADM-036 | Guilds /guilds | GUILD_LOOKUP | GET guilds, guilds/{id}. Search by ID, name and vanity. Offset beyond zero, complete detail and editing open. |
 | ADM-037 | Applications /applications | APPLICATION_LOOKUP, APPLICATION_LIST_BY_OWNER | No dedicated adapter. Keep access disabled. |
-| ADM-038 | Reports /reports | REPORT_VIEW | GET reports, report-groups, report-reasons. Filtered and grouped reads support category, reporter, reported user, webhook, guild, channel and resolving admin IDs. Guild context remains unavailable. GET reports/{id} supports Peek and Details for stored text-only account snapshots and ordered notes. No intake, richer context or resolution. |
+| ADM-038 | Reports /reports | REPORT_VIEW, REPORT_RESOLVE | GET reports, report-groups, report-reasons. Filtered and grouped reads support category, reporter, reported user, webhook, guild, channel and resolving admin IDs. Guild context remains unavailable. GET reports/{id} supports Peek and Details for stored text-only account snapshots and ordered notes. PATCH requires REPORT_RESOLVE and supported account evidence. See README for notice limits. No intake or richer context. |
 | ADM-039 | Decisions /decisions | ENFORCEMENT_VIEW | No dedicated adapter. Keep access disabled. |
 | ADM-040 | Explore review /discovery | DISCOVERY_REVIEW | No dedicated adapter. Keep access disabled. |
 | ADM-041 | Pending Registrations /pending-registrations | REGISTRATION_REVIEW | No dedicated adapter. Keep access disabled. |
@@ -25,7 +25,7 @@ The reference is [Fluxer 59c8ccd2](https://github.com/fluxerapp/fluxer/blob/59c8
 | ADM-053 | Avatar Hash Blocklist /avatar-hash-bans | BAN_AVATAR_HASH_CHECK, BAN_AVATAR_HASH_ADD, BAN_AVATAR_HASH_REMOVE | No dedicated adapter. Keep access disabled. |
 | ADM-054 | Profile Substring Blocklist /profile-substring-bans | BAN_PROFILE_SUBSTRING_CHECK, BAN_PROFILE_SUBSTRING_ADD, BAN_PROFILE_SUBSTRING_REMOVE | No dedicated adapter. Keep access disabled. |
 | ADM-055 | Gateway /gateway | GATEWAY_MEMORY_STATS, GATEWAY_RELOAD_ALL | No dedicated adapter. Keep access disabled. |
-| ADM-056 | Audit Logs /audit-logs | AUDIT_LOG_VIEW | GET audit-logs, audit-logs/{id}. New typed read events only. Indexed search, other event kinds and sort modes open. |
+| ADM-056 | Audit Logs /audit-logs | AUDIT_LOG_VIEW | GET audit-logs, audit-logs/{id}. Typed reads and report resolutions. Indexed search, other event kinds and sort modes open. |
 | ADM-057 | Jobs /jobs | JOBS_VIEW | No dedicated adapter. Keep access disabled. |
 | ADM-058 | Search Index /search-index | GUILD_LOOKUP | No dedicated adapter. Keep access disabled. |
 | ADM-059 | Voice Regions /voice-regions | VOICE_REGION_LIST | No dedicated adapter. Keep access disabled. |
@@ -53,7 +53,7 @@ Open Reports with REPORT_VIEW. Use Category and Reporter user ID together, then 
 Clear restores the unfiltered view. Reported user ID is the target, distinct from the reporter.
 Exact filters apply before grouping and paging. This catalog contains previously supplied rows only.
 The application lacks the upstream report allowance, duplicate reservation, evidence snapshot,
-notes, resolution and reporter notification services. Do not use this build for intake or disposition.
+note creation and reporter notification services. Do not use this build for intake or disposition.
 
 The migration array in rust-port/src/pg_storage.rs defines the version by position and checks
 each SQL digest. This review chain includes Connections at 016 and stock admin at 017–018,

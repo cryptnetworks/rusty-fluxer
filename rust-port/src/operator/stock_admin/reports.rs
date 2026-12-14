@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Scoped durable report reads. Intake and moderation remain unsupported.
+//! Scoped report reads and decisions. Intake and account sanctions remain unsupported.
 pub(super) mod detail;
+pub(super) mod resolution;
 mod grouping;
 mod catalog;
 use super::{AdminState, Failure, access_digest, actor, check_read_quota, response, run};
@@ -118,10 +119,10 @@ pub(super) async fn search(State(state):State<AdminState>,headers:HeaderMap,uri:
         let actor_id=authorized(&mut tx,&digest)?;
         let q=Query::parse(&raw)?;
         let predicate=predicate();
-        let total:i64=tx.query_one(&format!("SELECT count(*) FROM rusty_fluxer_stock_admin_reports WHERE {predicate}"),
+        let total:i64=tx.query_one(&format!("SELECT count(*) FROM rusty_fluxer_effective_reports WHERE {predicate}"),
             &[&q.status,&q.kind,&q.token,&q.target,&q.reason,&q.exact])?.get(0);
         // SQL identifiers are closed enums; user values stay bound parameters.
-        let sql=format!("SELECT wire FROM rusty_fluxer_stock_admin_reports WHERE {predicate}
+        let sql=format!("SELECT wire FROM rusty_fluxer_effective_reports WHERE {predicate}
             ORDER BY {} {} NULLS LAST, report_id {} LIMIT $7 OFFSET $8",q.sort,q.order,q.order);
         let reports:Vec<Value>=tx.query(&sql,&[&q.status,&q.kind,&q.token,&q.target,&q.reason,&q.exact,&q.limit,&q.offset])?.into_iter()
             .map(|r| project(r.get(0))).collect::<Result<_,_>>()?;
