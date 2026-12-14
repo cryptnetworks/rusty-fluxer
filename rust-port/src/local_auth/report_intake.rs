@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Verified username accounts, English in-app profile reports only.
+//! Verified username accounts, English in-app profile and plain guild text reports only.
 //! report_user_en.json is the unmodified compact JSON from the upstream
 //! /reports/flows/user?surface=in_app&locale=en-US (59c8ccd2, no guidelines URL).
+mod message;
 use super::{
     LocalAuth, auth_json, error_json, failure, request_token, unauthorized, unavailable,
     with_api_headers,
@@ -70,7 +71,15 @@ pub(super) async fn flow(
     } else if let Some(r) = limit(&FETCHES, 40, 10) {
         r
     } else {
-        auth_json(Bytes::from_static(FORM.trim_end().as_bytes()))
+        auth_json(Bytes::from_static(
+            if uri.path().ends_with("/message") {
+                message::FORM
+            } else {
+                FORM
+            }
+            .trim_end()
+            .as_bytes(),
+        ))
     };
     r.headers_mut().insert(
         header::CACHE_CONTROL,
@@ -190,6 +199,7 @@ fn answers(v: &Value) -> Result<(&'static str, Value), Refusal> {
 pub(super) async fn submit(
     State(auth): State<Arc<LocalAuth>>,
     headers: HeaderMap,
+    uri: Uri,
     body: Bytes,
 ) -> Response {
     let Some(token) = request_token(&headers).map(str::to_owned) else {
@@ -218,7 +228,13 @@ pub(super) async fn submit(
     }
     let state = auth.clone();
     let r = tokio::task::spawn_blocking(move || {
-        file(&state, &token, &body).unwrap_or_else(|_| unavailable())
+        file(
+            &state,
+            &token,
+            &body,
+            uri.path().ends_with("/message/submissions"),
+        )
+        .unwrap_or_else(|_| unavailable())
     })
     .await
     .unwrap_or_else(|_| unavailable());
@@ -227,7 +243,7 @@ pub(super) async fn submit(
 fn invalid() -> Response {
     failure(S::BAD_REQUEST, "INVALID_FORM_BODY", "Invalid report.")
 }
-fn file(auth: &LocalAuth, token: &str, body: &[u8]) -> io::Result<Response> {
+fn file(auth: &LocalAuth, token: &str, body: &[u8], is_message: bool) -> io::Result<Response> {
     let Some(account) = auth.account_for_token(token)? else {
         return Ok(unauthorized());
     };
@@ -252,6 +268,9 @@ fn file(auth: &LocalAuth, token: &str, body: &[u8]) -> io::Result<Response> {
     let Ok(v) = serde_json::from_slice::<Value>(body) else {
         return Ok(invalid());
     };
+    if is_message {
+        return message::submit(auth, &account, &v);
+    }
     let Some(target) = v["user_id"]
         .as_str()
         .filter(|s| s.bytes().all(|b| b.is_ascii_digit()))
@@ -286,17 +305,26 @@ fn file(auth: &LocalAuth, token: &str, body: &[u8]) -> io::Result<Response> {
             "You cannot report yourself.",
         ));
     }
-    db.call(move |c| store(c, reporter, target, reason, flow))
+    db.call(move |c| {
+        store(
+            c.transaction().map_err(io::Error::other)?,
+            reporter,
+            target,
+            reason,
+            flow,
+            None,
+        )
+    })
 }
 
 fn store(
-    c: &mut postgres::Client,
+    mut tx: postgres::Transaction<'_>,
     reporter: i64,
     target: i64,
     reason: &'static str,
     flow: Value,
+    evidence: Option<message::Evidence>,
 ) -> io::Result<Response> {
-    let mut tx = c.transaction().map_err(io::Error::other)?;
     tx.batch_execute("SET LOCAL statement_timeout='1500ms'")
         .map_err(io::Error::other)?;
     // The allocator row lock serializes concurrent reservations through commit.
@@ -313,14 +341,25 @@ fn store(
     else {
         return Ok(failure(S::NOT_FOUND, "UNKNOWN_USER", "Unknown user."));
     };
+    let kind: i16 = if evidence.is_some() { 0 } else { 1 };
     let reporter = reporter.to_string();
     let target_key = target.to_string();
     let prior = tx
         .query_one(
             "SELECT count(*) FILTER (WHERE reported_at>now()-interval '1 hour'),
- count(*) FILTER (WHERE wire->>'reported_user_id'=$2) FROM rusty_fluxer_stock_admin_reports
- WHERE report_type=1 AND wire->>'reporter_id'=$1",
-            &[&reporter, &target_key],
+ count(*) FILTER (WHERE report_type=$3 AND
+ (CASE WHEN $3::smallint=0 THEN wire->>'reported_message_id'=$2 AND wire->>'reported_channel_id'=$4
+ ELSE wire->>'reported_user_id'=$2 END)) FROM rusty_fluxer_stock_admin_reports
+ WHERE report_type IN (0,1) AND wire->>'reporter_id'=$1",
+            &[
+                &reporter,
+                &evidence
+                    .as_ref()
+                    .map(|e| e.message.to_string())
+                    .unwrap_or_else(|| target_key.clone()),
+                &kind,
+                &evidence.as_ref().map(|e| e.channel.to_string()),
+            ],
         )
         .map_err(io::Error::other)?;
     if prior.get::<_, i64>(0) >= 100 {
@@ -332,17 +371,27 @@ fn store(
     let name: &str = row.get(0);
     let subject: &str = row.get(2);
     let when: &str = row.get(6);
-    let Some((label, category)) = profile_reason(reason) else {
+    let Some((label, category)) = (if evidence.is_some() {
+        Some(("Spam", "spam"))
+    } else {
+        profile_reason(reason)
+    }) else {
         return Ok(unavailable());
     };
-    let wire = json!({"report_id":id.to_string(),"reported_at":when,"status":0,"report_type":1,"category":category,"reason":reason,"reason_label":label,"reason_highest_priority":false,"flow":flow,
+    let mut wire = json!({"report_id":id.to_string(),"reported_at":when,"status":0,"report_type":kind,"category":category,"reason":reason,"reason_label":label,"reason_highest_priority":false,"flow":flow,
  "reporter_id":reporter,"reporter_username":name,"reporter_tag":name,"reporter_global_name":row.get::<_,Option<String>>(1),"reporter_discriminator":"0000",
  "reported_user_id":target_key,"reported_user_username":subject,"reported_user_tag":subject,"reported_user_global_name":row.get::<_,Option<String>>(3),"reported_user_discriminator":"0000","reported_user_bot":false,
  "message_context":[],"message_responses":[],"reporter_good_faith_confirmed":null});
+    if let Some(e) = &evidence {
+        e.identify(&mut wire);
+    }
     tx.execute("INSERT INTO rusty_fluxer_stock_admin_reports(report_id,status,report_type,reported_at,created_at,wire)
- VALUES($1,0,1,$2::text::timestamptz,now(),$3)",&[&id,&when,&wire]).map_err(io::Error::other)?;
+ VALUES($1,0,$4,$2::text::timestamptz,now(),$3)",&[&id,&when,&wire,&kind]).map_err(io::Error::other)?;
     tx.execute("INSERT INTO rusty_fluxer_report_user_snapshots(report_id,user_id,captured_at,username,discriminator,global_name,bio,pronouns)
  VALUES($1,$2,now(),$3,'0000',$4,$5,$6)",&[&id,&target,&subject,&row.get::<_,Option<String>>(3),&row.get::<_,Option<String>>(4),&row.get::<_,Option<String>>(5)]).map_err(io::Error::other)?;
+    if let Some(e) = evidence {
+        e.save(&mut tx, id)?;
+    }
     tx.commit().map_err(io::Error::other)?;
     Ok(auth_json(
         json!({"report_id":id.to_string(),"status":"pending","reported_at":when})

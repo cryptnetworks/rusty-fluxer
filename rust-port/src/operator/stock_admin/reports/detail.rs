@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Read account reports with a stored, text-only snapshot. Never infer evidence from a list row.
+//! Read account and guild text reports with a stored, text-only snapshot. Never infer evidence from a list row.
 use super::{AdminState, Failure, access_digest, authorized, response, run};
 use axum::{
     extract::{Path, State},
@@ -110,11 +110,16 @@ pub(super) const SELECT_DETAIL: &str = r#"SELECT r.wire, r.status,
  ORDER BY n.note_id),'[]'::jsonb) FROM (SELECT note_id,author_id,body,created_at FROM rusty_fluxer_report_notes
  WHERE report_id=r.report_id ORDER BY note_id LIMIT 101) n)
  FROM rusty_fluxer_effective_reports r JOIN rusty_fluxer_report_user_snapshots s USING(report_id)
- WHERE r.report_id=$1 AND r.report_type=1 AND r.wire->>'reported_user_id'=s.user_id::text
- AND r.wire->>'reported_message_id' IS NULL AND r.wire->>'reported_guild_id' IS NULL
+ WHERE r.report_id=$1 AND r.wire->>'reported_user_id'=s.user_id::text
+ AND ((r.report_type=1 AND r.wire->>'reported_message_id' IS NULL AND r.wire->>'reported_guild_id' IS NULL
+ AND r.wire->>'reported_channel_id' IS NULL)
+ OR (r.report_type=0 AND r.wire->>'reported_guild_id' IS NOT NULL AND EXISTS (
+ SELECT FROM rusty_fluxer_report_text_context t WHERE t.report_id=r.report_id
+ AND t.message_id::text=r.wire->>'reported_message_id' AND t.channel_id::text=r.wire->>'reported_channel_id'
+ AND t.author_id=s.user_id)))
  AND r.wire->>'mutual_dm_channel_id' IS NULL AND r.wire->>'legal_hold_until' IS NULL
  AND r.wire->>'legal_hold_reason' IS NULL
- AND r.wire->>'reported_channel_id' IS NULL AND r.wire->>'reported_webhook_id' IS NULL"#;
+ AND r.wire->>'reported_webhook_id' IS NULL"#;
 
 pub(in super::super) async fn get(
     State(state): State<AdminState>,
@@ -139,16 +144,80 @@ fn read(client: &mut postgres::Client, digest: &[u8; 32], raw: &str) -> Result<V
     if notes.as_array().is_none_or(|a| a.len() > 100) {
         return Err(super::super::database_error().into());
     }
-    let mut out = account(&row.get(0));
+    let wire: Value = row.get(0);
+    let mut out = account(&wire);
     out["reported_profile_snapshot"] = row.get(2);
     out["notes"] = notes;
+    let kind: i16 = if wire["report_type"] == 0 {
+        message_context(&mut tx, id, &wire, &mut out)?;
+        0
+    } else {
+        1
+    };
     let status: i16 = row.get(1);
     let log = super::super::audit::next(&mut tx)?;
     tx.execute("INSERT INTO rusty_fluxer_canonical_admin_audit(log_id,actor_id,target_type,target_id,action,report_type,report_status)
- VALUES($1,$2,'report',$3,'get_report',1,$4)",&[&log,&actor,&id,&status])?;
+ VALUES($1,$2,'report',$3,'get_report',$5,$4)",&[&log,&actor,&id,&status,&kind])?;
     tx.execute("INSERT INTO rusty_fluxer_stock_admin_audit(actor_id,action,metadata) VALUES($1,'get_report','{}')",&[&actor])?;
     tx.commit()?;
     Ok(out)
+}
+// Frozen text is available only after REPORT_VIEW and an evidence-bound detail read.
+// Never substitute a current message for the captured version or expose new edits.
+fn message_context(
+    tx: &mut postgres::Transaction<'_>,
+    id: i64,
+    wire: &Value,
+    out: &mut Value,
+) -> Result<(), Failure> {
+    for k in [
+        "reported_message_id",
+        "reported_channel_id",
+        "reported_channel_name",
+        "reported_guild_id",
+        "reported_guild_name",
+    ] {
+        out[k] = json!(wire[k].as_str());
+    }
+    let mut captured = vec![];
+    let mut live = vec![];
+    let rows=tx.query(r#"SELECT e.message_id,e.author_id,e.username,e.global_name,e.content,
+ to_char(e.sent_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),e.nick,
+ to_char(e.joined_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),m.body
+ FROM rusty_fluxer_report_text_context e LEFT JOIN rusty_fluxer_message_rows m USING(channel_id,message_id)
+ WHERE e.report_id=$1 AND e.channel_id::text=$2 ORDER BY e.message_id LIMIT 52"#,&[&id,&wire["reported_channel_id"].as_str()])?;
+    if rows.is_empty() || rows.len() > 51 {
+        return Err(super::super::database_error().into());
+    }
+    for e in rows {
+        let mid = e.get::<_, i64>(0).to_string();
+        let author = e.get::<_, i64>(1).to_string();
+        let name: &str = e.get(2);
+        let global: Option<&str> = e.get(3);
+        let text: &str = e.get(4);
+        let at: &str = e.get(5);
+        if wire["reported_message_id"] == mid {
+            out["reported_profile_snapshot"]["member"] = json!({"guild_id":out["reported_guild_id"],"nick":e.get::<_,Option<&str>>(6),"joined_at":e.get::<_,Option<&str>>(7),"avatar":null,"banner":null,"pronouns":null,"bio":null});
+        }
+        captured.push(json!({"id":mid,"channel_id":out["reported_channel_id"],"guild_id":out["reported_guild_id"],
+ "content":text,"timestamp":at,"author_id":author,"author_username":name,"author_discriminator":"0000",
+ "author_global_name":global,"author_avatar":null,"author_bot":false,"webhook_id":null,
+ "attachments":[],"missing_attachments":[]}));
+        if let Some(raw) = e.get::<_, Option<&str>>(8)
+            && let Ok(m) = serde_json::from_str::<Value>(raw)
+            && m["author"]["id"] == author
+            && m["content"] == text
+            && m["edited_timestamp"].is_null()
+        {
+            live.push(json!({"id":mid,"channel_id":out["reported_channel_id"],"content":text,"timestamp":at,
+ "author":{"id":author,"username":name,"global_name":global,"discriminator":"0000","avatar":null},
+ "type":0,"flags":0,"edited_timestamp":null,"pinned":m["pinned"].as_bool(),"mention_everyone":false,"tts":false,
+ "mentions":[],"mention_roles":[],"embeds":[],"attachments":[],"stickers":[]}));
+        }
+    }
+    out["message_context"] = Value::Array(captured);
+    out["message_responses"] = Value::Array(live);
+    Ok(())
 }
 #[cfg(test)]
 mod tests {
