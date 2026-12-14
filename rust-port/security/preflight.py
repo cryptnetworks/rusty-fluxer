@@ -23,7 +23,7 @@ SECURITY = ROOT / "rust-port" / "security"
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 HASH = re.compile(r"[0-9a-f]{64}\Z")
 ADVISORY = re.compile(r"(?:RUSTSEC-\d{4}-\d{4,}|CVE-\d{4}-\d{4,}|GHSA-(?:[a-z0-9]{4}-){2}[a-z0-9]{4}|GO-\d{4}-\d{4,})\Z")
-SOURCE_TOOLS = ("cargo-audit", "gitleaks", "helm", "actionlint", "hadolint", "yq")
+SOURCE_TOOLS = ("cargo", "shellcheck", "cargo-audit", "gitleaks", "helm", "actionlint", "hadolint", "yq")
 
 
 class Parser(argparse.ArgumentParser):
