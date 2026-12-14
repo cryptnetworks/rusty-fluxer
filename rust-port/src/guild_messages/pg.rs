@@ -223,9 +223,14 @@ pub(super) fn create(
     let (sql_channel, author_id) = (signed(channel)?, signed(author_id)?);
     storage.call(move |client| {
         let mut write = client.transaction().map_err(io::Error::other)?;
-        let needs_open = match &scope {
-            CreateScope::Direct(session) => !direct_messages::authorize_send(&mut write, author_id, sql_channel, session)?,
-            _ => false,
+        let direct = match &scope {
+            CreateScope::Direct(session) => Some(direct_messages::authorize_send(
+                &mut write,
+                author_id,
+                sql_channel,
+                session,
+            )?),
+            _ => None,
         };
         if let CreateScope::Attached(_, session) = &scope {
             let active: bool = write
@@ -279,8 +284,16 @@ pub(super) fn create(
                 write.execute(sql, &[&sql_channel, &sql_id, &body.to_string()]).map_err(io::Error::other)?;
             }
         }
-        if needs_open {
-            direct_messages::ensure_open_after_send(&mut write, sql_channel)?;
+        if let Some(access) = direct {
+            if access.needs_open {
+                direct_messages::ensure_open_after_send(&mut write, sql_channel)?;
+            }
+            crate::read_state::increment_direct_mention(
+                &mut write,
+                access.recipient,
+                sql_channel,
+                sql_id,
+            )?;
         }
         write.execute(SAVE_LAST, &[&sql_channel, &sql_id]).map_err(io::Error::other)?;
         crate::read_state::acknowledge_sent(&mut write, author_id, sql_channel, sql_id)?;

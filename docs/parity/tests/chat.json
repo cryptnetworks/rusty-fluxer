@@ -2599,10 +2599,10 @@
       "platform": "web",
       "modality": "pointer",
       "fixture": "Disposable PostgreSQL candidate and pinned reference, same unchanged wide renderer; two consenting synthetic friends with a persisted one-to-one DM and known marker, plus independent second actor session and distinct peer sessions.",
-      "start": "Friends visible with existing unread marker in one known DM, no mentions, and actorUnread set true.",
+      "start": "Friends visible with one new ordinary peer message in the target DM, no explicit @mention, and actorUnread set true. Gateway READY reports one DM mention and the actual link announces 1 mention.",
       "control": "Actual peer-name DM sidebar link with pinned unread marker.",
       "action": "Click intended link and wait for history and read acknowledgement.",
-      "expect": "Exact synthetic marker renders, route/link switch to selected state, aria suffix and visual unread marker clear. Authorized read-state ACK is HTTP 200.",
+      "expect": "Exact synthetic marker renders and the link becomes selected. The mention descriptor and visual unread indicator clear. The automatic authenticated ACK targets the exact marker and returns HTTP 200. Fresh READY reports the new cursor with zero mentions.",
       "states": {
         "loading": "Wait for history and read indicator update.",
         "empty": "Unread condition established before selection; already-read profile is a separate case.",
