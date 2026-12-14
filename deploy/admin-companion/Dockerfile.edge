@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+COPY node-apks/ /tmp/node-apks/
+# apk verifies package signatures using the distribution's installed trust keys.
+RUN apk add --no-network /tmp/node-apks/*.apk && rm -rf /tmp/node-apks
+ARG OCI_REVISION
+LABEL org.opencontainers.image.source="https://github.com/cryptnetworks/rusty-fluxer" \
+      org.opencontainers.image.revision="${OCI_REVISION}"
+WORKDIR /app
+COPY --chmod=0444 edge.cjs /app/edge.cjs
+COPY --chmod=0555 renderer/ /app/renderer/
+USER 65532:65532
+ENTRYPOINT ["node", "/app/edge.cjs"]
