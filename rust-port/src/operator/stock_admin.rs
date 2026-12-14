@@ -2,6 +2,7 @@
 
 //! The pinned stock admin's private authorization and Users lookup surface.
 
+mod guilds;
 mod oauth;
 
 use super::{Origin, boundary, secrets::parse_digest, single_header};
@@ -63,7 +64,9 @@ pub fn router(storage: PgStorage, expected_origin: &str, secret_path: &Path) -> 
     let api = oauth::routes()
         .route("/users/@me", get(oauth_user))
         .route("/admin/users/@me", get(current_admin))
-        .route("/admin/users", get(search_users));
+        .route("/admin/users", get(search_users))
+        .route("/admin/guilds", get(guilds::search))
+        .route("/admin/guilds/{guild_id}", get(guilds::lookup));
     Ok(Router::new()
         .nest("/v1", api)
         .layer(DefaultBodyLimit::max(4096))
@@ -72,7 +75,7 @@ pub fn router(storage: PgStorage, expected_origin: &str, secret_path: &Path) -> 
 }
 
 pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
-    let usage = || invalid_data("use --stock-admin-role grant-lookup|grant-authenticate|revoke <username>");
+    let usage = || invalid_data("use --stock-admin-role grant-lookup|grant-guild-lookup|grant-authenticate|revoke <username>");
     let [action, username] = args else {
         return Err(usage());
     };
@@ -85,11 +88,12 @@ pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
         .ok_or_else(|| invalid_data("unknown ordinary account for stock admin role"))?
         .get(0);
     match action {
-        "grant-lookup" | "grant-authenticate" => {
+        "grant-lookup" | "grant-guild-lookup" | "grant-authenticate" => {
             tx.execute(
-                "INSERT INTO rusty_fluxer_stock_admin_roles (account_id, user_lookup) VALUES ($1, $2)
-                 ON CONFLICT (account_id) DO UPDATE SET user_lookup = EXCLUDED.user_lookup",
-                &[&id, &(action == "grant-lookup")],
+                "INSERT INTO rusty_fluxer_stock_admin_roles (account_id, user_lookup, guild_lookup) VALUES ($1, $2, $3)
+                 ON CONFLICT (account_id) DO UPDATE
+                    SET user_lookup = EXCLUDED.user_lookup, guild_lookup = EXCLUDED.guild_lookup",
+                &[&id, &(action == "grant-lookup"), &(action == "grant-guild-lookup")],
             ).map_err(|_| database_error())?;
         }
         "revoke" => {
@@ -136,14 +140,7 @@ async fn search_users(
         }
         let id: i64 = requester.get(0);
         let search = Search::parse(&fields)?;
-        if tx.query_one(
-            "SELECT count(*) FROM rusty_fluxer_stock_admin_audit WHERE actor_id = $1
-             AND occurred_at > clock_timestamp() - INTERVAL '1 minute'",
-            &[&id],
-        )?.get::<_, i64>(0) >= 200
-        {
-            return Err(Failure::api(StatusCode::TOO_MANY_REQUESTS, "RATE_LIMITED", "Too many requests"));
-        }
+        check_read_quota(&mut tx, id)?;
         let numeric_ids = ranked_decimal_ids(&mut tx, &search.q)?;
         let search_total: i64 = tx.query_one(
             "SELECT count(*) FROM rusty_fluxer_ordinary_accounts
@@ -169,7 +166,7 @@ async fn search_users(
                    AND NOT EXISTS (SELECT 1 FROM search_page WHERE account_id = $4)
              )
              SELECT a.account_id, a.username, a.global_name, r.user_lookup,
-                    g.user_id IS NOT NULL, m.added_by_id
+                    g.user_id IS NOT NULL, r.guild_lookup, m.added_by_id
              FROM matched_accounts m
              JOIN rusty_fluxer_ordinary_accounts a USING (account_id)
              LEFT JOIN rusty_fluxer_stock_admin_roles r USING (account_id)
@@ -178,7 +175,7 @@ async fn search_users(
                       CASE WHEN $1 = '' THEN a.account_id END, a.username, a.account_id",
             &[&search.q, &search.limit, &search.offset, &direct_id, &numeric_ids],
         )?;
-        let added_by_id = matches.first().is_some_and(|row| row.get::<_, bool>(5));
+        let added_by_id = matches.first().is_some_and(|row| row.get::<_, bool>(6));
         let total = search_total + i64::from(added_by_id);
         let metadata = json!({
             "selector": "search", "has_query": (!search.q.is_empty()).to_string(),
@@ -287,7 +284,7 @@ fn access_digest(headers: &HeaderMap) -> Result<[u8; 32], Failure> {
 
 fn actor(client: &mut impl GenericClient, digest: &[u8; 32]) -> Result<Row, Failure> {
     let row = client.query_opt(
-        "SELECT a.account_id, a.username, a.global_name, r.user_lookup, g.user_id IS NOT NULL
+        "SELECT a.account_id, a.username, a.global_name, r.user_lookup, g.user_id IS NOT NULL, r.guild_lookup
          FROM rusty_fluxer_stock_admin_grants grant_row
          JOIN rusty_fluxer_auth_sessions session_row ON session_row.token_hash = grant_row.session_hash
          JOIN rusty_fluxer_ordinary_accounts a ON a.account_id = session_row.user_id
@@ -302,12 +299,30 @@ fn actor(client: &mut impl GenericClient, digest: &[u8; 32]) -> Result<Row, Fail
     Ok(row)
 }
 
+fn check_read_quota(client: &mut impl GenericClient, id: i64) -> Result<(), Failure> {
+    if client.query_one(
+            "SELECT count(*) FROM rusty_fluxer_stock_admin_audit WHERE actor_id = $1
+             AND occurred_at > clock_timestamp() - INTERVAL '1 minute'",
+            &[&id],
+        )?.get::<_, i64>(0) >= 200
+        {
+            return Err(Failure::api(StatusCode::TOO_MANY_REQUESTS, "RATE_LIMITED", "Too many requests"));
+        }
+    Ok(())
+}
+
+fn role_acls(users: Option<bool>, guilds: Option<bool>) -> Vec<&'static str> {
+    let mut acls = Vec::new();
+    if users.is_some() {
+        acls.push("admin:authenticate");
+        if users == Some(true) { acls.push("user:lookup"); }
+        if guilds == Some(true) { acls.push("guild:lookup"); }
+    }
+    acls
+}
+
 fn admin_user(account: &Row) -> Value {
-    let acls = match account.get::<_, Option<bool>>(3) {
-        Some(true) => &["admin:authenticate", "user:lookup"][..],
-        Some(false) => &["admin:authenticate"][..],
-        None => &[],
-    };
+    let acls = role_acls(account.get(3), account.get(5));
     let flags = if account.get::<_, bool>(4) { "549755813888" } else { "0" };
     let mut profile = json!({
         "id": account.get::<_, i64>(0).to_string(),
