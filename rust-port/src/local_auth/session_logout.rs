@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{
-    Arc, Argon2, Bytes, BytesRejection, Duration, HeaderMap, LocalAuth, PasswordHash,
-    PasswordVerifier, Response, State, StatusCode, URL_SAFE_NO_PAD, Value, empty_response, failure,
+    Arc, Bytes, BytesRejection, Duration, HeaderMap, LocalAuth, Response, State, StatusCode, URL_SAFE_NO_PAD, Value, empty_response, failure,
     form_error, header, io, json, normalized, request_token, token_hash, unauthorized, unavailable,
     with_api_headers,
 };
@@ -98,9 +97,7 @@ async fn run(
             .map_err(|_| io::Error::other("Account credentials are unavailable"))?;
         let hash = account.password_hash.read()
             .map_err(|_| io::Error::other("Account credentials are unavailable"))?;
-        if !PasswordHash::new(&hash).is_ok_and(|hash| {
-            Argon2::default().verify_password(password.as_bytes(), &hash).is_ok()
-        }) {
+        if !crate::passwords::verify(&hash, password.as_bytes()) {
             return Ok(form_error(json!([{"path":"password","code":"INVALID_PASSWORD","message":"Invalid password."}])));
         }
         let targets = hashes.iter().filter_map(|value| {

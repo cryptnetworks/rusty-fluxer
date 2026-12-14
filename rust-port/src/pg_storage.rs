@@ -51,6 +51,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/024_report_reasons_audit.sql"),
     include_str!("../migrations/025_canonical_admin_audit.sql"),
     include_str!("../migrations/016_guild_name.sql"),
+    include_str!("../migrations/018_user_profile_text.sql"),
 ];
 
 #[derive(Clone, Copy)]
@@ -293,21 +294,34 @@ fn pg_disconnected() -> io::Error {
     )
 }
 
-fn verify_versions(rows: &[postgres::Row]) -> io::Result<usize> {
-    for (index, row) in rows.iter().enumerate() {
-        let actual_version: i32 = row.get(0);
-        let actual_digest: &[u8] = row.get(1);
-        let Some(expected) = MIGRATIONS.get(index) else {
-            return Err(invalid_data("PostgreSQL schema is newer than this binary."));
-        };
-        let expected = Sha256::digest(expected.as_bytes());
-        if actual_version != index as i32 || actual_digest != expected.as_slice() {
-            return Err(invalid_data(
-                "PostgreSQL migration history is incomplete or changed.",
-            ));
+// Slots 16 and 17 were used independently by reviewed preview branches.
+// Only recognize their exact historical prefixes. Never update a ledger row.
+// Moving the one earlier migration forward leaves all other dependencies ordered.
+fn migration_plan(history: &[(i32, &[u8])]) -> io::Result<Vec<&'static str>> {
+    if history.len() > MIGRATIONS.len() {
+        return Err(invalid_data("PostgreSQL schema is newer than this binary."));
+    }
+    let matches = |index: usize, sql: &str| {
+        history.get(index).is_some_and(|(version, digest)| {
+            *version == index as i32 && *digest == Sha256::digest(sql.as_bytes()).as_slice()
+        })
+    };
+    let mut plan = MIGRATIONS.to_vec();
+    for (slot, source) in [(16, 26), (16, 27), (17, 26)] {
+        if matches(slot, MIGRATIONS[source]) {
+            plan[slot..=source].rotate_right(1);
+            break;
         }
     }
-    Ok(rows.len())
+    if !plan.iter().take(history.len()).enumerate().all(|(i, sql)| matches(i, sql)) {
+        return Err(invalid_data("PostgreSQL migration history is incomplete or changed."));
+    }
+    Ok(plan)
+}
+
+fn verified_plan(rows: &[postgres::Row]) -> io::Result<Vec<&'static str>> {
+    let history: Vec<(i32, &[u8])> = rows.iter().map(|r| (r.get(0), r.get(1))).collect();
+    migration_plan(&history)
 }
 
 const READ_MIGRATIONS: &str =
@@ -319,15 +333,17 @@ fn applied_migrations(client: &mut Client) -> io::Result<usize> {
             "PostgreSQL migrations are unavailable. Run the migrator and check schema grants.",
         )
     })?;
-    verify_versions(&rows)
+    verified_plan(&rows)?;
+    Ok(rows.len())
 }
 
 /// Apply the port's own ordered, checksummed migrations in one transaction.
 pub fn migrate(config: PgConfig) -> io::Result<usize> {
     let mut client = config.connect_operator()?;
     if let Ok(rows) = client.query(READ_MIGRATIONS, &[])
-        && verify_versions(&rows)? == MIGRATIONS.len()
+        && rows.len() == MIGRATIONS.len()
     {
+        verified_plan(&rows)?;
         return Ok(0);
     }
     claim_lease(&mut client)?;
@@ -343,12 +359,10 @@ pub fn migrate(config: PgConfig) -> io::Result<usize> {
         .map_err(|_| {
             invalid_data("The migrator needs CREATE on the preprovisioned rusty_migrations schema.")
         })?;
-    let previous = verify_versions(
-        &transaction
-            .query(READ_MIGRATIONS, &[])
-            .map_err(io::Error::other)?,
-    )?;
-    for (version, sql) in MIGRATIONS.iter().enumerate().skip(previous) {
+    let rows = transaction.query(READ_MIGRATIONS, &[]).map_err(io::Error::other)?;
+    let previous = rows.len();
+    let plan = verified_plan(&rows)?;
+    for (version, sql) in plan.iter().enumerate().skip(previous) {
         transaction.batch_execute(sql).map_err(|_| {
             io::Error::other(format!(
                 "PostgreSQL migration {version:03} failed and was rolled back."
@@ -393,4 +407,27 @@ pub(crate) fn advance_snowflake_floor(tx: &mut Transaction<'_>, minimum: u64) ->
         &[&minimum],
     ).map_err(io::Error::other)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod lineage_tests {
+    use super::*;
+
+    #[test]
+    fn historical_ledgers_are_append_only_and_checksum_bound() {
+        for (slot, source) in [(16,16), (16,26), (16,27), (17,26)] {
+            let mut expected = MIGRATIONS.to_vec();
+            let earlier = expected.remove(source);
+            expected.insert(slot, earlier);
+            let hashes: Vec<_> = expected.iter().map(|sql| Sha256::digest(sql.as_bytes())).collect();
+            let mut history: Vec<_> = hashes.iter().enumerate().map(|(i, h)| (i as i32, h.as_slice())).collect();
+            for len in slot+1..=history.len() {
+                assert_eq!(migration_plan(&history[..len]).unwrap(), expected);
+            }
+            history[slot].0 += 1;
+            assert!(migration_plan(&history).is_err());
+            history[slot] = (slot as i32, &[0;32]);
+            assert!(migration_plan(&history).is_err());
+        }
+    }
 }

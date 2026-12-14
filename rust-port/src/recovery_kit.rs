@@ -502,7 +502,7 @@ async fn recover(
         }
         runtime.update_password_cache(account.id, new_phc)?;
         Ok(error_json(StatusCode::OK, json!({"token":session,"user_id":account.id.to_string(),
-            "user":account.partial_profile,"recovery_key":key,"recovery_kit_created_at":created_at})))
+            "user":account.public_profile(),"recovery_key":key,"recovery_kit_created_at":created_at})))
     }).await
 }
 

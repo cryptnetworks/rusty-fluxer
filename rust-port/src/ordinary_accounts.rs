@@ -22,6 +22,9 @@ pub(crate) struct OrdinaryAccount {
     pub(crate) password_phc: String,
     pub(crate) email: Option<String>,
     pub(crate) global_name: Option<String>,
+    pub(crate) bio: Option<String>,
+    pub(crate) pronouns: Option<String>,
+    pub(crate) accent_color: Option<i32>,
     pub(crate) birth_date: Option<String>,
     pub(crate) theme: Option<String>,
 }
@@ -31,7 +34,8 @@ pub(crate) fn load(storage: &PgStorage) -> io::Result<Vec<OrdinaryAccount>> {
     storage.call(|client| {
         let rows = client
             .query(
-                "SELECT account_id, username, password_phc, email, global_name, birth_date::text, theme
+                "SELECT account_id, username, password_phc, email, global_name, birth_date::text, theme,
+                        bio, pronouns, accent_color
                  FROM rusty_fluxer_ordinary_accounts
                  ORDER BY account_id LIMIT $1",
                 &[&(SNAPSHOT_LIMIT + 1)],
@@ -51,6 +55,9 @@ pub(crate) fn load(storage: &PgStorage) -> io::Result<Vec<OrdinaryAccount>> {
                     global_name: row.try_get(4).map_err(|_| database_error())?,
                     birth_date: row.try_get(5).map_err(|_| database_error())?,
                     theme: row.try_get(6).map_err(|_| database_error())?,
+                    bio: row.try_get(7).map_err(|_| database_error())?,
+                    pronouns: row.try_get(8).map_err(|_| database_error())?,
+                    accent_color: row.try_get(9).map_err(|_| database_error())?,
                 })
             })
             .collect()

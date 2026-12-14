@@ -45,6 +45,7 @@ use url::Url;
 
 mod ordinary_client;
 mod session_logout;
+mod profile_save;
 
 const DUMMY_HASH: &str = "$argon2id$v=19$m=65536,t=3,p=4$fT6tGpAyxFiz+n1RbkRqWQ$v05UT17QGeqhsgRjcVjIWcGw6gUDYeCcAA8FiZ63MtA";
 const LOCAL_LOGIN_WINDOW: Duration = Duration::from_secs(15 * 60);
@@ -56,13 +57,35 @@ pub(crate) struct Account {
     pub(crate) id: u64,
     discriminator: u16,
     pub(crate) password_hash: RwLock<String>,
-    profile: Bytes,
-    pub(crate) partial_profile: Value,
+    profile: RwLock<ProfileSnapshot>,
+    profile_writes: Mutex<VecDeque<Instant>>,
     started_gateway: AtomicBool,
     pub(crate) gateway_ready: Option<Value>,
 }
 
+struct ProfileSnapshot {
+    private: Bytes,
+    public: Value,
+}
+
+impl ProfileSnapshot {
+    fn new(profile: &Value) -> io::Result<Self> {
+        Ok(Self {
+            private: serde_json::to_vec(profile)?.into(),
+            public: partial_profile(profile),
+        })
+    }
+}
+
 impl Account {
+    pub(crate) fn public_profile(&self) -> Value {
+        self.profile.read().unwrap_or_else(std::sync::PoisonError::into_inner).public.clone()
+    }
+
+    pub(crate) fn private_profile(&self) -> Bytes {
+        self.profile.read().unwrap_or_else(std::sync::PoisonError::into_inner).private.clone()
+    }
+
     pub(crate) fn has_started_gateway(&self) -> bool {
         self.started_gateway.load(Ordering::Relaxed)
     }
@@ -140,7 +163,7 @@ impl LocalAuth {
 
     pub(crate) fn public_profile(&self, user: u64) -> Option<Value> {
         self.account_by_id(user)
-            .map(|account| account.partial_profile.clone())
+            .map(|account| account.public_profile())
     }
 
     pub(crate) fn publish_account(
@@ -453,7 +476,10 @@ fn router_with_store(
     });
 
     let login_route = post(login).options(preflight);
-    let me_route = get(current_user).options(preflight);
+    let mut me_route = get(current_user).options(preflight);
+    if matches!(auth.sessions.backend(), Storage::Postgres(_)) {
+        me_route = me_route.patch(profile_save::save);
+    }
     let logout_route = post(logout).options(preflight);
     let sessions_route = get(list_sessions).options(preflight);
     let session_logout_route = post(session_logout::logout_selected).options(preflight);
@@ -557,8 +583,8 @@ fn fixture_accounts(
             id,
             discriminator,
             password_hash: RwLock::new(password_hash.to_owned()),
-            profile: serde_json::to_vec(profile)?.into(),
-            partial_profile: partial_profile(profile),
+            profile: RwLock::new(ProfileSnapshot::new(profile)?),
+            profile_writes: Mutex::new(VecDeque::new()),
             started_gateway: AtomicBool::new(
                 profile["flags"].as_u64().unwrap_or_default() & HAS_SESSION_STARTED != 0,
             ),
@@ -793,7 +819,7 @@ async fn perform_login(
     .await
     {
         Ok(Ok(Some((account, token)))) => auth_json(
-            json!({"user_id": account.id.to_string(), "token": token, "user": account.partial_profile})
+            json!({"user_id": account.id.to_string(), "token": token, "user": account.public_profile()})
                 .to_string()
                 .into(),
         ),
@@ -875,7 +901,7 @@ async fn authenticated_response(
             match requested {
                 SessionAction::Profile => {
                     record_session_touch(&auth, &token);
-                    Ok(auth_json(account.profile.clone()))
+                    Ok(auth_json(account.private_profile()))
                 }
                 SessionAction::Ordinary(read) => {
                     record_session_touch(&auth, &token);
@@ -1200,6 +1226,9 @@ mod tests {
                 password_phc: imported[0]["password_hash"].as_str().unwrap().to_owned(),
                 email: None,
                 global_name: None,
+                bio: None,
+                pronouns: None,
+                accent_color: None,
                 birth_date: None,
                 theme: None,
             }]),

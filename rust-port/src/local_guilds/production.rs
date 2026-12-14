@@ -123,7 +123,7 @@ impl LocalGuilds {
         let digest = self.seed_digest;
         let revision = self.pg_revision;
         let owner_id = owner.id;
-        let profile = partial_user(&owner.partial_profile);
+        let profile = partial_user(&owner.public_profile());
         let name = name.to_owned();
         let (id, replacement, next_revision, created) = database.call(move |client| {
             let mut transaction = client.transaction().map_err(io::Error::other)?;
@@ -256,7 +256,7 @@ fn read_guilds(
                 let account = accounts.get(&account_id).ok_or_else(|| {
                     invalid_data("stored guild member has no provisioned account")
                 })?;
-                wire["user"] = partial_user(&account.partial_profile);
+                wire["user"] = partial_user(&account.public_profile());
                 guild.members.push(wire);
             }
             3 => guild.channels.push(wire),

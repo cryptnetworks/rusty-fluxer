@@ -723,6 +723,11 @@ async fn start_session(
             .as_ref()
             .expect("session account has READY");
         let mut ready = build_ready(seed, shard, &session.id, digest, rows);
+        let profile = serde_json::from_slice(&account.private_profile()).map_err(|_| {
+            session.close_cleanly();
+            SESSION_START_FAILED
+        })?;
+        ready["user"] = profile;
         if let Some(guilds) = &auth.guilds
             && session.guild_access
         {

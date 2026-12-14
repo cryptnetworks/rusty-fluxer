@@ -804,7 +804,7 @@ fn handle_channel(
             }
             let created = store.create_direct(
                 channel,
-                &account.partial_profile,
+                &account.public_profile(),
                 &object_body(body, false)?,
                 digest,
             )?;

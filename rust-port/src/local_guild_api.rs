@@ -985,7 +985,7 @@ fn mutate(
                 store.create(
                     access.guild_id,
                     channel,
-                    &account.partial_profile,
+                    &account.public_profile(),
                     &parse_body()?,
                 )?,
             )
@@ -1124,7 +1124,7 @@ pub(crate) fn commit_attachment_message(
         let guild = upload_channel(guilds, &catalog, &account, channel)?;
         let store = MessageStore::with_backend(auth.sessions.backend());
         let mutation =
-            store.create_attached(channel, &account.partial_profile, body, files, session)?;
+            store.create_attached(channel, &account.public_profile(), body, files, session)?;
         let persisted = mutation.dispatch.is_some();
         let response =
             present_message_mutation(auth, &catalog, channel, guild, "MESSAGE_CREATE", mutation);
