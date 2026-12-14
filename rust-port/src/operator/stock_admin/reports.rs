@@ -11,6 +11,7 @@ use url::form_urlencoded;
 
 #[derive(Debug, PartialEq)]
 struct Query {
+    exact: Value,
     token: Option<String>,
     target: Option<String>,
     reason: Option<String>,
@@ -27,7 +28,7 @@ fn invalid() -> Failure {
 impl Query {
     fn parse(raw: &str) -> Result<Self, Failure> {
         if raw.len() > 4096 { return Err(invalid()); }
-        let mut q = Self { token:None, target:None, reason:None, status:None, kind:None, sort:"reported_at", order:"DESC", limit:50, offset:0 };
+        let mut q = Self { exact:json!({}), token:None, target:None, reason:None, status:None, kind:None, sort:"reported_at", order:"DESC", limit:50, offset:0 };
         let mut seen = BTreeSet::new();
         for (key, value) in form_urlencoded::parse(raw.as_bytes()) {
             if !seen.insert(key.to_string()) { return Err(invalid()); }
@@ -44,6 +45,18 @@ impl Query {
                     if value.len()>64 || !value.bytes().all(|b|b.is_ascii_alphabetic()) { return Err(invalid()); }
                     q.token=Some(value.to_ascii_lowercase());
                 },
+                "reporter_id" | "reported_user_id" | "reported_webhook_id" | "reported_guild_id"
+                | "reported_channel_id" | "resolved_by_admin_id" => {
+                    if !value.bytes().all(|b| b.is_ascii_digit()) { return Err(invalid()); }
+                    let id = value.parse::<u64>().ok().filter(|id| *id > 0).ok_or_else(invalid)?;
+                    q.exact[key.as_ref()] = Value::String(id.to_string());
+                }
+                "category" => {
+                    if value.len() > 100 || !value.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') {
+                        return Err(invalid());
+                    }
+                    q.exact["category"] = Value::String(value.into_owned());
+                }
                 "reason" => {
                     if value.len()>100 || !value.bytes().all(|b|b.is_ascii_lowercase() || b.is_ascii_digit() || b==b'_') {return Err(invalid());}
                     q.reason=Some(value.into_owned());
@@ -75,7 +88,7 @@ fn target_expression() -> &'static str {
 fn predicate() -> String {
     format!("($1::smallint IS NULL OR status=$1) AND ($2::smallint IS NULL OR report_type=$2)
     AND ($3::text IS NULL OR to_tsvector('simple',concat_ws(' ',wire->>'category',wire->>'additional_info',wire->>'reported_guild_name',wire->>'reported_channel_name')) @@ plainto_tsquery('simple',$3))
-    AND ($4::text IS NULL OR ({})=$4) AND ($5::text IS NULL OR wire->>'reason'=$5)",target_expression())
+    AND ($4::text IS NULL OR ({})=$4) AND ($5::text IS NULL OR wire->>'reason'=$5) AND wire @> $6::jsonb",target_expression())
 }
 pub(super) use grouping::groups;
 fn project(mut wire: Value) -> Result<Value, Failure> {
@@ -105,11 +118,11 @@ pub(super) async fn search(State(state):State<AdminState>,headers:HeaderMap,uri:
         let q=Query::parse(&raw)?;
         let predicate=predicate();
         let total:i64=tx.query_one(&format!("SELECT count(*) FROM rusty_fluxer_stock_admin_reports WHERE {predicate}"),
-            &[&q.status,&q.kind,&q.token,&q.target,&q.reason])?.get(0);
+            &[&q.status,&q.kind,&q.token,&q.target,&q.reason,&q.exact])?.get(0);
         // SQL identifiers are closed enums; user values stay bound parameters.
         let sql=format!("SELECT wire FROM rusty_fluxer_stock_admin_reports WHERE {predicate}
-            ORDER BY {} {} NULLS LAST, report_id {} LIMIT $6 OFFSET $7",q.sort,q.order,q.order);
-        let reports:Vec<Value>=tx.query(&sql,&[&q.status,&q.kind,&q.token,&q.target,&q.reason,&q.limit,&q.offset])?.into_iter()
+            ORDER BY {} {} NULLS LAST, report_id {} LIMIT $7 OFFSET $8",q.sort,q.order,q.order);
+        let reports:Vec<Value>=tx.query(&sql,&[&q.status,&q.kind,&q.token,&q.target,&q.reason,&q.exact,&q.limit,&q.offset])?.into_iter()
             .map(|r| project(r.get(0))).collect::<Result<_,_>>()?;
         let meta=json!({"has_query":q.token.is_some().to_string(),"status_filter":q.status.is_some().to_string(),
             "type_filter":q.kind.is_some().to_string(),"limit":q.limit.to_string(),
@@ -144,7 +157,7 @@ mod tests {
         assert_eq!(q.sort,"created_at");assert_eq!(q.order,"ASC");
         let q=Query::parse("").unwrap();assert_eq!(q.status,None);assert_eq!(q.limit,50);
         assert_eq!(Query::parse("status=pending").unwrap().status,Some(0));
-        for raw in ["status=0","limit=0","limit=201","offset=10001","category=spam","status=pending&status=resolved"] {
+        for raw in ["status=0","limit=0","limit=201","offset=10001","category=two+words","status=pending&status=resolved"] {
             assert!(Query::parse(raw).is_err(),"{raw}");
         }
     }
@@ -155,8 +168,23 @@ mod tests {
         assert_eq!(q.kind, None);
         assert_eq!(q.limit, 25);
         assert_eq!(Query::parse("status=&report_type=&sort_by=&sort_order=").unwrap(), Query::parse("").unwrap());
-        for raw in ["category=other", "reporter_id=123",  "unknown=", "status=&status=pending"] {
+        for raw in ["guild_context_id=123", "reporter_id=none",  "unknown=", "status=&status=pending"] {
             assert!(Query::parse(raw).is_err(), "{raw}");
+        }
+    }
+
+    #[test]
+    fn entity_filters_are_conjunctive_and_use_visible_wire_fields() {
+        let q = Query::parse("reporter_id=42&reported_user_id=43&category=spam_account&reason=spam").unwrap();
+        assert_eq!(q.exact, json!({"reporter_id":"42","reported_user_id":"43","category":"spam_account"}));
+        assert_eq!(q.reason.as_deref(), Some("spam"));
+        for key in ["reported_guild_id","reported_channel_id","reported_webhook_id","resolved_by_admin_id"] {
+            let q = Query::parse(&format!("{key}=123")).unwrap();
+            assert_eq!(q.exact[key], "123");
+        }
+        assert_eq!(Query::parse("category=&reporter_id=").unwrap().exact, json!({}));
+        for raw in ["reporter_id=0", "reported_user_id=unknown", "reported_user_id=42&reported_user_id=43"] {
+            assert!(Query::parse(raw).is_err());
         }
     }
 

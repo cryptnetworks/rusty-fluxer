@@ -48,13 +48,13 @@ pub(in super::super) async fn groups(State(state):State<AdminState>,headers:Head
   if q.offset>1000 || q.limit>100 {return Err(invalid());}
   let predicate=predicate();
   // Check serialized charge before materializing any report objects. Never truncate a group.
-  let size=tx.query_one(&format!("SELECT count(*),COALESCE(sum(octet_length(wire::text)),0)::bigint FROM rusty_fluxer_stock_admin_reports WHERE {predicate}"),&[&q.status,&q.kind,&q.token,&q.target,&q.reason])?;
+  let size=tx.query_one(&format!("SELECT count(*),COALESCE(sum(octet_length(wire::text)),0)::bigint FROM rusty_fluxer_stock_admin_reports WHERE {predicate}"),&[&q.status,&q.kind,&q.token,&q.target,&q.reason,&q.exact])?;
   if size.get::<_,i64>(0)>MAX_ROWS || size.get::<_,i64>(1)>MAX_BYTES{
    return Err(Failure::api(StatusCode::SERVICE_UNAVAILABLE,"SERVICE_UNAVAILABLE","Report group read exceeds the supported catalog bound"));
   }
   let sql=format!("SELECT {},wire || jsonb_build_object('__reported_second',to_char(date_trunc('second',reported_at) AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS\".000Z\"')) FROM rusty_fluxer_stock_admin_reports WHERE {predicate}",target_expression());
   let mut buckets=BTreeMap::<String,Group>::new();
-  for row in tx.query(&sql,&[&q.status,&q.kind,&q.token,&q.target,&q.reason])?{
+  for row in tx.query(&sql,&[&q.status,&q.kind,&q.token,&q.target,&q.reason,&q.exact])?{
    buckets.entry(row.get(0)).or_insert_with(||Group{rows:vec![]}).rows.push(row.get(1));
   }
   let ascending=q.order=="ASC";

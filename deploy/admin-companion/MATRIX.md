@@ -7,7 +7,7 @@ The reference is [Fluxer 59c8ccd2](https://github.com/fluxerapp/fluxer/blob/59c8
 | ADM-035 | Users /users | USER_LOOKUP | GET users, users/{id}. Username, numeric search, empty results and Peek. Additional selectors, all tabs and mutations open. |
 | ADM-036 | Guilds /guilds | GUILD_LOOKUP | GET guilds, guilds/{id}. Search by ID, name and vanity. Offset beyond zero, complete detail and editing open. |
 | ADM-037 | Applications /applications | APPLICATION_LOOKUP, APPLICATION_LIST_BY_OWNER | No dedicated adapter. Keep access disabled. |
-| ADM-038 | Reports /reports | REPORT_VIEW | GET reports, report-groups, report-reasons. Filtered and grouped reads only. No intake, detail actions or resolution. |
+| ADM-038 | Reports /reports | REPORT_VIEW | GET reports, report-groups, report-reasons. Filtered and grouped reads support category, reporter, reported user, webhook, guild, channel and resolving admin IDs. Guild context remains unavailable. No intake, detail actions or resolution. |
 | ADM-039 | Decisions /decisions | ENFORCEMENT_VIEW | No dedicated adapter. Keep access disabled. |
 | ADM-040 | Explore review /discovery | DISCOVERY_REVIEW | No dedicated adapter. Keep access disabled. |
 | ADM-041 | Pending Registrations /pending-registrations | REGISTRATION_REVIEW | No dedicated adapter. Keep access disabled. |
@@ -46,3 +46,19 @@ An isolated AMD64 test with the upstream native admin, web renderer 2026.1211.24
 - 8455ccdc — private sign-in, consent, Users name and numeric queries, no match, logout, and separate Guilds searches. The two synthetic communities used seeded vanity codes. Restricted and anonymous reads disclosed no rows. Read audits recorded the expected actors.
 - d53d4cef — opening a user through Peek generated the event viewed through a separate Audit Logs role. Details, read/user and write-only filters, Clear, refresh and denial were exercised. The canonical viewer excludes legacy quota records.
 - d53d4cef — the Audit Logs view recovered the actual read after an app and database restart. In a separate clean database the Reports role saw 58 options and three seeded reports across two groups. Spam narrowed the groups to one match each. Clear, flat mode, reload and lower-role denial were exercised. No report was submitted or moderated.
+
+## Reports review and database compatibility
+
+Open Reports with REPORT_VIEW. Use Category and Reporter user ID together, then Search & Filter.
+Clear restores the unfiltered view. Reported user ID is the target, distinct from the reporter.
+Exact filters apply before grouping and paging. This catalog contains previously supplied rows only.
+The application lacks the upstream report allowance, duplicate reservation, evidence snapshot,
+notes, resolution and reporter notification services. Do not use this build for intake or disposition.
+
+The migration array in rust-port/src/pg_storage.rs defines the version by position and checks
+each SQL digest. This review chain includes Connections at 016 and stock admin at 017–018,
+followed by 019–025. Verify a matching prefix before upgrading a disposable copy. A profile
+database with 018_user_profile_text.sql in position 016, or community name in 016 or 017,
+cannot upgrade directly. Keep those copies isolated until a reviewed data conversion exists.
+Restore a verified pre-upgrade backup into a separate database with its matching earlier
+binary for rollback. Never renumber applied SQL, edit the ledger or start an older binary on a newer schema.
