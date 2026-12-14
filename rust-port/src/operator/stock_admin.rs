@@ -6,6 +6,7 @@ mod audit;
 mod guilds;
 mod oauth;
 mod reports;
+pub(crate) use reports::profile_reason;
 
 use super::{Origin, boundary, secrets::parse_digest, single_header};
 use crate::{invalid_data, json_response, ordinary_accounts::SNAPSHOT_LIMIT, pg_storage::PgStorage};

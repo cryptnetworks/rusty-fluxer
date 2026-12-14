@@ -46,6 +46,7 @@ use url::Url;
 mod ordinary_client;
 mod session_logout;
 mod profile_save;
+mod report_intake;
 
 const DUMMY_HASH: &str = "$argon2id$v=19$m=65536,t=3,p=4$fT6tGpAyxFiz+n1RbkRqWQ$v05UT17QGeqhsgRjcVjIWcGw6gUDYeCcAA8FiZ63MtA";
 const LOCAL_LOGIN_WINDOW: Duration = Duration::from_secs(15 * 60);
@@ -59,6 +60,7 @@ pub(crate) struct Account {
     pub(crate) password_hash: RwLock<String>,
     profile: RwLock<ProfileSnapshot>,
     profile_writes: Mutex<VecDeque<Instant>>,
+    report_attempts: Mutex<VecDeque<Instant>>,
     started_gateway: AtomicBool,
     pub(crate) gateway_ready: Option<Value>,
 }
@@ -585,6 +587,7 @@ fn fixture_accounts(
             password_hash: RwLock::new(password_hash.to_owned()),
             profile: RwLock::new(ProfileSnapshot::new(profile)?),
             profile_writes: Mutex::new(VecDeque::new()),
+            report_attempts: Mutex::new(VecDeque::new()),
             started_gateway: AtomicBool::new(
                 profile["flags"].as_u64().unwrap_or_default() & HAS_SESSION_STARTED != 0,
             ),
