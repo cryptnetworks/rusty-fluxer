@@ -16,9 +16,10 @@ COPY rust-port/migrations ./rust-port/migrations
 
 FROM source AS test
 COPY rust-port/tests ./rust-port/tests
+# Keep independent timed Gateway workflows from contending for the shared password worker.
 RUN rustup component add clippy \
     && cargo clippy --locked --manifest-path rust-port/Cargo.toml --all-targets -- -D warnings \
-    && cargo test --locked --manifest-path rust-port/Cargo.toml
+    && cargo test --locked --manifest-path rust-port/Cargo.toml -- --test-threads=1
 
 FROM source AS build
 RUN cargo install cargo-auditable --version '=0.7.8' --locked \
