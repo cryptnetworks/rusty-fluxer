@@ -228,7 +228,8 @@ async fn lookup_user(
         check_read_quota(&mut tx, actor_id)?;
         let user = tx.query_opt(
             "SELECT a.account_id, a.username, a.global_name, r.user_lookup,
-                    g.user_id IS NOT NULL, r.guild_lookup, r.report_view, r.audit_log_view, r.report_resolve
+                    g.user_id IS NOT NULL, r.guild_lookup, r.report_view, r.audit_log_view, r.report_resolve,
+                    a.bio, a.pronouns
              FROM rusty_fluxer_ordinary_accounts a
              LEFT JOIN rusty_fluxer_stock_admin_roles r USING (account_id)
              LEFT JOIN rusty_fluxer_gateway_started_users g ON g.user_id = a.account_id
@@ -243,7 +244,10 @@ async fn lookup_user(
             &[&actor_id, &metadata],
         )?;
         audit::record_user(&mut tx, actor_id, requested_id, user.is_some())?;
-        let users = user.iter().map(admin_user).collect::<Vec<_>>();
+        // Only the audited exact lookup carries the two Overview text fields.
+        let users = user.iter().map(|row| {
+            overview(admin_user(row), row.get("bio"), row.get("pronouns"))
+        }).collect::<Vec<_>>();
         tx.commit()?;
         Ok(json!({"users": users}))
     }).await?;
@@ -424,6 +428,12 @@ fn role_acls(users: Option<bool>, guilds: Option<bool>, reports: Option<bool>, a
     acls
 }
 
+fn overview(mut profile: Value, bio: Option<&str>, pronouns: Option<&str>) -> Value {
+    profile["bio"] = json!(bio);
+    profile["pronouns"] = json!(pronouns);
+    profile
+}
+
 fn admin_user(account: &Row) -> Value {
     let mut acls = role_acls(account.get(3), account.get(5), account.get(6), account.get("audit_log_view"));
     if acls.contains(&"report:view") && account.get::<_,Option<bool>>("report_resolve") == Some(true) { acls.push("report:resolve"); }
@@ -541,6 +551,16 @@ mod tests {
         assert!(Search::parse("limit=201").is_err());
         assert!(Search::parse("offset=100001").is_err());
         assert!(Search::parse("email=example%40example.test").is_err());
+    }
+
+    #[test]
+    fn overview_projects_only_optional_profile_text() {
+        let summary = json!({"id":"42", "email":null, "bio":null, "pronouns":null});
+        assert_eq!(overview(summary.clone(), None, None), summary);
+        assert_eq!(
+            overview(summary, Some("Synthetic garden"), Some("they/them")),
+            json!({"id":"42", "email":null, "bio":"Synthetic garden", "pronouns":"they/them"})
+        );
     }
 
     #[test]
