@@ -21,6 +21,8 @@ For a new disposable project start PostgreSQL first, run the migration service, 
     --stock-admin-role grant-authenticate example_restricted
     --stock-admin-role grant-lookup example_users
     --stock-admin-role grant-user-guilds example_membership_reader
+    --stock-admin-role grant-user-guild-detail example_directory_reader
+    --stock-admin-role grant-user-audit-view example_user_auditor
     --stock-admin-role grant-guild-lookup example_communities
     --stock-admin-role grant-report-view example_reports
     --stock-admin-role grant-user-report-view example_case_reader
@@ -29,7 +31,11 @@ For a new disposable project start PostgreSQL first, run the migration service, 
 
 For **Users → Guilds**, back up the database before applying migration 033. Existing roles have membership access disabled. Only assign `grant-user-guilds` to staff authorized to look up users and see their guild memberships across the instance. This combines `user:lookup` with `user:list:guilds`. Guild detail remains separately protected. Reassigning `grant-lookup` alone removes membership access. Roll back with the previous binary and a separate restored pre-upgrade database.
 
-Verify a known member and an empty account. The stock tab also shows zero guilds when access is denied, so a zero count alone cannot confirm a successful read. The supported first page is ordered by guild ID and limited to 200 memberships. The tab shows stored member counts. Live presence, approximate counts, owner profiles, cursors and other query modes are outside this scope.
+Verify a known member and an empty account. The stock tab also shows zero guilds when access is denied, so a zero count alone cannot confirm a successful read. The stock tab requests up to 200 memberships ordered by guild ID and has no page controls. Back up before migration 034. The private API accepts `with_counts=true`, a limit from 1 to 200 and optional exclusive `after` and `before` guild IDs. Matching follows the reference. It applies after first and ignores boundaries absent from the remaining memberships. Requested cursor IDs are visible in the read audit. The tab shows stored member counts. Live presence, approximate counts, owner profiles and other query modes are outside this scope.
+
+Assign `grant-user-guild-detail` only to staff also authorized for **instance-wide guild lookup**. It pairs the membership reader with `guild:lookup` so a guild row opens Overview. The membership reader alone cannot open these details.
+
+For **Users → Audit Logs**, `grant-user-audit-view` pairs user lookup with **instance-wide Audit Logs access**. It does not grant membership access. The tab requests writes against the selected ID, so reading the user does not populate it. View in Audit Logs retains the target and write filter. An empty page covers only events supported by this backend.
 
 For **Users → Reports**, use `grant-user-report-view` only for staff authorized to read **both the full Users directory and the full Reports queue**. It pairs the existing `user:lookup` and `report:view` permissions. It does not grant resolution or Audit Logs access. Each grant replaces the previous role. Running the two single-role commands in sequence leaves only the last role.
 

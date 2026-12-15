@@ -77,7 +77,7 @@ fn authorized(client:&mut impl GenericClient,digest:&[u8;32])->Result<i64,Failur
 const SELECT:&str=r#"SELECT e.log_id,e.actor_id,e.target_type,e.target_id,e.action,e.found,
  e.page_limit,e.page_offset,e.result_count,e.total_count,e.filter_actor,e.filter_kind,e.filter_target,e.filter_access,
  to_char(e.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
- a.username,a.global_name,t.username,t.global_name,e.report_type,e.report_status,e.resolution,e.duplicate_of,e.outcome,e.notify_reporter,e.access,c.search_order
+ a.username,a.global_name,t.username,t.global_name,e.report_type,e.report_status,e.resolution,e.duplicate_of,e.outcome,e.notify_reporter,e.access,c.search_order,c.after_guild_id,c.before_guild_id
  FROM rusty_fluxer_admin_events e
  LEFT JOIN rusty_fluxer_canonical_admin_audit c ON c.log_id=e.log_id AND e.access='read'
  LEFT JOIN rusty_fluxer_ordinary_accounts a ON a.account_id=e.actor_id
@@ -97,6 +97,9 @@ fn metadata(row:&Row)->Result<Value,Failure>{
             put(&mut out,"limit",row.get::<_,Option<i32>>(6));
             put(&mut out,"guild_count",row.get::<_,Option<i32>>(8));
             put(&mut out,"with_counts",Some(true));
+            for field in ["after_guild_id","before_guild_id"] {
+                put(&mut out,field,row.get::<_,Option<i64>>(field));
+            }
         }
         "get_user"=>put(&mut out,"found",row.get::<_,Option<bool>>(5)),
         "resolve_report"=>{
