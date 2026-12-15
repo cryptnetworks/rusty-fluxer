@@ -87,7 +87,7 @@ pub fn router(storage: PgStorage, expected_origin: &str, secret_path: &Path) -> 
 }
 
 pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
-    let usage = || invalid_data("use --stock-admin-role grant-lookup|grant-user-guilds|grant-user-report-view|grant-guild-lookup|grant-report-view|grant-report-resolve|grant-audit-view|grant-authenticate|revoke <username>");
+    let usage = || invalid_data("use --stock-admin-role grant-lookup|grant-user-guild-detail|grant-user-audit-view|grant-user-guilds|grant-user-report-view|grant-guild-lookup|grant-report-view|grant-report-resolve|grant-audit-view|grant-authenticate|revoke <username>");
     let [action, username] = args else {
         return Err(usage());
     };
@@ -100,12 +100,12 @@ pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
         .ok_or_else(|| invalid_data("unknown ordinary account for stock admin role"))?
         .get(0);
     match action {
-        "grant-lookup" | "grant-user-guilds" | "grant-user-report-view" | "grant-guild-lookup" | "grant-report-view" | "grant-report-resolve" | "grant-audit-view" | "grant-authenticate" => {
+        "grant-lookup" | "grant-user-guild-detail" | "grant-user-audit-view" | "grant-user-guilds" | "grant-user-report-view" | "grant-guild-lookup" | "grant-report-view" | "grant-report-resolve" | "grant-audit-view" | "grant-authenticate" => {
             tx.execute(
                 "INSERT INTO rusty_fluxer_stock_admin_roles (account_id, user_lookup, guild_lookup, report_view, audit_log_view, report_resolve, user_list_guilds) VALUES ($1, $2, $3, $4, $5, $6, $7)
                  ON CONFLICT (account_id) DO UPDATE
                     SET user_lookup = EXCLUDED.user_lookup, guild_lookup = EXCLUDED.guild_lookup, report_view = EXCLUDED.report_view, audit_log_view = EXCLUDED.audit_log_view, report_resolve = EXCLUDED.report_resolve, user_list_guilds = EXCLUDED.user_list_guilds",
-                &[&id, &matches!(action, "grant-lookup" | "grant-user-guilds" | "grant-user-report-view"), &(action == "grant-guild-lookup"), &matches!(action, "grant-report-view" | "grant-report-resolve" | "grant-user-report-view"), &(action == "grant-audit-view"), &(action == "grant-report-resolve"), &(action == "grant-user-guilds")],
+                &[&id, &matches!(action, "grant-lookup" | "grant-user-guild-detail" | "grant-user-audit-view" | "grant-user-guilds" | "grant-user-report-view"), &matches!(action, "grant-guild-lookup" | "grant-user-guild-detail"), &matches!(action, "grant-report-view" | "grant-report-resolve" | "grant-user-report-view"), &matches!(action, "grant-audit-view" | "grant-user-audit-view"), &(action == "grant-report-resolve"), &matches!(action, "grant-user-guilds" | "grant-user-guild-detail")],
             ).map_err(|_| database_error())?;
         }
         "revoke" => {
