@@ -22,8 +22,13 @@ For a new disposable project start PostgreSQL first, run the migration service, 
     --stock-admin-role grant-lookup example_users
     --stock-admin-role grant-guild-lookup example_communities
     --stock-admin-role grant-report-view example_reports
+    --stock-admin-role grant-user-report-view example_case_reader
     --stock-admin-role grant-report-resolve example_resolver
     --stock-admin-role grant-audit-view example_auditor
+
+For **Users → Reports**, use `grant-user-report-view` only for staff authorized to read **both the full Users directory and the full Reports queue**. It pairs the existing `user:lookup` and `report:view` permissions. It does not grant resolution or Audit Logs access. Each grant replaces the previous role. Running the two single-role commands in sequence leaves only the last role.
+
+Select a username and open Reports. Check Reports Sent by User and Reports Against User separately. A lookup-only operator sees failed loads here. Empty lists require successful reads. The stock report page can show a resolution form even to a reader. The server still requires a separate resolution grant.
 
 Start the application and companions with the same profile and project. Sign in through /admin and consent as the assigned account. Confirm that a restricted account cannot read the selected pane. Use the maintenance command with --stock-admin-role revoke and the account name to remove its access. Keep disabled by omitting the companion and the stock admin secret file setting.
 
