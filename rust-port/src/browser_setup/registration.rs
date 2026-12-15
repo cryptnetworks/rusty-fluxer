@@ -239,7 +239,7 @@ fn username(given: Option<&str>) -> Result<String, SetupError> {
     Ok(name)
 }
 
-fn email(given: Option<&str>) -> Result<String, SetupError> {
+pub(super) fn email(given: Option<&str>) -> Result<String, SetupError> {
     let invalid = || {
         SetupError::Field(
             "email",
