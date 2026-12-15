@@ -151,6 +151,109 @@ pub(crate) fn channel_value(
     Ok(wire)
 }
 
+fn group_value(
+    auth: &LocalAuth,
+    group: &crate::group_dms::Group,
+    viewer: u64,
+) -> io::Result<Value> {
+    if !group.members.contains(&viewer) {
+        return Err(io::Error::other("Group unavailable"));
+    }
+    let recipients = group
+        .members
+        .iter()
+        .filter(|&&id| id != viewer)
+        .map(|&id| {
+            auth.public_profile(id)
+                .ok_or_else(|| io::Error::other("Group recipient unavailable"))
+        })
+        .collect::<io::Result<Vec<_>>>()?;
+    Ok(
+        json!({
+            "id": group.id.to_string(), "type": 3, "owner_id": group.members[0].to_string(),
+            "recipients": recipients, "last_message_id": group.last.map(|id|id.to_string()),
+            "last_pin_timestamp": null, "icon": null, "name": null, "nsfw": false
+        }),
+    )
+}
+
+pub(crate) fn group_directory(auth: &LocalAuth, viewer: u64) -> io::Result<Vec<Value>> {
+    database(auth)
+        .and_then(|db| crate::group_dms::list(db, viewer, None))
+        .map_err(|_| io::Error::other("Group directory unavailable"))?
+        .iter()
+        .map(|g| group_value(auth, g, viewer))
+        .collect()
+}
+
+fn publish_group_message(auth: &LocalAuth, group: &crate::group_dms::Group, mut event: Value) {
+    if let Some(gateway) = &auth.gateway_sessions {
+        event["channel_type"] = json!(3);
+        gateway.publish_direct_message(group.id, &group.members, "MESSAGE_CREATE", &event);
+    }
+}
+
+fn create_group(
+    auth: &LocalAuth,
+    account: &Account,
+    recipients: &Value,
+    digest: [u8; 32],
+) -> Result<Response, DmError> {
+    let invalid = || {
+        DmError::Form(
+            "recipients",
+            "INVALID_RECIPIENTS",
+            "Choose distinct friends for this group.",
+        )
+    };
+    let peers = recipients
+        .as_array()
+        .filter(|a| (2..50).contains(&a.len()))
+        .ok_or_else(invalid)?;
+    let mut members = vec![account.id];
+    for id in peers {
+        members.push(positive_id(id.as_str().ok_or_else(invalid)?, "recipients")?);
+    }
+    if !crate::group_dms::valid_members(&members) {
+        return Err(invalid());
+    }
+    let profile: Value =
+        serde_json::from_slice(&account.private_profile()).map_err(|_| DirectError::Database)?;
+    if profile["account_limited"] != false
+        || profile["account_tier"] != "verified"
+        || profile["bot"] == true
+    {
+        return Err(DirectError::CannotSend.into());
+    }
+    let mut profiles = vec![account.public_profile()];
+    for &id in &members[1..] {
+        let peer = auth.account_by_id(id).ok_or(DirectError::CannotSend)?;
+        // This runtime only provisions friends-only recipients. Fail closed for imported policies.
+        if settings_value(&peer, None)?["group_dm_add_permission_flags"] != 8 {
+            return Err(DirectError::CannotSend.into());
+        }
+        profiles.push(peer.public_profile());
+    }
+    let (group, events) = crate::group_dms::create(database(auth)?, members, profiles, digest)?;
+    if let Some(gateway) = &auth.gateway_sessions {
+        for &user in &group.members {
+            gateway.publish_private_user(
+                user,
+                Some(group.id),
+                "CHANNEL_CREATE",
+                &group_value(auth, &group, user)?,
+            );
+        }
+        for event in events {
+            publish_group_message(auth, &group, event)
+        }
+    }
+    Ok(error_json(
+        StatusCode::OK,
+        group_value(auth, &group, account.id)?,
+    ))
+}
+
 fn channel_fields(channel: DirectChannel) -> Value {
     json!({
         "id": channel.id.to_string(),
@@ -492,10 +595,11 @@ fn handle(
     let parts: Vec<_> = path.split('/').collect();
     let result = match (method, parts.as_slice()) {
         (&Method::GET, ["users", "@me", "channels"]) => {
-            let channels = direct_messages::channels(database, account.id)?
+            let mut channels = direct_messages::channels(database, account.id)?
                 .into_iter()
                 .map(|row| channel_value(auth, row, account.id))
                 .collect::<io::Result<Vec<_>>>()?;
+            channels.extend(group_directory(auth, account.id)?);
             json!(channels)
         }
         (&Method::GET, ["users", "@me", "relationships"]) => {
@@ -538,10 +642,8 @@ fn handle(
             }
             require_chat_profile(auth, account)?;
             let form = object_body(body, false)?;
-            if form.get("recipients").is_some() {
-                return Err(unsupported(
-                    "Only one-to-one private channels are supported.",
-                ));
+            if let Some(recipients) = form.get("recipients") {
+                return create_group(auth, account, recipients, digest);
             }
             let raw_id = form["recipient_id"].as_str().ok_or(DmError::Form(
                 "recipient_id",
@@ -781,11 +883,26 @@ fn handle_channel(
         }
         return Ok(empty_response());
     }
-    let mut direct =
-        direct_messages::channel(database, account.id, channel)?.ok_or_else(unknown_channel)?;
+    let mut direct = direct_messages::channel(database, account.id, channel)?;
+    let group = if direct.is_none() {
+        Some(
+            crate::group_dms::list(database, account.id, Some(channel))?
+                .pop()
+                .ok_or_else(unknown_channel)?,
+        )
+    } else {
+        None
+    };
     let store = MessageStore::with_backend(auth.sessions.backend());
     let data = match (method, parts) {
-        (&Method::GET, ["channels", _]) => channel_value(auth, direct, account.id)?,
+        (&Method::GET, ["channels", _]) => match direct {
+            Some(row) => channel_value(auth, row, account.id)?,
+            None => group_value(
+                auth,
+                group.as_ref().ok_or_else(unknown_channel)?,
+                account.id,
+            )?,
+        },
         (&Method::GET, ["channels", _, "messages"]) => {
             json!(
                 store
@@ -810,16 +927,20 @@ fn handle_channel(
             )?;
             if let Some(payload) = created.dispatch {
                 let mut payload = direct_messages::project_message(payload);
-                direct.last_message = payload["id"].as_str().and_then(|id| id.parse().ok());
-                notify_new_openings(auth, direct, direct.open.map(|open| !open))?;
-                if let Some(gateway) = &auth.gateway_sessions {
-                    payload["channel_type"] = json!(1);
-                    gateway.publish_direct_message(
-                        channel,
-                        direct.participants,
-                        "MESSAGE_CREATE",
-                        &payload,
-                    );
+                if let Some(group) = group {
+                    publish_group_message(auth, &group, payload);
+                } else if let Some(mut direct) = direct.take() {
+                    direct.last_message = payload["id"].as_str().and_then(|id| id.parse().ok());
+                    notify_new_openings(auth, direct, direct.open.map(|open| !open))?;
+                    if let Some(gateway) = &auth.gateway_sessions {
+                        payload["channel_type"] = json!(1);
+                        gateway.publish_direct_message(
+                            channel,
+                            &direct.participants,
+                            "MESSAGE_CREATE",
+                            &payload,
+                        );
+                    }
                 }
             }
             direct_messages::project_message(created.response)

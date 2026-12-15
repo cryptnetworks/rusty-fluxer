@@ -80,7 +80,9 @@ pub(crate) fn load_ready(storage: &PgStorage, user: u64) -> io::Result<Vec<(Posi
     storage.call(move |client| {
         client
             .query(
-                "SELECT r.channel_id, r.message_id, r.mention_count, dm.channel_id IS NOT NULL
+                "SELECT r.channel_id, r.message_id, r.mention_count, dm.channel_id IS NOT NULL OR EXISTS(
+                     SELECT FROM rusty_fluxer_group_dms g WHERE g.channel_id=r.channel_id
+                     AND r.account_id=ANY(g.members))
                  FROM rusty_fluxer_read_states r
                  LEFT JOIN rusty_fluxer_direct_channels dm ON dm.channel_id = r.channel_id
                     AND r.account_id IN (dm.first_account, dm.second_account)
@@ -162,7 +164,9 @@ pub(crate) fn apply(
                 Some(Scope::Direct)
                     if direct_messages::channel_for_viewer(&mut tx, user, ack.channel)
                         .map_err(|_| io::Error::other("Could not verify read-state participants."))?
-                        .is_some() =>
+                        .is_some()
+                        || crate::group_dms::member(&mut tx, user, ack.channel)
+                            .map_err(io::Error::other)? =>
                 {
                     (false, 0)
                 }

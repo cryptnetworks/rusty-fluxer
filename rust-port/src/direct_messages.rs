@@ -241,7 +241,12 @@ pub(crate) fn preload(
             "SELECT c.channel_id,m.body FROM rusty_fluxer_direct_channels c
              JOIN rusty_fluxer_message_channel_last last ON last.channel_id=c.channel_id
              JOIN rusty_fluxer_message_rows m ON m.channel_id=c.channel_id AND m.message_id=last.message_id
-             WHERE c.channel_id=ANY($1) AND $2 IN(c.first_account,c.second_account)",
+             WHERE c.channel_id=ANY($1) AND $2 IN(c.first_account,c.second_account)
+             UNION ALL
+             SELECT g.channel_id,m.body FROM rusty_fluxer_group_dms g
+             JOIN rusty_fluxer_message_channel_last last USING(channel_id)
+             JOIN rusty_fluxer_message_rows m ON m.channel_id=g.channel_id AND m.message_id=last.message_id
+             WHERE g.channel_id=ANY($1) AND $2=ANY(g.members)",
             &[&ids, &viewer],
         )? {
             let id: i64 = row.try_get(0)?;
@@ -291,7 +296,7 @@ fn active_session(
         .try_get(0)?)
 }
 
-fn require_session(
+pub(crate) fn require_session(
     client: &mut impl GenericClient,
     user: i64,
     session: &[u8; 32],
@@ -589,7 +594,11 @@ pub(crate) fn change_relationship(
     })
 }
 
-fn is_friend_pair(tx: &mut Transaction<'_>, actor: i64, peer: i64) -> Result<bool, DirectError> {
+pub(crate) fn is_friend_pair(
+    tx: &mut Transaction<'_>,
+    actor: i64,
+    peer: i64,
+) -> Result<bool, DirectError> {
     let count: i64 = tx
         .query_one(
             "SELECT count(*) FROM rusty_fluxer_relationships WHERE kind=1 AND
@@ -646,7 +655,7 @@ pub(crate) fn close(
 }
 
 pub(crate) struct SendAccess {
-    pub(crate) recipient: i64,
+    pub(crate) recipient: Option<i64>,
     pub(crate) needs_open: bool,
 }
 
@@ -675,6 +684,13 @@ pub(crate) fn authorize_send(
          WHERE c.channel_id=$1 AND $2 IN (c.first_account,c.second_account)",
         &[&channel, &actor],
     ).map_err(io::Error::other)?;
+    if row.is_none() && crate::group_dms::member(tx, actor, channel).map_err(io::Error::other)? {
+        // Group text does not generate a one-to-one DM mention.
+        return Ok(SendAccess {
+            recipient: None,
+            needs_open: false,
+        });
+    }
     let row = row.ok_or_else(|| {
         MessageError::simple(
             StatusCode::NOT_FOUND,
@@ -690,7 +706,7 @@ pub(crate) fn authorize_send(
         ));
     }
     Ok(SendAccess {
-        recipient: row.try_get(2).map_err(io::Error::other)?,
+        recipient: Some(row.try_get(2).map_err(io::Error::other)?),
         needs_open: !row.try_get::<_, bool>(0).map_err(io::Error::other)?,
     })
 }

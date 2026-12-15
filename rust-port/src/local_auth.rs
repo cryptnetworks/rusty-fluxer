@@ -213,10 +213,11 @@ impl LocalAuth {
         let (channels, relationships) = local_dm_api::database(self)
             .and_then(|db| direct_messages::ready(db, user))
             .map_err(|_| io::Error::other("Could not load private account conversations."))?;
-        let channels = channels
+        let mut channels = channels
             .into_iter()
             .map(|row| local_dm_api::channel_value(self, row, user))
-            .collect::<io::Result<_>>()?;
+            .collect::<io::Result<Vec<_>>>()?;
+        channels.extend(local_dm_api::group_directory(self, user)?);
         let relationships = relationships
             .into_iter()
             .map(|row| local_dm_api::relationship_value(self, row))
