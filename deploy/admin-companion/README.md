@@ -20,11 +20,16 @@ For a new disposable project start PostgreSQL first, run the migration service, 
 
     --stock-admin-role grant-authenticate example_restricted
     --stock-admin-role grant-lookup example_users
+    --stock-admin-role grant-user-guilds example_membership_reader
     --stock-admin-role grant-guild-lookup example_communities
     --stock-admin-role grant-report-view example_reports
     --stock-admin-role grant-user-report-view example_case_reader
     --stock-admin-role grant-report-resolve example_resolver
     --stock-admin-role grant-audit-view example_auditor
+
+For **Users → Guilds**, back up the database before applying migration 033. Existing roles have membership access disabled. Only assign `grant-user-guilds` to staff authorized to look up users and see their guild memberships across the instance. This combines `user:lookup` with `user:list:guilds`. Guild detail remains separately protected. Reassigning `grant-lookup` alone removes membership access. Roll back with the previous binary and a separate restored pre-upgrade database.
+
+Verify a known member and an empty account. The stock tab also shows zero guilds when access is denied, so a zero count alone cannot confirm a successful read. The supported first page is ordered by guild ID and limited to 200 memberships. The tab shows stored member counts. Live presence, approximate counts, owner profiles, cursors and other query modes are outside this scope.
 
 For **Users → Reports**, use `grant-user-report-view` only for staff authorized to read **both the full Users directory and the full Reports queue**. It pairs the existing `user:lookup` and `report:view` permissions. It does not grant resolution or Audit Logs access. Each grant replaces the previous role. Running the two single-role commands in sequence leaves only the last role.
 

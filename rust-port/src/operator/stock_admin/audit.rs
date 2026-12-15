@@ -93,6 +93,11 @@ fn put<T:ToString>(out:&mut Map<String,Value>,key:&str,v:Option<T>){
 fn metadata(row:&Row)->Result<Value,Failure>{
     let mut out=Map::new();
     match row.get::<_,String>(4).as_str() {
+        "list_user_guilds"=>{
+            put(&mut out,"limit",row.get::<_,Option<i32>>(6));
+            put(&mut out,"guild_count",row.get::<_,Option<i32>>(8));
+            put(&mut out,"with_counts",Some(true));
+        }
         "get_user"=>put(&mut out,"found",row.get::<_,Option<bool>>(5)),
         "resolve_report"=>{
             put(&mut out,"report_id",Some(row.get::<_,i64>(3)));
