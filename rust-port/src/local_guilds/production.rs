@@ -23,10 +23,11 @@ use std::{
 pub(crate) const PRODUCTION_GUILD_LIMIT: usize = 100;
 // ChannelConstants.DEFAULT_PERMISSIONS | ThreadPermissionUtils.DEFAULT_THREAD_PERMISSIONS.
 const EVERYONE_PERMISSIONS: &str = "18014918304714305";
-// Preserve the pinned POST /guilds feature order. These flags describe the guild wire profile.
+// GuildOperationsService.BASE_GUILD_FEATURES, then VISITS_ENABLED.
+// Admin Overview renders the stored sequence without sorting it.
 const DEFAULT_FEATURES: [&str; 5] = [
-    "ANIMATED_BANNER",
     "ANIMATED_ICON",
+    "ANIMATED_BANNER",
     "BANNER",
     "INVITE_SPLASH",
     "VISITS_ENABLED",
@@ -432,8 +433,8 @@ mod tests {
         assert_eq!(
             guild.wire["features"],
             json!([
-                "ANIMATED_BANNER",
                 "ANIMATED_ICON",
+                "ANIMATED_BANNER",
                 "BANNER",
                 "INVITE_SPLASH",
                 "VISITS_ENABLED"
