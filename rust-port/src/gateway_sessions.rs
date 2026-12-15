@@ -110,7 +110,8 @@ impl Dispatches {
             wire: frame.clone(),
             channel,
             history_scoped: matches!(
-                event, "MESSAGE_ACK" | "MESSAGE_REACTION_ADD" | "MESSAGE_REACTION_REMOVE"
+                event,
+                "MESSAGE_ACK" | "MESSAGE_REACTION_ADD" | "MESSAGE_REACTION_REMOVE"
             ),
         });
         while self.entries.len() > MAX_REPLAY_ENTRIES || self.bytes > MAX_REPLAY_BYTES {
@@ -428,7 +429,7 @@ impl GatewaySessions {
     pub(crate) fn publish_direct_message(
         &self,
         channel: u64,
-        participants: [u64; 2],
+        participants: &[u64],
         event: &str,
         payload: &Value,
     ) {
@@ -444,7 +445,9 @@ impl GatewaySessions {
         event: &str,
         payload: &Value,
     ) {
-        self.publish_to(channel, event, payload, |_, session| session.user_id == user);
+        self.publish_to(channel, event, payload, |_, session| {
+            session.user_id == user
+        });
     }
 
     fn publish_to(
@@ -809,6 +812,30 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn group_dispatch_reaches_each_member_session_and_excludes_nonmembers() {
+        let sessions = Arc::new(GatewaySessions::default());
+        let mut sockets = [42, 43, 44, 44, 45]
+            .into_iter()
+            .enumerate()
+            .map(|(i, user)| {
+                attach_fixture(&sessions, i as u64 + 1, user, false, "synthetic-group")
+            })
+            .collect::<Vec<_>>();
+        let message = json!({"channel_id":"998","channel_type":3,"content":"group sample"});
+        sessions.publish_direct_message(998, &[42, 43, 44], "MESSAGE_CREATE", &message);
+        for (i, socket) in sockets.iter_mut().enumerate() {
+            if i < 4 {
+                let wire = socket.dispatch.try_recv().unwrap();
+                assert_eq!(
+                    serde_json::from_str::<Value>(wire.as_str()).unwrap()["d"],
+                    message
+                );
+            }
+            assert!(socket.dispatch.try_recv().is_err());
+        }
+    }
+
+    #[tokio::test]
     async fn direct_dispatch_targets_participants_independently_of_guild_access() {
         let sessions = Arc::new(GatewaySessions::default());
         let sender_token = "disposable-dm-sender";
@@ -831,7 +858,7 @@ mod tests {
         sessions.publish_private_user(42, Some(998), "CHANNEL_CREATE", &sender_view);
         sessions.publish_private_user(43, Some(998), "CHANNEL_CREATE", &recipient_view);
         let message = json!({"id": "999", "channel_id": "998", "content": "private note"});
-        sessions.publish_direct_message(998, [42, 43], "MESSAGE_CREATE", &message);
+        sessions.publish_direct_message(998, &[42, 43], "MESSAGE_CREATE", &message);
 
         let take = |socket: &mut Attachment| -> Value {
             serde_json::from_str(socket.dispatch.try_recv().unwrap().as_str()).unwrap()

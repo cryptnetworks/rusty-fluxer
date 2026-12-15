@@ -23,9 +23,10 @@ const GET_FOR_UPDATE: &str = "SELECT body FROM rusty_fluxer_message_rows
     WHERE channel_id = $1 AND message_id = $2 FOR UPDATE";
 const INSERT: &str =
     "INSERT INTO rusty_fluxer_message_rows (channel_id, message_id, body) VALUES ($1, $2, $3)";
-const INSERT_DIRECT: &str = "INSERT INTO rusty_fluxer_message_rows
+pub(crate) const INSERT_DIRECT: &str = "INSERT INTO rusty_fluxer_message_rows
     (channel_id, message_id, body, guild_searchable) VALUES ($1, $2, $3, false)";
-const SAVE_LAST: &str = "INSERT INTO rusty_fluxer_message_channel_last (channel_id, message_id)
+pub(crate) const SAVE_LAST: &str =
+    "INSERT INTO rusty_fluxer_message_channel_last (channel_id, message_id)
     VALUES ($1, $2) ON CONFLICT (channel_id) DO UPDATE
     SET message_id = GREATEST(rusty_fluxer_message_channel_last.message_id, EXCLUDED.message_id)";
 
@@ -288,12 +289,9 @@ pub(super) fn create(
             if access.needs_open {
                 direct_messages::ensure_open_after_send(&mut write, sql_channel)?;
             }
-            crate::read_state::increment_direct_mention(
-                &mut write,
-                access.recipient,
-                sql_channel,
-                sql_id,
-            )?;
+            if let Some(recipient) = access.recipient {
+                crate::read_state::increment_direct_mention(&mut write, recipient, sql_channel, sql_id)?;
+            }
         }
         write.execute(SAVE_LAST, &[&sql_channel, &sql_id]).map_err(io::Error::other)?;
         crate::read_state::acknowledge_sent(&mut write, author_id, sql_channel, sql_id)?;

@@ -2,7 +2,7 @@
 
 //! Durable plain-text messages for imported disposable guilds.
 
-mod pg;
+pub(crate) mod pg;
 
 use crate::{attachments::NewAttachment, pg_storage::Storage};
 use axum::http::StatusCode;
@@ -220,7 +220,7 @@ pub(crate) fn clock_ms() -> io::Result<u64> {
     u64::try_from(elapsed.as_millis()).map_err(io::Error::other)
 }
 
-fn timestamp(epoch_ms: u64) -> io::Result<String> {
+pub(crate) fn timestamp(epoch_ms: u64) -> io::Result<String> {
     let millis = i64::try_from(epoch_ms).map_err(io::Error::other)?;
     DateTime::from_timestamp_millis(millis)
         .map(|date| date.to_rfc3339_opts(SecondsFormat::Millis, true))

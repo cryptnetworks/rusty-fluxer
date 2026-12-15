@@ -5,6 +5,7 @@ mod auth_sessions;
 pub mod browser_setup;
 pub mod client_discovery;
 mod direct_messages;
+mod group_dms;
 mod gateway_handshake;
 mod gateway_live;
 pub mod gateway_negotiation;
