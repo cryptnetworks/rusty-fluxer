@@ -43,6 +43,7 @@ use std::{
 use tokio::sync::Semaphore;
 use url::Url;
 
+mod mailbox_verify;
 mod ordinary_client;
 mod session_logout;
 mod profile_save;
@@ -106,6 +107,7 @@ pub(crate) struct LocalAuth {
     pub(crate) guild_create_access: bool,
     pub(crate) single_community: bool,
     attempts: Mutex<VecDeque<Instant>>,
+    verification_attempts: Mutex<VecDeque<Instant>>,
     session_logout_attempts: Mutex<VecDeque<(Instant, u64)>>,
     pub(crate) password_workers: Arc<Semaphore>,
     pub(crate) credential_writes: Mutex<()>,
@@ -461,6 +463,7 @@ fn router_with_store(
         guild_create_access: discovery["community"]["guild_create_access"].as_bool().unwrap_or(true),
         single_community: discovery["community"]["single_community"].as_bool().unwrap_or(false),
         attempts: Mutex::new(VecDeque::new()),
+        verification_attempts: Mutex::new(VecDeque::new()),
         session_logout_attempts: Mutex::new(VecDeque::new()),
         password_workers: Arc::new(Semaphore::new(PASSWORD_WORKERS)),
         credential_writes: Mutex::new(()),
@@ -501,6 +504,13 @@ fn router_with_store(
     } else {
         http
     };
+    let http = if provisioned && auth.browser_setup.is_some()
+        && std::env::var_os("FLUXER_MAILBOX_DIRECTORY").is_some()
+    {
+        crate::mailbox::folder()?;
+        let verify = post(mailbox_verify::verify).options(preflight);
+        http.route("/auth/verify", verify.clone()).route("/v1/auth/verify", verify)
+    } else { http };
     let http = http
         .route("/auth/sessions/logout", session_logout_route.clone())
         .route("/v1/auth/sessions/logout", session_logout_route)
@@ -835,8 +845,11 @@ async fn perform_login(
 }
 
 fn mark_attempt(auth: &LocalAuth) -> Option<u64> {
-    let mut attempts = auth
-        .attempts
+    mark_budget(&auth.attempts)
+}
+
+fn mark_budget(queue: &Mutex<VecDeque<Instant>>) -> Option<u64> {
+    let mut attempts = queue
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let now = Instant::now();

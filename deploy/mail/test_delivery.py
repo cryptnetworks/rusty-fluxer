@@ -64,15 +64,16 @@ def main():
                 config = dict(host="127.0.0.1", port=port, sender=SENDER, origin=ORIGIN)
                 if trust:
                     config["ca"] = cert.read_text()
-                result = subprocess.run(["node", "-e", """
-const {sendVerification} = require('./verification.cjs');
-const args = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
-sendVerification(...args).catch(error => {
-    process.exitCode = error.message === 'Verification delivery not confirmed' ? 1 : 2;
-});"""], cwd=HERE, input=json.dumps([config, recipient, capture.token]),
+                config_file = Path(directory) / "sender.json"
+                config_file.write_text(json.dumps(config))
+                config_file.chmod(0o600)
+                result = subprocess.run(["node", "send.cjs", config_file], cwd=HERE,
+                                        input=json.dumps(dict(recipient=recipient, token=capture.token)),
                                         capture_output=True, text=True, timeout=20)
-                if result.returncode != expected or result.stdout or result.stderr:
+                expected_error = "Verification delivery not confirmed\n" if expected else ""
+                if result.returncode != expected or result.stdout or result.stderr != expected_error:
                     raise RuntimeError("Unexpected transport status or output")
+
             if (capture.count, capture.rejected) != (1, 1):
                 raise RuntimeError("Unexpected capture totals")
         finally:
