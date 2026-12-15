@@ -25,7 +25,7 @@ The reference is [Fluxer 59c8ccd2](https://github.com/fluxerapp/fluxer/blob/59c8
 | ADM-053 | Avatar Hash Blocklist /avatar-hash-bans | BAN_AVATAR_HASH_CHECK, BAN_AVATAR_HASH_ADD, BAN_AVATAR_HASH_REMOVE | No dedicated adapter. Keep access disabled. |
 | ADM-054 | Profile Substring Blocklist /profile-substring-bans | BAN_PROFILE_SUBSTRING_CHECK, BAN_PROFILE_SUBSTRING_ADD, BAN_PROFILE_SUBSTRING_REMOVE | No dedicated adapter. Keep access disabled. |
 | ADM-055 | Gateway /gateway | GATEWAY_MEMORY_STATS, GATEWAY_RELOAD_ALL | No dedicated adapter. Keep access disabled. |
-| ADM-056 | Audit Logs /audit-logs | AUDIT_LOG_VIEW | GET audit-logs, audit-logs/{id}. Typed reads and report resolutions. Indexed search, other event kinds and sort modes open. |
+| ADM-056 | Audit Logs /audit-logs | AUDIT_LOG_VIEW | GET audit-logs, audit-logs/{id}. Typed reads and report resolutions. With blank search, stock sort selections retain newest-first order. Indexed search, other event kinds and text sorting remain open. |
 | ADM-057 | Jobs /jobs | JOBS_VIEW | No dedicated adapter. Keep access disabled. |
 | ADM-058 | Search Index /search-index | GUILD_LOOKUP | No dedicated adapter. Keep access disabled. |
 | ADM-059 | Voice Regions /voice-regions | VOICE_REGION_LIST | No dedicated adapter. Keep access disabled. |

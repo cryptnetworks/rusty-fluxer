@@ -32,8 +32,10 @@ impl Query {
                 "target_id"=>q.target=Some(id(&v)?),
                 "target_type" if matches!(v.as_ref(),"user"|"audit_log"|"report")=>q.kind=Some(v.into_owned()),
                 "access" if matches!(v.as_ref(),"read"|"write")=>q.access=Some(v.into_owned()),
-                "sort_by" if v=="createdAt"=>{},
-                "sort_order" if v=="desc"=>{},
+                // AuditLogAdminController drops both sort options without q.
+                // Accept the stock selects while preserving the default time order.
+                "sort_by" if matches!(v.as_ref(),"createdAt"|"relevance")=>{},
+                "sort_order" if matches!(v.as_ref(),"desc"|"asc")=>{},
                 "limit"=>{q.limit=v.parse().map_err(|_|invalid())?;if !(1..=200).contains(&q.limit){return Err(invalid());}},
                 "offset"=>{q.offset=v.parse().map_err(|_|invalid())?;if !(0..=100000).contains(&q.offset){return Err(invalid());}},
                 // No search index or untyped target data is substituted for these unsupported modes.
@@ -170,7 +172,15 @@ mod tests{
         let q=Query::parse("q=&admin_user_id=&target_type=&target_id=&access=&sort_by=createdAt&sort_order=desc&limit=50&offset=0").unwrap();
         assert_eq!(q,Query{actor:None,kind:None,target:None,access:None,limit:50,offset:0});
         assert!(Query::parse("access=write&target_type=user&target_id=99").is_ok());
-        for s in ["q=ordinary","limit=201","offset=100001","access=other","target_type=guild","limit=10&limit=50","sort_order=asc"] {assert!(Query::parse(s).is_err(),"{s}");}
+        for s in ["q=ordinary","limit=201","offset=100001","access=other","target_type=guild","limit=10&limit=50","sort_order=sideways","sort_by=other"] {assert!(Query::parse(s).is_err(),"{s}");}
+    }
+    #[test] fn blank_search_ignores_stock_sort_options_only(){
+        let newest = Query::parse("access=write&limit=25&offset=25").unwrap();
+        for sort in ["createdAt", "relevance"] {
+            let raw = format!("access=write&limit=25&offset=25&q=&sort_by={sort}&sort_order=asc");
+            assert_eq!(Query::parse(&raw).unwrap(), newest);
+        }
+        assert!(Query::parse("sort_order=asc&q=report").is_err());
     }
     #[test] fn canonical_identity_and_summary_never_include_private_account_fields(){
         assert_eq!(id("9007199254740993").unwrap(),9007199254740993);
