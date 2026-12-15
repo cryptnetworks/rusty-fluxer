@@ -66,16 +66,29 @@ pub(crate) fn load(storage: &PgStorage) -> io::Result<Vec<OrdinaryAccount>> {
 
 /// Provision a single ordinary account using the scoped maintenance connection.
 pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
+    if let [action, name, address, output] = args
+        && action == "issue-verification"
+    {
+        let username = name
+            .to_str()
+            .and_then(normalize_username)
+            .ok_or_else(usage)?;
+        let email = read_email(Path::new(address))?;
+        let available:bool=client.query_one("SELECT EXISTS (SELECT FROM rusty_fluxer_browser_setup
+            WHERE singleton AND mode='email' AND configured AND owner_account_id IS NOT NULL)
+            AND NOT EXISTS (SELECT FROM rusty_fluxer_ordinary_accounts WHERE email=$1 OR username=$2)",
+            &[&email,&username]).and_then(|r|r.try_get(0)).map_err(|_|database_error())?;
+        if !available {
+            return Err(crate::invalid_data("Enrollment unavailable"));
+        }
+        return crate::mailbox::issue(&username, &email, Path::new(output));
+    }
     let (username, password_file, email) = match args {
         [action, username, password] if action == "create" => (username, password, None),
         [action, username, password, flag, path]
-            if action == "create" && flag == "--email-file" =>
+            if (action == "create" || action == "create-confirmed") && flag == "--email-file" =>
         {
-            let input = read_private_file(Path::new(path), 256)?;
-            let email = std::str::from_utf8(&input)
-                .ok()
-                .and_then(crate::browser_setup::normalize_registration_email)
-                .ok_or_else(|| crate::invalid_data("invalid ordinary account email address"))?;
+            let email = read_email(Path::new(path))?;
             (username, password, Some(email))
         }
         _ => return Err(usage()),
@@ -95,7 +108,21 @@ pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
     }
     let phc = password_hash(&password);
     password.fill(0);
-    create(client, &username, &phc?, email.as_deref())
+    create(
+        client,
+        &username,
+        &phc?,
+        email.as_deref(),
+        args[0] == "create-confirmed",
+    )
+}
+
+fn read_email(path: &Path) -> io::Result<String> {
+    let input = read_private_file(path, 256)?;
+    std::str::from_utf8(&input)
+        .ok()
+        .and_then(crate::browser_setup::normalize_registration_email)
+        .ok_or_else(|| crate::invalid_data("invalid ordinary account email address"))
 }
 
 fn valid_account_password(password: &[u8]) -> bool {
@@ -112,7 +139,13 @@ fn check_identity(mode: &str, has_email: bool) -> io::Result<()> {
     }
 }
 
-fn create(client: &mut Client, username: &str, phc: &str, email: Option<&str>) -> io::Result<()> {
+fn create(
+    client: &mut Client,
+    username: &str,
+    phc: &str,
+    email: Option<&str>,
+    confirmed: bool,
+) -> io::Result<()> {
     let mut tx = client.transaction().map_err(|_| database_error())?;
     let has_owner: bool = tx
         .query_one(
@@ -159,6 +192,9 @@ fn create(client: &mut Client, username: &str, phc: &str, email: Option<&str>) -
             io::ErrorKind::AlreadyExists,
             "ordinary account username or email already exists",
         ));
+    }
+    if confirmed {
+        crate::mailbox::take(username, email.ok_or_else(usage)?)?;
     }
     tx.commit().map_err(|_| database_error())
 }

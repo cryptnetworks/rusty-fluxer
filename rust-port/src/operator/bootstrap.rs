@@ -146,7 +146,7 @@ fn database_error() -> io::Error {
     io::Error::other("operator bootstrap database operation failed")
 }
 
-fn new_private_file(path: &Path) -> io::Result<File> {
+pub(crate) fn new_private_file(path: &Path) -> io::Result<File> {
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -192,7 +192,7 @@ pub(crate) fn read_private_file(path: &Path, maximum: usize) -> io::Result<Vec<u
     Ok(bytes)
 }
 
-fn check_private(path: &Path, directory: bool) -> io::Result<()> {
+pub(crate) fn check_private(path: &Path, directory: bool) -> io::Result<()> {
     let metadata = fs::symlink_metadata(path)?;
     if (directory && !metadata.is_dir()) || (!directory && !metadata.is_file()) {
         return Err(private_file_required());

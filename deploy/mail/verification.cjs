@@ -13,7 +13,9 @@ async function sendVerification(config, recipient, token) {
     let transport;
     try {
         const origin = new URL(config.origin);
-        if (origin.protocol !== 'https:' || origin.origin !== config.origin ||
+        const localTest = config.host === '127.0.0.1' && origin.hostname === '127.0.0.1'
+            && origin.protocol === 'http:' && recipient.endsWith('.test');
+        if ((!localTest && origin.protocol !== 'https:') || origin.origin !== config.origin ||
             !mailbox(recipient) || !mailbox(config.sender) ||
             typeof token !== 'string' || !/^[a-zA-Z0-9_-]{64}$/.test(token) ||
             !config.host || !Number.isInteger(config.port) || config.port < 1 || config.port > 65535 ||
