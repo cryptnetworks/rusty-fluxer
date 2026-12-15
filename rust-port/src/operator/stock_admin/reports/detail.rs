@@ -214,9 +214,12 @@ fn message_context(
             && m["author"]["id"] == author
             && m["content"] == text
             && m["edited_timestamp"].is_null()
+            && let Some(flags) = m["author"]["flags"]
+                .as_u64()
+                .filter(|n| *n <= i32::MAX as u64)
         {
             live.push(json!({"id":mid,"channel_id":out["reported_channel_id"],"content":text,"timestamp":at,
- "author":{"id":author,"username":name,"global_name":global,"discriminator":"0000","avatar":null},
+ "author":{"id":author,"username":name,"global_name":global,"discriminator":"0000","avatar":null,"avatar_color":null,"flags":flags},
  "type":0,"flags":0,"edited_timestamp":null,"pinned":m["pinned"].as_bool(),"mention_everyone":false,"tts":false,
  "mentions":[],"mention_roles":[],"embeds":[],"attachments":[],"stickers":[]}));
         }
