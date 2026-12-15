@@ -4,7 +4,7 @@ The reference is [Fluxer 59c8ccd2](https://github.com/fluxerapp/fluxer/blob/59c8
 
 | Case | Page | Required ACLs (any) | Rust API under /api/v1/admin and remaining scope |
 |---|---|---|---|
-| ADM-035 | Users /users | USER_LOOKUP | GET users, users/{id}. Username, numeric search, empty results, Peek and Overview profile text on the audited exact read. Search summaries omit bio and pronouns. Additional selectors, remaining tabs and mutations open. |
+| ADM-035 | Users /users | USER_LOOKUP | GET users, users/{id}. Username, numeric search, empty results, Peek and Overview profile text on the audited exact read. Search summaries omit bio and pronouns. Guilds tab additionally requires USER_LIST_GUILDS for GET users/{id}/guilds. Guild details require GUILD_LOOKUP. Additional selectors, remaining tabs and mutations open. |
 | ADM-036 | Guilds /guilds | GUILD_LOOKUP | GET guilds, guilds/{id}. Search by ID, name and vanity. Offset beyond zero, complete detail and editing open. |
 | ADM-037 | Applications /applications | APPLICATION_LOOKUP, APPLICATION_LIST_BY_OWNER | No dedicated adapter. Keep access disabled. |
 | ADM-038 | Reports /reports | REPORT_VIEW, REPORT_RESOLVE | GET reports, report-groups, report-reasons. Filtered and grouped reads support category, reporter, reported user, webhook, guild, channel and resolving admin IDs. Guild context remains unavailable. GET reports/{id} supports Peek and Details for stored text-only account snapshots, ordered notes and scoped guild message evidence. PATCH requires REPORT_RESOLVE and supported account evidence. See README for notice limits. Opt-in English in-app text profile reports for Spam and Fake or deceptive account, plus plain guild message Spam. Richer context is open. |
