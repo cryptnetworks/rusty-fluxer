@@ -259,6 +259,10 @@ pub(crate) fn preload(
 }
 
 pub(crate) fn project_message(mut message: Value) -> Value {
+    // The message service serializes absent system text as the empty string.
+    if message["type"] == 1 && message["content"].is_null() {
+        message["content"] = Value::String(String::new());
+    }
     if let Some(fields) = message.as_object_mut() {
         for key in [
             "webhook_id",
@@ -744,4 +748,18 @@ pub(crate) fn ensure_open_after_send(
     )
     .map_err(io::Error::other)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod group_wire_tests {
+    use super::project_message;
+    use serde_json::json;
+
+    #[test]
+    fn additions_have_string_content_on_the_wire() {
+        let addition = project_message(json!({"type": 1, "content": null}));
+        assert_eq!(addition["content"], "");
+        let text = project_message(json!({"type": 0, "content": "hello"}));
+        assert_eq!(text["content"], "hello");
+    }
 }
