@@ -3,6 +3,11 @@
 //! Stock self-hosted setup. Only the private operator listener can issue a challenge.
 
 mod registration;
+
+pub(crate) fn normalize_registration_email(value: &str) -> Option<String> {
+    registration::email(Some(value)).ok()
+}
+
 pub(crate) use registration::valid_password as valid_registration_password;
 
 use crate::{

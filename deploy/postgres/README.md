@@ -51,9 +51,9 @@ The operator console and normal user API listeners are separate. The post-bootst
 
 ## Provision ordinary accounts
 
-A development build with migration 005 supports local ordinary account creation after setting up the first owner. Run the binary in a trusted maintenance environment with the migration role configuration and the TLS CA file. Use a protected password file, accessible only to the maintenance identity. The default Compose candidate exposed at `18201` was verified on the earlier five-migration revision. Install and verify a matching new build before running this command against an existing deployment.
+Use the matching fully migrated database after setting up the first owner. The maintenance command reads the identity mode stored by migration 013. Run the binary in a trusted maintenance environment with the migration role configuration and the TLS CA file. Use a protected password file, accessible only to the maintenance identity. The default Compose candidate exposed at `18201` was verified on the earlier five-migration revision. Install and verify a matching new build before running this command against an existing deployment.
 
-For an image with migration 005 or later, the Compose helper can use a disposable protected input volume and prompt for the ordinary user's password. The interactive operator setup and ordinary user commands use independent authentication and authorization.
+For username sign-in, the Compose helper can use a disposable protected input volume and prompt for the ordinary user's password. The interactive operator setup and ordinary user commands use independent authentication and authorization.
 
 ```powershell
 pwsh -NoProfile -File deploy/postgres/setup-operator.ps1 -OrdinaryAccount `
@@ -66,6 +66,14 @@ $env:FLUXER_POSTGRES_CONFIG_FILE = $migrationConnectionFile
 $env:FLUXER_POSTGRES_CA_FILE = $databaseCaFile
 & $rustyFluxerBinary --ordinary-account create $username $privatePasswordFile
 ```
+
+For **email sign-in** with delivery off, use the maintenance binary directly with the same protected database connection. Supply the address in a second owner-only file inside a private directory. The username-only helper cannot supply this file.
+
+```powershell
+& $rustyFluxerBinary --ordinary-account create $username $privatePasswordFile --email-file $privateEmailFile
+```
+
+The command rejects missing email in email mode, unexpected email in username mode and duplicate identities. Restart the application to load the new account, then sign in using its email address in a fresh browser. This local provisioning path sends no invitation and proves no mailbox ownership. Do not use the delivery-off profile as proof of email verification or enable recovery based on it. See the [alpha checks](../../rust-port/ALPHA-CHECKS.md).
 
 Use an ASCII username from 1 to 32 letters, digits or underscores and a password that passes ordinary username sign-in normalization. The runtime's account directory is loaded on startup, so restart the application after provisioning. The account grants no operator privilege. Remove the temporary password input after securely conveying it to the intended account owner. This flow keeps public registration closed and does not load test fixtures. The browser check used a separate loopback relay with unchanged pinned renderer assets. The Compose profile above does not package that renderer.
 

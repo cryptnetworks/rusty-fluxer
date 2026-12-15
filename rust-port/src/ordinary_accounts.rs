@@ -66,12 +66,20 @@ pub(crate) fn load(storage: &PgStorage) -> io::Result<Vec<OrdinaryAccount>> {
 
 /// Provision a single ordinary account using the scoped maintenance connection.
 pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
-    let [action, username, password_file] = args else {
-        return Err(usage());
+    let (username, password_file, email) = match args {
+        [action, username, password] if action == "create" => (username, password, None),
+        [action, username, password, flag, path]
+            if action == "create" && flag == "--email-file" =>
+        {
+            let input = read_private_file(Path::new(path), 256)?;
+            let email = std::str::from_utf8(&input)
+                .ok()
+                .and_then(crate::browser_setup::normalize_registration_email)
+                .ok_or_else(|| crate::invalid_data("invalid ordinary account email address"))?;
+            (username, password, Some(email))
+        }
+        _ => return Err(usage()),
     };
-    if action != "create" {
-        return Err(usage());
-    }
     let username = username
         .to_str()
         .and_then(normalize_username)
@@ -87,7 +95,7 @@ pub fn run_cli(client: &mut Client, args: &[OsString]) -> io::Result<()> {
     }
     let phc = password_hash(&password);
     password.fill(0);
-    create(client, &username, &phc?)
+    create(client, &username, &phc?, email.as_deref())
 }
 
 fn valid_account_password(password: &[u8]) -> bool {
@@ -96,7 +104,15 @@ fn valid_account_password(password: &[u8]) -> bool {
             .is_ok_and(|value| value.encode_utf16().count() <= 256 && normalized(value) == value)
 }
 
-fn create(client: &mut Client, username: &str, phc: &str) -> io::Result<()> {
+fn check_identity(mode: &str, has_email: bool) -> io::Result<()> {
+    match (mode, has_email) {
+        ("email", true) | ("username", false) => Ok(()),
+        ("email", false) => Err(crate::invalid_data("email sign-in requires --email-file")),
+        _ => Err(crate::invalid_data("email input requires email sign-in")),
+    }
+}
+
+fn create(client: &mut Client, username: &str, phc: &str, email: Option<&str>) -> io::Result<()> {
     let mut tx = client.transaction().map_err(|_| database_error())?;
     let has_owner: bool = tx
         .query_one(
@@ -112,6 +128,15 @@ fn create(client: &mut Client, username: &str, phc: &str) -> io::Result<()> {
         ));
     }
 
+    let mode: String = tx
+        .query_one(
+            "SELECT mode FROM rusty_fluxer_browser_setup WHERE singleton FOR SHARE",
+            &[],
+        )
+        .and_then(|row| row.try_get(0))
+        .map_err(|_| database_error())?;
+    check_identity(&mode, email.is_some())?;
+
     // The allocator row also orders concurrent maintenance commands before the capacity check.
     let id = i64::try_from(allocate_snowflake(&mut tx, 0)?).map_err(|_| database_error())?;
     let count: i64 = tx
@@ -124,15 +149,15 @@ fn create(client: &mut Client, username: &str, phc: &str) -> io::Result<()> {
 
     let inserted = tx
         .execute(
-            "INSERT INTO rusty_fluxer_ordinary_accounts (account_id, username, password_phc)
-             VALUES ($1, $2, $3) ON CONFLICT (username) DO NOTHING",
-            &[&id, &username, &phc],
+            "INSERT INTO rusty_fluxer_ordinary_accounts (account_id, username, password_phc, email)
+             VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING",
+            &[&id, &username, &phc, &email],
         )
         .map_err(|_| database_error())?;
     if inserted != 1 {
         return Err(io::Error::new(
             io::ErrorKind::AlreadyExists,
-            "ordinary account username already exists",
+            "ordinary account username or email already exists",
         ));
     }
     tx.commit().map_err(|_| database_error())
@@ -147,7 +172,9 @@ fn normalize_username(username: &str) -> Option<String> {
 }
 
 fn usage() -> io::Error {
-    crate::invalid_data("use --ordinary-account create <username> <password-file>")
+    crate::invalid_data(
+        "use --ordinary-account create <username> <password-file> [--email-file <private-file>]",
+    )
 }
 
 fn capacity_reached() -> io::Error {
@@ -161,6 +188,20 @@ fn database_error() -> io::Error {
 #[cfg(test)]
 mod tests {
     use super::{normalize_username, valid_account_password};
+
+    #[test]
+    fn maintenance_account_must_match_instance_identity() {
+        assert!(super::check_identity("email", true).is_ok());
+        assert!(super::check_identity("username", false).is_ok());
+        assert!(super::check_identity("email", false).is_err());
+        assert!(super::check_identity("username", true).is_err());
+        assert!(super::check_identity("unknown", false).is_err());
+        assert_eq!(
+            crate::browser_setup::normalize_registration_email("Member@Example.test").as_deref(),
+            Some("member@example.test")
+        );
+        assert!(crate::browser_setup::normalize_registration_email("invalid").is_none());
+    }
 
     #[test]
     fn ordinary_usernames_use_the_chat_identity_and_normalize_ascii_case() {
