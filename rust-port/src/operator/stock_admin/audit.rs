@@ -10,7 +10,7 @@ use url::form_urlencoded;
 #[derive(Debug, PartialEq)]
 struct Query {
     actor: Option<i64>, kind: Option<String>, target: Option<i64>,
-    access: Option<String>, limit: i64, offset: i64,
+    access: Option<String>, search_order: Option<&'static str>, limit: i64, offset: i64,
 }
 fn invalid() -> Failure {
     Failure::api(StatusCode::BAD_REQUEST,"INVALID_FORM_BODY","Unsupported or invalid audit filter")
@@ -22,25 +22,32 @@ fn id(value: &str) -> Result<i64, Failure> {
 impl Query {
     fn parse(raw: &str) -> Result<Self,Failure> {
         if raw.len()>4096 {return Err(invalid());}
-        let mut q=Self{actor:None,kind:None,target:None,access:None,limit:50,offset:0};
+        let mut q=Self{actor:None,kind:None,target:None,access:None,search_order:None,limit:50,offset:0};
+        let mut order = "desc";
+        let mut relevance = false;
         let mut seen=BTreeSet::new();
         for (k,v) in form_urlencoded::parse(raw.as_bytes()) {
             if !seen.insert(k.to_string()) {return Err(invalid());}
             if v.is_empty() && matches!(k.as_ref(),"q"|"admin_user_id"|"target_type"|"target_id"|"access"|"sort_by"|"sort_order") {continue;}
             match k.as_ref() {
+                "q" if matches!(v.as_ref(),"resolve_report"|"Resolve report"|"resolve")=>q.search_order=Some("desc"),
                 "admin_user_id"=>q.actor=Some(id(&v)?),
                 "target_id"=>q.target=Some(id(&v)?),
                 "target_type" if matches!(v.as_ref(),"user"|"audit_log"|"report")=>q.kind=Some(v.into_owned()),
                 "access" if matches!(v.as_ref(),"read"|"write")=>q.access=Some(v.into_owned()),
                 // AuditLogAdminController drops both sort options without q.
                 // Accept the stock selects while preserving the default time order.
-                "sort_by" if matches!(v.as_ref(),"createdAt"|"relevance")=>{},
-                "sort_order" if matches!(v.as_ref(),"desc"|"asc")=>{},
+                "sort_by" if matches!(v.as_ref(),"createdAt"|"relevance")=>relevance=v=="relevance",
+                "sort_order" if matches!(v.as_ref(),"desc"|"asc")=>order=if v=="asc" {"asc"} else {"desc"},
                 "limit"=>{q.limit=v.parse().map_err(|_|invalid())?;if !(1..=200).contains(&q.limit){return Err(invalid());}},
                 "offset"=>{q.offset=v.parse().map_err(|_|invalid())?;if !(0..=100000).contains(&q.offset){return Err(invalid());}},
                 // No search index or untyped target data is substituted for these unsupported modes.
                 _=>return Err(invalid()),
             }
+        }
+        if q.search_order.is_some() {
+            if relevance {return Err(invalid());}
+            q.search_order=Some(order);
         }
         Ok(q)
     }
@@ -62,7 +69,7 @@ fn authorized(client:&mut impl GenericClient,digest:&[u8;32])->Result<i64,Failur
         return Err(Failure::api(StatusCode::FORBIDDEN,"MISSING_ACL","Missing required ACL"));
     }
     let id=row.get(0);
-    if client.query_one("SELECT count(*) FROM rusty_fluxer_canonical_admin_audit WHERE actor_id=$1 AND action IN ('list_audit_logs','get_audit_log') AND created_at>clock_timestamp()-INTERVAL '1 minute'",&[&id])?.get::<_,i64>(0)>=AUDIT_READ_LIMIT_PER_MINUTE {
+    if client.query_one("SELECT count(*) FROM rusty_fluxer_canonical_admin_audit WHERE actor_id=$1 AND action IN ('list_audit_logs','get_audit_log','search_audit_logs') AND created_at>clock_timestamp()-INTERVAL '1 minute'",&[&id])?.get::<_,i64>(0)>=AUDIT_READ_LIMIT_PER_MINUTE {
         return Err(Failure::api(StatusCode::TOO_MANY_REQUESTS,"RATE_LIMITED","Too many requests"));
     }
     Ok(id)
@@ -70,8 +77,9 @@ fn authorized(client:&mut impl GenericClient,digest:&[u8;32])->Result<i64,Failur
 const SELECT:&str=r#"SELECT e.log_id,e.actor_id,e.target_type,e.target_id,e.action,e.found,
  e.page_limit,e.page_offset,e.result_count,e.total_count,e.filter_actor,e.filter_kind,e.filter_target,e.filter_access,
  to_char(e.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
- a.username,a.global_name,t.username,t.global_name,e.report_type,e.report_status,e.resolution,e.duplicate_of,e.outcome,e.notify_reporter,e.access
+ a.username,a.global_name,t.username,t.global_name,e.report_type,e.report_status,e.resolution,e.duplicate_of,e.outcome,e.notify_reporter,e.access,c.search_order
  FROM rusty_fluxer_admin_events e
+ LEFT JOIN rusty_fluxer_canonical_admin_audit c ON c.log_id=e.log_id AND e.access='read'
  LEFT JOIN rusty_fluxer_ordinary_accounts a ON a.account_id=e.actor_id
  LEFT JOIN rusty_fluxer_ordinary_accounts t ON e.target_type='user' AND t.account_id=e.target_id"#;
 const PREDICATE:&str="($1::bigint IS NULL OR e.actor_id=$1) AND ($2::text IS NULL OR e.target_type=$2)
@@ -106,7 +114,11 @@ fn metadata(row:&Row)->Result<Value,Failure>{
             put(&mut out,"status",row.get::<_,Option<i16>>("report_status"));
         },
         "get_audit_log"=>{},
-        "list_audit_logs"=>{
+        "list_audit_logs"|"search_audit_logs"=>{
+            if let Some(order)=row.get::<_,Option<String>>("search_order") {
+                put(&mut out,"sort_by",Some("createdAt"));
+                put(&mut out,"sort_order",Some(order));
+            }
             put(&mut out,"limit",row.get::<_,Option<i32>>(6));put(&mut out,"offset",row.get::<_,Option<i32>>(7));
             put(&mut out,"result_count",row.get::<_,Option<i32>>(8));put(&mut out,"total",row.get::<_,Option<i64>>(9));
             put(&mut out,"filter_admin_user_id",row.get::<_,Option<i64>>(10));
@@ -142,11 +154,16 @@ pub(super) async fn list(State(state):State<AdminState>,headers:HeaderMap,uri:Ur
     let digest=access_digest(&headers)?;let raw=uri.query().unwrap_or_default().to_owned();
     let result=run(state,move|client|{
         let mut tx=client.transaction()?;let actor=authorized(&mut tx,&digest)?;let q=Query::parse(&raw)?;
-        let total:i64=tx.query_one(&format!("SELECT count(*) FROM rusty_fluxer_admin_events e WHERE {PREDICATE}"),&[&q.actor,&q.kind,&q.target,&q.access])?.get(0);
-        let rows=tx.query(&format!("{SELECT} WHERE {PREDICATE} ORDER BY e.created_at DESC,e.log_id DESC LIMIT $5 OFFSET $6"),&[&q.actor,&q.kind,&q.target,&q.access,&q.limit,&q.offset])?;
+        // Only constant SQL fragments. Never query metadata, notes or report content.
+        let (scope,action)=if q.search_order.is_some() {
+            (" AND e.action='resolve_report'", "search_audit_logs")
+        }else{("", "list_audit_logs")};
+        let order=if q.search_order==Some("asc"){"ASC"}else{"DESC"};
+        let total:i64=tx.query_one(&format!("SELECT count(*) FROM rusty_fluxer_admin_events e WHERE {PREDICATE}{scope}"),&[&q.actor,&q.kind,&q.target,&q.access])?.get(0);
+        let rows=tx.query(&format!("{SELECT} WHERE {PREDICATE}{scope} ORDER BY e.created_at {order},e.log_id {order} LIMIT $5 OFFSET $6"),&[&q.actor,&q.kind,&q.target,&q.access,&q.limit,&q.offset])?;
         let logs=project(&rows)?;let log=next(&mut tx)?;
-        tx.execute("INSERT INTO rusty_fluxer_canonical_admin_audit(log_id,actor_id,target_type,target_id,action,page_limit,page_offset,result_count,total_count,filter_actor,filter_kind,filter_target,filter_access)
-         VALUES($1,$2,'audit_log',0,'list_audit_logs',$3,$4,$5,$6,$7,$8,$9,$10)",&[&log,&actor,&(q.limit as i32),&(q.offset as i32),&(logs.len() as i32),&total,&q.actor,&q.kind,&q.target,&q.access])?;
+        tx.execute("INSERT INTO rusty_fluxer_canonical_admin_audit(log_id,actor_id,target_type,target_id,action,page_limit,page_offset,result_count,total_count,filter_actor,filter_kind,filter_target,filter_access,search_order)
+         VALUES($1,$2,'audit_log',0,$11,$3,$4,$5,$6,$7,$8,$9,$10,$12)",&[&log,&actor,&(q.limit as i32),&(q.offset as i32),&(logs.len() as i32),&total,&q.actor,&q.kind,&q.target,&q.access,&action,&q.search_order])?;
         tx.commit()?;Ok(json!({"logs":logs,"total":total}))
     }).await?;
     Ok(response(result))
@@ -170,7 +187,7 @@ mod tests{
     use super::*;
     #[test] fn native_blank_filters_and_bounds_are_explicit(){
         let q=Query::parse("q=&admin_user_id=&target_type=&target_id=&access=&sort_by=createdAt&sort_order=desc&limit=50&offset=0").unwrap();
-        assert_eq!(q,Query{actor:None,kind:None,target:None,access:None,limit:50,offset:0});
+        assert_eq!(q,Query{actor:None,kind:None,target:None,access:None,search_order:None,limit:50,offset:0});
         assert!(Query::parse("access=write&target_type=user&target_id=99").is_ok());
         for s in ["q=ordinary","limit=201","offset=100001","access=other","target_type=guild","limit=10&limit=50","sort_order=sideways","sort_by=other"] {assert!(Query::parse(s).is_err(),"{s}");}
     }
@@ -181,6 +198,18 @@ mod tests{
             assert_eq!(Query::parse(&raw).unwrap(), newest);
         }
         assert!(Query::parse("sort_order=asc&q=report").is_err());
+    }
+    #[test] fn resolution_search_is_scoped_and_order_independent(){
+        for term in ["resolve_report","Resolve+report","resolve"] {
+            let q=Query::parse(&format!("sort_order=asc&q={term}&access=write&offset=1&limit=1")).unwrap();
+            assert_eq!(q.search_order,Some("asc"));
+            assert_eq!(q.access.as_deref(),Some("write"));
+            assert_eq!((q.offset,q.limit),(1,1));
+        }
+        assert_eq!(Query::parse("q=resolve_report&access=read").unwrap().search_order,Some("desc"));
+        for raw in ["q=duplicate","q=get_report","q=resolve&sort_by=relevance"] {
+            assert!(Query::parse(raw).is_err());
+        }
     }
     #[test] fn canonical_identity_and_summary_never_include_private_account_fields(){
         assert_eq!(id("9007199254740993").unwrap(),9007199254740993);
