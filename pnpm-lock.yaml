@@ -232,8 +232,8 @@ catalogs:
       specifier: 0.7.0
       version: 0.7.0
     hono:
-      specifier: 4.13.23
-      version: 4.13.23
+      specifier: 4.13.26
+      version: 4.13.26
     html-entities:
       specifier: 2.6.0
       version: 2.6.0
@@ -575,7 +575,7 @@ importers:
         version: link:../packages/snowflake
       '@hono/node-server':
         specifier: 'catalog:'
-        version: 2.1.11(hono@4.13.23)
+        version: 2.1.11(hono@4.13.26)
       '@messageformat/core':
         specifier: 'catalog:'
         version: 3.4.1
@@ -644,7 +644,7 @@ importers:
         version: 6.207.0
       altcha-lib:
         specifier: 'catalog:'
-        version: 2.10.0(h3@1.15.11)(hono@4.13.23)
+        version: 2.10.0(h3@1.15.11)(hono@4.13.26)
       archiver:
         specifier: 'catalog:'
         version: 8.0.0
@@ -662,7 +662,7 @@ importers:
         version: 11.0.0
       hono:
         specifier: 'catalog:'
-        version: 4.13.23
+        version: 4.13.26
       html-entities:
         specifier: 'catalog:'
         version: 2.6.0
@@ -769,7 +769,7 @@ importers:
         version: link:../../../packages/logger
       altcha-lib:
         specifier: 'catalog:'
-        version: 2.10.0(h3@1.15.11)(hono@4.13.23)
+        version: 2.10.0(h3@1.15.11)(hono@4.13.26)
       itty-time:
         specifier: 'catalog:'
         version: 2.0.2
@@ -1475,7 +1475,7 @@ importers:
         version: 3.14.32(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       altcha-lib:
         specifier: 'catalog:'
-        version: 2.10.0(h3@1.15.11)(hono@4.13.23)
+        version: 2.10.0(h3@1.15.11)(hono@4.13.26)
       animejs:
         specifier: 5.0.0
         version: 5.0.0(@types/three@0.187.0)(three@0.187.0)
@@ -1980,7 +1980,7 @@ importers:
         version: link:../schema
       hono:
         specifier: 'catalog:'
-        version: 4.13.23
+        version: 4.13.26
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -2018,10 +2018,10 @@ importers:
         version: link:../ip_utils
       '@hono/node-server':
         specifier: 'catalog:'
-        version: 2.1.11(hono@4.13.23)
+        version: 2.1.11(hono@4.13.26)
       hono:
         specifier: 'catalog:'
-        version: 4.13.23
+        version: 4.13.26
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -8543,8 +8543,8 @@ packages:
   hoist-non-react-statics@3.3.2:
     resolution: {integrity: sha512-/gGivxi8JPKWNm/W0jSmzcMPpfpPLc3dY/6GxhX2hQ9iGj3aDfklV4ET7NjKpSinLpJ5vafa9iiGIEZg10SfBw==}
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
+  hono@4.13.26:
+    resolution: {integrity: sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ==}
     engines: {node: '>=16.9.0'}
 
   hookified@1.15.1:
@@ -14336,9 +14336,9 @@ snapshots:
 
   '@hexagon/base64@1.1.28': {}
 
-  '@hono/node-server@2.1.11(hono@4.13.23)':
+  '@hono/node-server@2.1.11(hono@4.13.26)':
     dependencies:
-      hono: 4.13.23
+      hono: 4.13.26
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -16604,10 +16604,10 @@ snapshots:
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
-  altcha-lib@2.10.0(h3@1.15.11)(hono@4.13.23):
+  altcha-lib@2.10.0(h3@1.15.11)(hono@4.13.26):
     optionalDependencies:
       h3: 1.15.11
-      hono: 4.13.23
+      hono: 4.13.26
 
   am-i-vibing@0.5.0:
     dependencies:
@@ -18328,7 +18328,7 @@ snapshots:
     dependencies:
       react-is: 16.13.1
 
-  hono@4.13.23: {}
+  hono@4.13.26: {}
 
   hookified@1.15.1: {}
 
