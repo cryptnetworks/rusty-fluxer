@@ -105,7 +105,7 @@ catalog:
   favico.js: 0.3.10
   framer-motion: 15.0.1
   hi-base32: 0.7.0
-  hono: 4.13.23
+  hono: 4.13.26
   html-entities: 2.6.0
   ioredis: 6.1.1
   itty-time: 2.0.2
